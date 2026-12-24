@@ -46,4 +46,4 @@ Open: retention period for request records and contacts (90 days proposed for re
 
 - Start each source file with `// SPDX-License-Identifier: AGPL-3.0-only`.
 - Prefer the Go standard library; justify each new dependency.
-- The default branch is `master`. Work on a branch and open a pull request.
+- The default branch is `main`. Work on a branch and open a pull request.
