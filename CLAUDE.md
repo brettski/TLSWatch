@@ -6,7 +6,7 @@ This repository is public. Never commit secrets, real visitor data, or business 
 
 ## Status
 
-Skeleton only. `POST /v1/check` (probe) and `POST /api/check` (web) return 501. Next steps follow "Build order and acceptance" in the design. Step 1, the Cloud Run IPv6 test, has not been run and needs the owner's approval, because it creates cloud resources.
+Skeleton only. `POST /v1/check` (probe) and `POST /api/check` (web) return 501. Next steps follow "Build order and acceptance" in the design. Step 1, the Cloud Run IPv6 test, has not been run and needs the owner's approval, because it creates cloud resources. Its script is in `experiments/cloud-run-ipv6`.
 
 ## Commands
 
