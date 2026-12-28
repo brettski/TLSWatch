@@ -6,7 +6,7 @@ This repository is public. Never commit secrets, real visitor data, or business 
 
 ## Status
 
-Skeleton only. `POST /v1/check` (probe) and `POST /api/check` (web) return 501. Next steps follow "Build order and acceptance" in the design. Step 1, the Cloud Run IPv6 test, has not been run and needs the owner's approval, because it creates cloud resources.
+Skeleton only. `POST /v1/check` (probe) and `POST /api/check` (web) return 501. Next steps follow "Build order and acceptance" in the design. Step 1, the Cloud Run IPv6 test, passed on 2026-12-28; step 2, the probe library, is next.
 
 ## Commands
 
@@ -28,7 +28,7 @@ Do not reopen these without the owner.
 - The checker shows the negotiated TLS version and cipher, without a grade.
 - License: AGPL-3.0. The code from before 2026 is at the `legacy` tag under ISC; do not copy from it.
 
-Open: retention period for request records and contacts (90 days proposed for request records).
+Open: retention period for request records and contacts (90 days proposed for request records), handling of the instance start-up delay, and whether timeouts are retried.
 
 ## Rules that are easy to break
 
@@ -36,7 +36,7 @@ Open: retention period for request records and contacts (90 days proposed for re
 - `InsecureSkipVerify` is intentional in the probe's handshake. Record the chain first, then validate trust, hostname and dates as separate steps.
 - Set the minimum TLS version to 1.0 explicitly, and disable session resumption.
 - Use identical client settings for every address, so that differences come from the server.
-- Report IPv6 addresses as `not_tested` until the IPv6 test passes, never as unreachable.
+- If the probe itself has no working IPv6 connection, report IPv6 addresses as `not_tested`, never as unreachable. A new Cloud Run instance took up to 37 seconds to reach the internet.
 - One address failing must not fail the check.
 - Treat certificate fields as untrusted text, in the page and in logs.
 - Avoid URL paths ending in `z`, such as `/healthz`: Cloud Run reserves some of them.
