@@ -82,7 +82,7 @@ One synchronous call, `POST /v1/check`, runs a complete check of one hostname an
 
 - One handshake sees one certificate. Several servers behind one IP address may differ, and a single check can miss that.
 - One region sees one view of DNS and anycast networks. A second region would reduce this limit.
-- Outbound IPv6 from Cloud Run is unconfirmed. Until it is tested, AAAA addresses are reported as `not_tested`, never as unreachable.
+- If the probe's own IPv6 connectivity is down, it reports AAAA addresses as `not_tested`, because the fault is not the site's.
 
 **Language:** the probe is written in Go, version 1.25 or later, whose standard library exposes the [negotiated version, cipher and key exchange](https://pkg.go.dev/crypto/tls). In a local comparison on 2026-12-23 (Go 1.27.5, Node.js 26.15.1), only Go returned the chain exactly as served and allowed trust to be checked separately from expiry. Go could not read a server limited to DHE key exchange, or a certificate with a negative serial number. The probe reports both as `tls_failed` with the reason.
 
@@ -226,13 +226,33 @@ These are constraints on the checker's design, so that later features extend the
 
 ## Build order and acceptance
 
-1. **Network test:** test outbound IPv6 from Cloud Run. If it fails, assess a Google Cloud VM before building further.
+1. **Network test (passed 2026-12-28):** outbound IPv6 works from Cloud Run. See Network test result.
 2. **Probe library:** with a command-line wrapper. It must read expired, untrusted, wrong-name, TLS 1.0 and client-certificate-required servers in a local test set.
 3. **Findings:** each rule passes one positive and one negative case, including an RSA and ECDSA pair.
 4. **Probe service:** deployed privately. The federated credentials binding is tested from a deployed preview. Unauthenticated calls and every blocked address range are refused.
 5. **Checker page:** a test host with one outdated address shows `older_cert_served` for that address only. Each request creates one D1 record, including when the probe call fails.
 6. **Public release:** rate limits, the daily total, automatic deletion, the privacy statement, the terms of use and the opt-out are verified first.
 
+## Network test result
+
+Run on 2026-12-28 in `us-central1`, on seven new Cloud Run instances in turn. The service used a dual-stack subnet with external IPv6, sent all outbound traffic through the network, and used Cloud NAT with one reserved IPv4 address. The [test script](https://github.com/brettski/tlswatch/tree/0f9c4a4248e2091874ccdcecdbf86894b116170e/experiments/cloud-run-ipv6) is kept on an unmerged branch.
+
+| Test | Result |
+| --- | --- |
+| IPv6 TLS connections to Cloudflare and two other networks | All 21 succeeded |
+| IPv6 source address, as seen by two outside services | Always inside the subnet's /64 range, and different for each instance |
+| IPv4 source address, as seen by the same services | Always the reserved address |
+| IPv4 TLS connections to the same three hosts | 20 of 21 succeeded |
+| Process start to first IPv6 connection | 7.3 to 13.6 seconds |
+| Process start to first IPv4 connection | 10.5 to 36.8 seconds |
+
+- **Allowlisting:** a site owner can allow one IPv4 address and one IPv6 /64 range. There is no single fixed IPv6 address.
+- **Start-up delay:** a new instance can take longer to reach the internet than the 15-second limit for a whole check. A check sent to it too early would report working endpoints as timed out. Each attempt in the test waited up to 5 seconds, so the times are approximate.
+- **One IPv4 failure:** on one instance, three attempts to reach `www.debian.org` over IPv4 timed out, after other IPv4 connections had succeeded. The last address tried had worked on another instance. The cause is unknown.
+- **Setup:** the Cloud Run service agent needs the [Compute Public IP Admin role](https://docs.cloud.google.com/run/docs/configuring/vpc-dual-stack-subnet) before a service can use the subnet.
+
 ## Open decisions
 
+- [ ] Handle the start-up delay. Proposed: an instance accepts checks only after its own IPv4 and IPv6 connections work, and the checker keeps one instance warm.
+- [ ] Decide whether the probe retries an address that times out. The current design makes one attempt.
 - [ ] Set the retention period for request records and contacts (90 days proposed for request records).
