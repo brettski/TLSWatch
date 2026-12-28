@@ -19,7 +19,11 @@ REPLACEMENTS=6 # new instances after the first, one per new revision
 
 NAME=ipv6-test
 SUBNET_RANGE=10.10.0.0/24
+# Always a new project. An existing one cannot be used: creating it would fail.
 PROJECT_ID="tlswatch-ipv6-$(od -An -N4 -tx4 /dev/urandom | tr -d ' ')"
+# Set as a label when the project is created. Cleanup deletes the project only if
+# it carries this value, so a project that this run did not create is never touched.
+RUN_LABEL="$(od -An -N8 -tx8 /dev/urandom | tr -d ' ')"
 IMAGE="$REGION-docker.pkg.dev/$PROJECT_ID/$NAME/$NAME:test"
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -56,6 +60,21 @@ step() {
   die "$description failed"
 }
 
+# created_by_this_run: true only if the project carries this run's label. It
+# tries again because a project may not be readable just after its creation.
+created_by_this_run() {
+  local label try
+  for try in 1 2 3; do
+    if label="$(gcloud projects describe "$PROJECT_ID" \
+      --format='value(labels.tlswatch_run)' 2>>"$LOG")"; then
+      # In an exit trap, a bare "return" would return the script's exit status.
+      if [[ "$label" == "$RUN_LABEL" ]]; then return 0; else return 1; fi
+    fi
+    if ((try < 3)); then sleep 10; fi
+  done
+  return 1
+}
+
 cleanup() {
   local state
   trap '' INT TERM HUP
@@ -63,17 +82,22 @@ cleanup() {
   set +e
   if [[ "$PROJECT_REQUESTED" == true ]]; then
     echo
-    echo "Deleting project $PROJECT_ID ..."
-    # Google advises removing billing first, so that charges stop at once.
-    gcloud billing projects unlink "$PROJECT_ID" >>"$LOG" 2>&1
-    gcloud projects delete "$PROJECT_ID" >>"$LOG" 2>&1
-    state="$(gcloud projects describe "$PROJECT_ID" --format='value(lifecycleState)' 2>>"$LOG")"
-    if [[ "$state" == DELETE_REQUESTED ]]; then
-      say "Cleanup: project $PROJECT_ID is shut down; Google erases it after 30 days."
+    echo "Cleaning up ..."
+    if created_by_this_run; then
+      # Google advises removing billing first, so that charges stop at once.
+      gcloud billing projects unlink "$PROJECT_ID" >>"$LOG" 2>&1
+      gcloud projects delete "$PROJECT_ID" >>"$LOG" 2>&1
+      state="$(gcloud projects describe "$PROJECT_ID" --format='value(lifecycleState)' 2>>"$LOG")"
+      if [[ "$state" == DELETE_REQUESTED ]]; then
+        say "Cleanup: project $PROJECT_ID is shut down; Google erases it after 30 days."
+      else
+        say "Cleanup: could NOT confirm that project $PROJECT_ID was deleted. Run:"
+        say "  gcloud projects delete $PROJECT_ID"
+      fi
     else
-      say "Cleanup: could NOT confirm that project $PROJECT_ID was deleted. If it is listed at"
-      say "https://console.cloud.google.com/cloud-resource-manager then run:"
-      say "  gcloud projects delete $PROJECT_ID"
+      say "Cleanup: nothing was deleted, because no project created by this run was found."
+      say "Check for a project named \"TLSWatch IPv6 test\" at"
+      say "https://console.cloud.google.com/cloud-resource-manager"
     fi
   fi
   rm -rf "$WORK"
@@ -143,9 +167,6 @@ This will:
   - test it from $((REPLACEMENTS + 1)) instances in turn
   - delete the whole project at the end, or if anything fails
 
-If this window closes before the end, run:
-  gcloud projects delete $PROJECT_ID
-
 EOF
 read -r -p "Type yes to continue: " answer
 [[ "$answer" == yes ]] || { echo "Nothing was created."; exit 0; }
@@ -164,11 +185,14 @@ say "Cloud Run IPv6 test, $(date -u +%Y-%m-%dT%H:%MZ), region $REGION"
 # Creation is not retried: a second try would fail on the existing ID.
 echo "Creating the project ..."
 PROJECT_REQUESTED=true
-gcloud projects create "$PROJECT_ID" --name="TLSWatch IPv6 test" >>"$LOG" 2>&1 || {
+gcloud projects create "$PROJECT_ID" --name="TLSWatch IPv6 test" \
+  --labels="tlswatch_run=$RUN_LABEL" >>"$LOG" 2>&1 || {
   tail -n 15 "$LOG" | tee -a "$RESULTS"
   die "Creating the project failed"
 }
 export CLOUDSDK_CORE_PROJECT="$PROJECT_ID"
+echo "Created $PROJECT_ID. If this window closes before the end, run:"
+echo "  gcloud projects delete $PROJECT_ID"
 
 step "Linking billing" \
   gcloud billing projects link "$PROJECT_ID" --billing-account="$BILLING_ACCOUNT"

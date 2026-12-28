@@ -12,7 +12,7 @@ cd tlswatch/experiments/cloud-run-ipv6
 ./run.sh
 ```
 
-It shows what it will create and waits for `yes`. Keep the window open until it finishes. The account must be able to create projects and link billing. If it has several billing accounts, the script lists them and asks for one.
+Do not create a project first, and do not edit the project ID: the script always creates its own. It shows what it will create and waits for `yes`. Keep the window open until it finishes. The account must be able to create projects and link billing. If it has several billing accounts, the script lists them and asks for one.
 
 Afterwards, share the text between the `copy` markers, also saved in `results.txt`. After a setup failure it can include Google Cloud error text, which may name the account, so read it before posting it publicly.
 
@@ -20,9 +20,9 @@ Afterwards, share the text between the `copy` markers, also saved in `results.tx
 
 1. Creates a new project and, inside it, a network with an external IPv6 subnet, a NAT gateway with one reserved IPv4 address, and a private Cloud Run service. The container's identity has no permissions.
 2. Tests from seven instances in turn. Each replacement is a new revision, so both the restart and redeployment cases of the plan are covered by redeployments. It stops after two instances if IPv6 fails on both.
-3. Removes billing from the project and deletes it, also after an error or Ctrl-C. Google erases a deleted project [after 30 days](https://docs.cloud.google.com/resource-manager/docs/delete-restore-projects). It does not touch existing projects.
+3. Removes billing from the project and deletes it, also after an error or Ctrl-C. Google erases a deleted project [after 30 days](https://docs.cloud.google.com/resource-manager/docs/delete-restore-projects). It deletes only a project that carries the label this run set at creation, so existing projects are not touched.
 
-If Cloud Shell itself is lost, cleanup may not run. Use the `gcloud projects delete` command shown at the start.
+If Cloud Shell itself is lost, cleanup may not run. Use the `gcloud projects delete` command shown after the project is created.
 
 ## Reading the summary
 
