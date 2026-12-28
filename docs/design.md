@@ -82,7 +82,7 @@ One synchronous call, `POST /v1/check`, runs a complete check of one hostname an
 
 - One handshake sees one certificate. Several servers behind one IP address may differ, and a single check can miss that.
 - One region sees one view of DNS and anycast networks. A second region would reduce this limit.
-- If the probe itself has no working IPv6 connection, AAAA addresses are reported as `not_tested`, never as unreachable.
+- If the probe's own IPv6 connectivity is down, it reports AAAA addresses as `not_tested`, because the fault is not the site's.
 
 **Language:** the probe is written in Go, version 1.25 or later, whose standard library exposes the [negotiated version, cipher and key exchange](https://pkg.go.dev/crypto/tls). In a local comparison on 2026-12-23 (Go 1.27.5, Node.js 26.15.1), only Go returned the chain exactly as served and allowed trust to be checked separately from expiry. Go could not read a server limited to DHE key exchange, or a certificate with a negative serial number. The probe reports both as `tls_failed` with the reason.
 
