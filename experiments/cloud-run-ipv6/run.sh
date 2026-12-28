@@ -43,17 +43,21 @@ die() {
 }
 
 # step DESCRIPTION COMMAND...: runs a command, trying again on failure because
-# new projects, APIs and permissions take time to become usable.
+# new projects, APIs and permissions take time to become usable. TRIES sets how
+# often; the wait between tries is 20 seconds.
 step() {
-  local description="$1" try
+  local description="$1" tries="${TRIES:-5}" try
   shift
   echo "$description ..."
-  for try in 1 2 3 4 5; do
+  for ((try = 1; try <= tries; try++)); do
     echo "--- $description (try $try)" >>"$LOG"
     if "$@" >>"$LOG" 2>&1; then
       return 0
     fi
-    if ((try < 5)); then sleep 20; fi
+    if ((try < tries)); then
+      echo "  not ready, trying again ($((try + 1)) of $tries)"
+      sleep 20
+    fi
   done
   say "Last output:"
   tail -n 15 "$LOG" | tee -a "$RESULTS"
@@ -222,15 +226,6 @@ IPV4_ADDRESS="$(gcloud compute addresses describe "$NAME" --region="$REGION" \
 say "Subnet IPv6 range: $IPV6_RANGE"
 say "Reserved IPv4 address: $IPV4_ADDRESS"
 
-# An external IPv6 subnet needs publicIpAdmin on the Cloud Run service agent:
-# https://docs.cloud.google.com/run/docs/configuring/vpc-dual-stack-subnet
-step "Creating the Cloud Run service agent" \
-  gcloud workload-identity service-agents generate --service=run.googleapis.com \
-  --project="$PROJECT_NUMBER"
-step "Granting the service agent its default role" \
-  grant_service_agent roles/run.serviceAgent
-step "Granting the service agent the IPv6 role" \
-  grant_service_agent roles/compute.publicIpAdmin
 step "Creating an identity without permissions for the container" \
   gcloud iam service-accounts create "$NAME"
 
@@ -241,16 +236,35 @@ step "Creating the image repository" \
 step "Signing in to the image repository" registry_login
 step "Uploading the container" docker push "$IMAGE"
 
-# --- Test --------------------------------------------------------------------
+# --- Deployment --------------------------------------------------------------
 
-# CPU stays on between requests, so that start-up timing is not distorted.
-step "Deploying to Cloud Run" \
+deploy() {
+  # CPU stays on between requests, so that start-up timing is not distorted.
   gcloud run deploy "$NAME" --image="$IMAGE" --region="$REGION" \
-  --no-allow-unauthenticated --service-account="$NAME@$PROJECT_ID.iam.gserviceaccount.com" \
-  --network="$NAME" --subnet="$NAME" --vpc-egress=all-traffic \
-  --execution-environment=gen2 --max-instances=1 --no-cpu-throttling --timeout=600 \
-  --set-env-vars="EXPECTED_IPV4=$IPV4_ADDRESS/32,EXPECTED_IPV6=$IPV6_RANGE,ROUND=0"
+    --no-allow-unauthenticated --service-account="$NAME@$PROJECT_ID.iam.gserviceaccount.com" \
+    --execution-environment=gen2 --max-instances=1 --no-cpu-throttling --timeout=600 \
+    --set-env-vars="EXPECTED_IPV4=$IPV4_ADDRESS/32,EXPECTED_IPV6=$IPV6_RANGE,ROUND=0" "$@"
+}
+
+# The first deployment makes Google create the Cloud Run service agent, which
+# needs publicIpAdmin before the service can use an external IPv6 subnet:
+# https://docs.cloud.google.com/run/docs/configuring/vpc-dual-stack-subnet
+step "Deploying to Cloud Run without the network" deploy
+step "Granting the service agent its default role" \
+  grant_service_agent roles/run.serviceAgent
+step "Granting the service agent the IPv6 role" \
+  grant_service_agent roles/compute.publicIpAdmin
+step "Allowing your account to call the service" \
+  gcloud run services add-iam-policy-binding "$NAME" --region="$REGION" \
+  --member="user:$(gcloud config get-value account 2>/dev/null)" --role=roles/run.invoker
+
+# New permissions typically take 2 minutes and can take 7 or longer:
+# https://docs.cloud.google.com/iam/docs/access-change-propagation
+TRIES=30 step "Deploying to Cloud Run with the IPv6 network" \
+  deploy --network="$NAME" --subnet="$NAME" --vpc-egress=all-traffic
 URL="$(gcloud run services describe "$NAME" --region="$REGION" --format='value(status.url)')"
+
+# --- Test --------------------------------------------------------------------
 
 : >"$WORK/reports"
 for ((round = 0; round <= REPLACEMENTS; round++)); do
@@ -258,7 +272,7 @@ for ((round = 0; round <= REPLACEMENTS; round++)); do
     step "Replacing the instance ($round of $REPLACEMENTS)" \
       gcloud run services update "$NAME" --region="$REGION" --update-env-vars="ROUND=$round"
   fi
-  step "Testing (this can take several minutes)" fetch_report
+  TRIES=15 step "Testing (this can take several minutes)" fetch_report
   cat "$WORK/report" >>"$WORK/reports"
   say ""
   say "Round $round, $(<"$WORK/report")"
