@@ -68,7 +68,8 @@ Also look for values marked "proposed", text that disagrees with the code, and t
 ## Trunk-based development
 
 - `main` is the only long-lived branch, and is always releasable. No develop or release branches.
-- Branch from the latest `main`, make one change, and merge through a pull request within a day or two. Merged branches are deleted.
+- Branch from the latest `main`, keep to one subject, and merge through a pull request within a day or two. Merged branches are deleted.
+- Before opening a pull request, check the open ones. Add related work to the one already in progress; do not open a second.
 - Split larger work into steps that each leave `main` working. Merge unfinished features unreachable, not half-working.
 - CI must pass before a merge. If `main` breaks, fixing or reverting it comes first.
 - Report any open branch or pull request older than two days.
@@ -79,7 +80,7 @@ Also look for values marked "proposed", text that disagrees with the code, and t
 - [ ] `docs/design.md` matches the new behavior, and settled items have left "Open decisions".
 - [ ] A finished build step is marked in "Build order and acceptance", and the status in `CLAUDE.md` and `README.md` is current.
 - [ ] "Settled decisions" in `CLAUDE.md` changes only if a rule Claude must follow changed.
-- [ ] The pull request holds one change.
+- [ ] No open pull request already covers this subject, and this one covers only one.
 
 ## Status report
 

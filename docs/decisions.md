@@ -21,6 +21,40 @@ Short-lived branches merge into `main` through pull requests. There are no other
 **Why:** the project is too small for more process.
 **Rejected:** Agile and Scrum.
 
+### 2026-12-28: Go skills for Claude
+
+**Type:** tooling · **Decided by:** owner ([PR 27](https://github.com/brettski/tlswatch/pull/27))
+
+The `go` skill from spf13/go-skills is the base, as an unmodified copy. The `tlswatch-go` skill adds project rules and wins where the two differ.
+
+**Why:** Go code must be idiomatic, and each test must catch a real regression.
+**Rejected:** samber/cc-skills-golang.
+
+### 2026-12-28: Go package layout and parallel checks
+
+**Type:** architecture · **Decided by:** Claude, accepted on merge ([PR 27](https://github.com/brettski/tlswatch/pull/27))
+
+Commands go in `cmd/<name>/` and other packages in `internal/<name>/`. Checks of several addresses do not share an `errgroup.WithContext`.
+
+**Why:** the module is public, so packages outside `internal/` could be imported by others. A shared context cancels the remaining checks when one address fails.
+**Rejected:** the `go` skill's advice on both points.
+
+### 2026-12-28: Stricter Go checks in CI
+
+**Type:** tooling · **Decided by:** owner ([PR 27](https://github.com/brettski/tlswatch/pull/27))
+
+CI also runs `staticcheck`, pinned and started with `go run` so that `go.mod` gains no dependency. The formatting step now fails when a file cannot be parsed.
+
+**Why:** the rules for Go code are enforced, not only written down.
+
+### 2026-12-28: Install packages only with the package manager
+
+**Type:** process · **Decided by:** owner ([PR 27](https://github.com/brettski/tlswatch/pull/27))
+
+Never install a package by editing `go.mod` or `package.json`.
+
+**Why:** not recorded.
+
 ### 2026-12-28: Cloud Run confirmed for IPv6
 
 **Type:** architecture · **Decided by:** test result ([PR 26](https://github.com/brettski/tlswatch/pull/26))
