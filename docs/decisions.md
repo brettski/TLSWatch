@@ -6,7 +6,7 @@ Entries dated before 2026-12-29 were added afterwards, from the design, pull req
 
 ### 2026-12-29: Report DNS failures as results
 
-**Type:** spec · **Decided by:** Claude, at the owner's request, accepted on merge
+**Type:** spec · **Decided by:** Claude, at the owner's request; DNS behavior confirmed by the owner
 
 A missing name, a name without addresses and a failed lookup each get their own `dns.status` and finding, with HTTP 200. If one of the two lookups fails, the addresses found are still checked. A rejected hostname or port gets HTTP 400.
 
