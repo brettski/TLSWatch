@@ -22,6 +22,8 @@ The checker is a free public page: enter a hostname, and it shows the certificat
 | Every request and its result recorded in Cloudflare D1 | Decided |
 | Optional contact form on the results page, stored in D1 | Decided |
 
+Dates and reasons are in the [decision log](decisions.md).
+
 Numeric limits in this spec are proposed starting values, not measured ones.
 
 ## Architecture
@@ -256,3 +258,8 @@ Run on 2026-12-28 in `us-central1`, on seven new Cloud Run instances in turn. Th
 - [ ] Handle the start-up delay. Proposed: an instance accepts checks only after its own IPv4 and IPv6 connections work, and the checker keeps one instance warm.
 - [ ] Decide whether the probe retries an address that times out. The current design makes one attempt.
 - [ ] Set the retention period for request records and contacts (90 days proposed for request records).
+- [ ] Define the result when no address can be checked: the name does not exist, DNS fails or times out, there are no addresses, or the hostname is rejected. Blocks step 2.
+- [ ] Define `POST /api/check`: request fields, response, and the status code and message for refused, limited and failed requests. Blocks step 5.
+- [ ] Set the numbers for the per-visitor and per-hostname limits, the daily total and the instance cap. Blocks step 6.
+- [ ] Confirm the request record and contact fields marked proposed. Blocks step 5.
+- [ ] Define how a merge to `main` is deployed to Cloud Run and Cloudflare, and how it is rolled back. Blocks step 4.

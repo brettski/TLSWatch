@@ -9,6 +9,7 @@ TLSWatch checks which TLS certificate every server behind a hostname actually se
 | Path | Content |
 | --- | --- |
 | [`docs/design.md`](docs/design.md) | Design specification |
+| [`docs/decisions.md`](docs/decisions.md) | Decision log: what changed, when and why |
 | [`probe/`](probe) | Probe service: Go, on Google Cloud Run |
 | [`web/`](web) | Page and edge API: Cloudflare Worker, TypeScript |
 

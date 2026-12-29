@@ -1,0 +1,132 @@
+# TLSWatch decision log
+
+What was decided or changed, when and why, newest first. The current specification is [`design.md`](design.md). The entry format is in the [`pm` skill](../.claude/skills/pm/SKILL.md).
+
+Entries dated before 2026-12-29 were added afterwards, from the design and pull requests. Where the day of a decision was not recorded, the date is the day it entered the repository.
+
+### 2026-12-29: Keep a decision log and a project manager skill
+
+**Type:** process · **Decided by:** owner
+
+Every architecture, data and spec decision, feature and fix is logged here. All project documents live in `docs/`. The `pm` skill maintains both and checks that the specification is complete.
+
+**Why:** the documents should tell the story of the application, which git history alone does not.
+
+### 2026-12-29: Trunk-based development
+
+**Type:** process · **Decided by:** owner
+
+Short-lived branches merge into `main` through pull requests. There are no other long-lived branches.
+
+**Why:** the project is too small for more process.
+**Rejected:** Agile and Scrum.
+
+### 2026-12-28: Cloud Run confirmed for IPv6
+
+**Type:** architecture · **Decided by:** test result ([PR 26](https://github.com/brettski/tlswatch/pull/26))
+
+Build step 1 passed: all 21 outbound IPv6 connections succeeded. The IPv4 source address is fixed, and the IPv6 source is always inside one /64 range.
+
+**Why:** the checker must test IPv6 addresses, and Google's documentation did not settle whether Cloud Run could.
+
+### 2026-12-28: Keep the IPv6 test script off `main`
+
+**Type:** process · **Decided by:** owner ([PR 25](https://github.com/brettski/tlswatch/pull/25), closed)
+
+The script stays on its unmerged branch. Only the result is in `design.md`.
+
+**Why:** not recorded.
+
+### 2026-12-24: Replace the legacy application
+
+**Type:** architecture · **Decided by:** owner ([PR 23](https://github.com/brettski/tlswatch/pull/23))
+
+The 2016 to 2021 Node.js code is kept at the `legacy` tag, and none of it is reused.
+
+**Why:** the owner judged none of it usable.
+
+### 2026-12-24: Record every request
+
+**Type:** data · **Decided by:** owner
+
+Refused requests are recorded too. One request id links the record, the probe call, the probe logs and the result.
+
+**Why:** troubleshooting and abuse analysis.
+
+### 2026-12-23: Go for the probe
+
+**Type:** architecture · **Decided by:** owner
+
+**Why:** in a local comparison, only Go returned the chain exactly as served and allowed trust to be checked separately from expiry.
+**Rejected:** Node.js. Known gaps in Go: servers limited to DHE key exchange, and certificates with a negative serial number.
+
+### 2026-12-23: Cloudflare Worker for the page and edge
+
+**Type:** architecture · **Decided by:** owner
+
+The Worker holds the page and all public-facing controls. Browsers never call the probe.
+
+**Why:** not recorded.
+**Rejected:** a Worker as the probe. Its TCP sockets block Cloudflare addresses and cannot disable certificate verification.
+
+### 2026-12-23: Cloudflare D1 for storage
+
+**Type:** data · **Decided by:** owner
+
+Only the Worker writes. The probe stores nothing and holds no Cloudflare credentials.
+
+**Why:** cost was a main factor.
+**Rejected:** Firestore, the earlier choice.
+
+### 2026-12-23: Order of page-to-probe authentication
+
+**Type:** architecture · **Decided by:** owner
+
+First the Cloudflare federated credentials binding, then a service account key, then HMAC-signed requests.
+
+**Why:** the binding stores no key. HMAC is last because Cloud Run must then accept public traffic, and the probe needs authentication code.
+
+### 2026-12-23: No sign-up before a check
+
+**Type:** spec · **Decided by:** owner
+
+A Turnstile check and limits per visitor IP and per hostname control use. The contact form is optional.
+
+**Why:** not recorded.
+
+### 2026-12-23: Show TLS version and cipher without a grade
+
+**Type:** spec · **Decided by:** owner
+
+The checker shows the negotiated values and draws no finding from them.
+
+**Why:** not recorded.
+
+### 2026-12-23: Public repository under AGPL-3.0
+
+**Type:** process · **Decided by:** owner
+
+**Why:** anyone who runs a modified version as a service must share the changes.
+
+### 2026-12-22: Google Cloud Run for the probe
+
+**Type:** architecture · **Decided by:** owner
+
+Outbound IPv4 uses one fixed address through Cloud NAT.
+
+**Why:** it gives a fixed address, permits authorized scanning from it, and the owner knows the platform.
+**Rejected:** Cloudflare Containers, which offer no fixed outbound address on standard plans; Fly.io, whose acceptable use policy prohibits network scanning.
+
+### 2026-12-22: One probe for the checker and any later application
+
+**Type:** architecture · **Decided by:** owner
+
+The probe does not know who called it. Rules that need history or an expected certificate stay outside it.
+
+**Why:** later features extend the probe and do not replace it.
+
+### 2026-12-22: Port 443 and one region for the checker
+
+**Type:** spec · **Decided by:** owner
+
+**Why:** not recorded.
