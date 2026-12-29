@@ -174,7 +174,7 @@ The Worker holds the page and all public-facing controls. Browsers never call th
 
 **Type:** data · **Decided by:** owner
 
-Only the Worker writes. The probe stores nothing and holds no Cloudflare credentials.
+D1 holds the request records, the probe results and the contact form entries. Only the Worker writes. The probe stores nothing and holds no Cloudflare credentials.
 
 **Why:** cost was a main factor.
 **Rejected:** Firestore, the earlier choice.
