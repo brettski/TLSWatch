@@ -19,7 +19,8 @@ No Agile or Scrum: no sprints, story points, estimates or ceremonies.
 | `docs/decisions.md` | The log: what was decided or changed, when and why |
 | `docs/runbooks/<procedure>.md` | One operating procedure per file, such as deploy or rollback |
 | `docs/<topic>.md` | Anything else worth keeping, such as a test record. Link it from `README.md` |
-| `CLAUDE.md` | Rules for Claude only. Keep it terse |
+| `CLAUDE.md` | Rules for Claude that every request needs. Keep it terse |
+| `probe/CLAUDE.md`, `web/CLAUDE.md` | Commands and rules for that directory only |
 
 Project documents live in `docs/`. State each fact once: the rule goes in the spec, how it is enforced goes in the architecture, and each links to the other. The repository is public: no secrets, visitor data, costs or business planning in any of them.
 
@@ -68,6 +69,16 @@ Run it on the sections a change touches, and on all of `spec.md` and `architectu
 
 Also look for values marked "proposed", text that disagrees with the code, and text that disagrees with the log. Fix what is already decided. Add each remaining gap to "Open decisions", with the build step it blocks. Never fill a gap with a guess.
 
+## Parallel agents
+
+The lead runs this skill. Helpers do not: they would all edit the top of `docs/decisions.md` and conflict.
+
+- **Before the split:** settle the spec for the work, and commit. A worktree starts from the last commit on the current branch, not from uncommitted changes.
+- **Assign** each helper a goal, the files it may edit, the document sections to read, the skills to load and the checks to run. No two helpers share a file.
+- **State the rules in the prompt** of an Explore or Plan agent. They do not load any `CLAUDE.md`.
+- **Helpers report** what changed, decisions made and why, questions for the owner, and test results. They cannot ask the owner themselves.
+- **After:** the lead merges the work, runs the full checks once on the result, logs the decisions and opens the pull request.
+
 ## Trunk-based development
 
 - `main` is the only long-lived branch, and is always releasable. No develop or release branches.
@@ -82,7 +93,7 @@ Also look for values marked "proposed", text that disagrees with the code, and t
 - [ ] `docs/decisions.md` has an entry for each decision, feature and fix in the diff.
 - [ ] `docs/spec.md` and `docs/architecture.md` match the change, and settled items have left "Open decisions" in `docs/plan.md`.
 - [ ] A finished build step is marked in `docs/plan.md`, and its status is current.
-- [ ] "Settled decisions" in `CLAUDE.md` changes only if a rule Claude must follow changed.
+- [ ] A new rule for Claude is in the `CLAUDE.md` of the directory it applies to, and in the root file only if every request needs it.
 - [ ] No open pull request already covers this subject, and this one covers only one.
 
 ## Status report

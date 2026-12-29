@@ -4,6 +4,15 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-29: Lean `CLAUDE.md`, ready for parallel agents
+
+**Type:** process · **Decided by:** owner; the layout and rules by Claude, accepted on merge
+
+The root file holds only what every request needs. Commands and rules for one part move to `probe/CLAUDE.md` and `web/CLAUDE.md`, which load when Claude opens a file there. With parallel agents, one lead owns the documents and the pull request. New agent worktrees start from the current branch (`.claude/settings.json`).
+
+**Why:** every agent loads the root file, so its length is paid for once per agent. By default a worktree starts from `main`, without the branch's work.
+**Rejected:** keeping the settled decisions in `CLAUDE.md`, because the documents already hold them.
+
 ### 2026-12-29: Split `design.md` into three documents
 
 **Type:** process · **Decided by:** owner

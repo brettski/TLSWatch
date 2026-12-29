@@ -35,6 +35,7 @@ Routes 1 and 2 need no authentication code in the probe. Route 3 does, so it is 
 - **Verification is separate from the handshake.** The handshake skips verification, so that an invalid certificate can still be read. The probe then checks trust, hostname and dates itself.
 - **Minimum TLS version:** Go accepts [TLS 1.2 or later by default](https://pkg.go.dev/crypto/tls), so the probe lowers its minimum to TLS 1.0.
 - **DNS:** Go's `net` package reports a missing name and a name without addresses as the same error, so the probe must read the DNS response itself.
+- **URL paths:** none may end in `z`, such as `/healthz`, because [Cloud Run reserves some of them](https://docs.cloud.google.com/run/docs/known-issues).
 
 **Known limits**
 
