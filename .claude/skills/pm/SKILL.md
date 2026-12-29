@@ -69,7 +69,7 @@ Also look for values marked "proposed", text that disagrees with the code, and t
 
 - `main` is the only long-lived branch, and is always releasable. No develop or release branches.
 - Branch from the latest `main`, keep to one subject, and merge through a pull request within a day or two. Merged branches are deleted.
-- Before opening a pull request, check the open ones. Add related work to the one already in progress; do not open a second.
+- Before opening a pull request, check the open ones. If one is open and it is unclear where a change belongs, ask the owner before writing it.
 - Split larger work into steps that each leave `main` working. Merge unfinished features unreachable, not half-working.
 - CI must pass before a merge. If `main` breaks, fixing or reverting it comes first.
 - Report any open branch or pull request older than two days.
