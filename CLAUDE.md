@@ -47,4 +47,10 @@ Open: retention period for request records and contacts (90 days proposed for re
 - Start each source file with `// SPDX-License-Identifier: AGPL-3.0-only`.
 - For any Go work, load the `go` and `tlswatch-go` skills in `.claude/skills/`. `tlswatch-go` wins where they differ. `go` is an unmodified third-party copy: do not edit it.
 - Prefer the Go standard library; justify each new dependency.
+- Never install a package by editing the package manifest (`go.mod`, `package.json`). Always use the package manager's command, such as `go get` or `npm install`.
 - The default branch is `main`. Work on a branch and open a pull request.
+
+## Replies
+
+- Be very, very terse. Give the details, directly, and do not go on and on.
+- Use emojis freely.
