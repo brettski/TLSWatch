@@ -30,6 +30,14 @@ The `go` skill from spf13/go-skills is the base, as an unmodified copy. The `tls
 **Why:** Go code must be idiomatic, and each test must catch a real regression.
 **Rejected:** samber/cc-skills-golang.
 
+### 2026-12-28: One concern per Go file
+
+**Type:** process · **Decided by:** owner ([PR 27](https://github.com/brettski/tlswatch/pull/27))
+
+Files are named for their concern and split by concern, never by line count. No `types.go` or `helpers.go`. The rule is in the `tlswatch-go` skill.
+
+**Why:** the `go` skill covers how to divide packages, but not files within a package.
+
 ### 2026-12-28: Go package layout and parallel checks
 
 **Type:** architecture · **Decided by:** Claude, accepted on merge ([PR 27](https://github.com/brettski/tlswatch/pull/27))
