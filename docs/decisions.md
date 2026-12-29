@@ -1,8 +1,17 @@
 # TLSWatch decision log
 
-What was decided or changed, when and why, newest first. The current specification is [`design.md`](design.md). The entry format is in the [`pm` skill](../.claude/skills/pm/SKILL.md).
+What was decided or changed, when and why, newest first. The current design is in [`spec.md`](spec.md), [`architecture.md`](architecture.md) and [`plan.md`](plan.md). The entry format is in the [`pm` skill](../.claude/skills/pm/SKILL.md).
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
+
+### 2026-12-29: Split `design.md` into three documents
+
+**Type:** process · **Decided by:** owner
+
+`spec.md` states what the checker does, `architecture.md` how it is built, and `plan.md` the status, build order, open decisions and backlog. Test records get their own file. Runbooks go in `docs/runbooks/`, one file per procedure, from build step 4. Older entries here that name `design.md` now point to the new files.
+
+**Why:** one file held everything about the application and was overloaded.
+**Rejected:** one long file.
 
 ### 2026-12-29: Report DNS failures as results
 
@@ -20,7 +29,7 @@ A missing name, a name without addresses and a failed lookup each get their own 
 The free checker runs without them. Both come with the later application.
 
 **Why:** cost.
-**Unresolved:** IPv6 without Cloud NAT is untested, and Google asks for a dedicated address for scanning. Both are open decisions in `design.md`.
+**Unresolved:** IPv6 without Cloud NAT is untested, and Google asks for a dedicated address for scanning. Both are open decisions in `plan.md`.
 
 ### 2026-12-29: Roadmap items for later
 
@@ -117,7 +126,7 @@ Build step 1 passed: all 21 outbound IPv6 connections succeeded. The IPv4 source
 
 **Type:** process · **Decided by:** owner ([PR 25](https://github.com/brettski/tlswatch/pull/25), closed)
 
-The script stays on its unmerged branch. Only the result is in `design.md`.
+The script stays on its unmerged branch. Only the result is in `ipv6-test.md`.
 
 **Why:** not recorded.
 

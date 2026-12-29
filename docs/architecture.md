@@ -1,0 +1,88 @@
+# TLSWatch public checker: architecture
+
+How the checker is built, and why. What it does is in [`spec.md`](spec.md).
+
+## Components
+
+The probe is a separate service that takes a target and returns a structured result. It does not know who called it or why.
+
+```mermaid
+flowchart TD
+    V[Visitor] --> E["Checker page and edge<br/>Cloudflare Worker"]
+    E --> D[("Cloudflare D1<br/>one record per request")]
+    E --> P["Probe service<br/>Go on Google Cloud Run"]
+    A["Later application"] -.-> P
+    P --> T["Target endpoints<br/>one TLS handshake per address"]
+```
+
+- **Probe:** one container image, private to authorised callers, with no fixed outbound address and no Cloud NAT for the checker. The later application adds both.
+- **Edge:** holds the page and all public-facing controls. Browsers never call the probe directly.
+- **Caller access:** Cloud Run accepts a [Google-signed ID token](https://docs.cloud.google.com/run/docs/authenticating/service-to-service) from a service account with the invoker role. Three routes are ranked below.
+
+## Page-to-probe authentication
+
+In order of preference:
+
+1. **Cloudflare federated credentials binding.** It [attaches the ID token with no stored key](https://developers.cloudflare.com/workers/configuration/federated-credentials/google-cloud/). It works only with the standard Cloud Run URL. It has been in [open beta since 2026-12-16](https://blog.cloudflare.com/oidc-workers-bindings/) and is untested here.
+2. **Service account key.** The key is stored as a Cloudflare secret and exchanged for ID tokens. It needs restricted access and regular rotation.
+3. **HMAC-signed requests.** The page signs the timestamp, a one-time value and the request body with a shared secret, and the probe verifies them. The secret is never sent, and old or repeated requests are refused. Cloud Run must then accept public traffic, so strangers' requests reach the probe and are billed before it rejects them.
+
+Routes 1 and 2 need no authentication code in the probe. Route 3 does, so it is used only if both others fail.
+
+## Probe
+
+- **Language:** the probe is written in Go, version 1.25 or later, whose standard library exposes the [negotiated version, cipher and key exchange](https://pkg.go.dev/crypto/tls). In a local comparison on 2026-12-23 (Go 1.27.5, Node.js 26.15.1), only Go returned the chain exactly as served and allowed trust to be checked separately from expiry. Go could not read a server limited to DHE key exchange, or a certificate with a negative serial number.
+- **Verification is separate from the handshake.** The handshake skips verification, so that an invalid certificate can still be read. The probe then checks trust, hostname and dates itself.
+- **Minimum TLS version:** Go accepts [TLS 1.2 or later by default](https://pkg.go.dev/crypto/tls), so the probe lowers its minimum to TLS 1.0.
+- **DNS:** Go's `net` package reports a missing name and a name without addresses as the same error, so the probe must read the DNS response itself.
+
+**Known limits**
+
+- One handshake sees one certificate. Several servers behind one IP address may differ, and a single check can miss that.
+- One region sees one view of DNS and anycast networks. A second region would reduce this limit.
+
+## Network
+
+- **IPv6:** Cloud Run needs a dual-stack subnet with external IPv6, and its service agent needs the [Compute Public IP Admin role](https://docs.cloud.google.com/run/docs/configuring/vpc-dual-stack-subnet) before a service can use the subnet. This works with Cloud NAT. Without it, as the checker will run, IPv6 is untested (see [Open decisions](plan.md#open-decisions)).
+- **Source addresses:** with Cloud NAT, a site owner can allow one IPv4 address and one IPv6 /64 range. Each instance has a different IPv6 address inside that range, so there is no single fixed one.
+- **Start-up delay:** a new instance can take longer to reach the internet than the 15-second limit for a whole check. A check sent to it too early would report working endpoints as timed out.
+
+Measurements are in the [IPv6 test record](ipv6-test.md).
+
+## Storage
+
+The edge writes to Cloudflare D1. It already knows the visitor and receives the full probe result, so the probe stores nothing.
+
+- **Write path:** the edge saves the request before it calls the probe, then adds the result to the same record. A failed or timed-out check therefore still leaves a record. A failed write is logged.
+- **Access:** the edge reaches D1 through a binding in its configuration, with no stored key. The probe holds no Cloudflare credentials.
+- **Tables:** contacts are kept in a separate table from request records.
+- **Capacity:** a completed check writes at least two rows, and indexes add more. Estimated record sizes, before index overhead, are 0.5 KB for a refused request, 3 to 7 KB for a check of 2 to 8 addresses, and 17 KB at the 16-address limit. An alert on daily usage precedes the [D1 plan limits](https://developers.cloudflare.com/d1/platform/limits/).
+- **Deletion:** D1's documentation shows no automatic expiry, so a scheduled job deletes records past their date. Deleted rows stay recoverable through D1's [point-in-time recovery](https://developers.cloudflare.com/d1/platform/limits/) for 7 days on the free plan and 30 on the paid plan.
+
+## Security
+
+Target safety is enforced in the probe, and volume is limited at the edge.
+
+- **DNS rebinding:** the probe connects to the address it vetted and never resolves the name a second time.
+- **Server-side limits:** the port allowlist, address cap and time limits are enforced on the server.
+- **Certificate fields** are untrusted text, in the page and in logs.
+- **Bot check:** Cloudflare Turnstile. Tokens [last 5 minutes, are single-use and must be validated on the server](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/).
+- **Counters:** the Workers rate limiter is [approximate, counts per location, and is not recommended with IP addresses as keys](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/). The per-IP limit and daily total therefore need a strict counter, such as a Durable Object.
+- **Cost ceiling:** the daily total and a Cloud Run instance cap.
+- **Scanning rules:** Google directs [authorised scanning to a dedicated IP](https://docs.cloud.google.com/run/docs/configuring/static-outbound-ip) and warns that it may throttle or suspend a workload that scans from the shared address pool. The checker has no dedicated address. One host, one port and one handshake per address limit the exposure, but whether Google treats this as scanning is not known (see [Open decisions](plan.md#open-decisions)).
+
+## Extension points
+
+These are constraints on the checker's design, so that later features extend the probe and do not replace it. They are not commitments.
+
+| Possible feature | Prepared in the checker | Would be added |
+| --- | --- | --- |
+| Scheduled checks | Same `/v1/check` call; `request_id` links result to job | Scheduler and queue, outside the probe |
+| History | Versioned, storable result | Storage, outside the probe |
+| More regions | `vantage.region` in every result | Same image, subnet and NAT address per region |
+| Other ports | `port` field and allowlist | Wider allowlist for authenticated callers |
+| Several servers behind one IP | One entry per address | Repeated handshakes per address |
+| TLS version testing | Optional result fields allowed | One handshake per version tested |
+| Post-quantum alignment | `key_exchange` and `key_algorithm` recorded | Rules and display |
+| STARTTLS services | `protocol` field | STARTTLS handshakes |
+| Certificate Transparency monitoring | Certificate fingerprints in every result | Log monitoring, outside the probe |

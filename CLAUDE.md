@@ -1,12 +1,16 @@
 # TLSWatch
 
-A public checker that shows the TLS certificate served by every IP address behind a hostname. `docs/design.md` is the specification: read the relevant section before changing behaviour, and update it in the same pull request when a decision changes.
+A public checker that shows the TLS certificate served by every IP address behind a hostname. Read the relevant document before changing behaviour, and update it in the same pull request:
+
+- `docs/spec.md`: what it does.
+- `docs/architecture.md`: how it is built.
+- `docs/plan.md`: status, build order, open decisions, backlog.
 
 This repository is public. Never commit secrets, real visitor data, or business planning.
 
 ## Status
 
-Skeleton only. `POST /v1/check` (probe) and `POST /api/check` (web) return 501. Next steps follow "Build order and acceptance" in the design. Step 1, the Cloud Run IPv6 test, passed on 2026-12-28; step 2, the probe library, is next.
+See `docs/plan.md`.
 
 ## Commands
 
@@ -28,7 +32,7 @@ Do not reopen these without the owner.
 - The checker shows the negotiated TLS version and cipher, without a grade.
 - License: AGPL-3.0. The code from before 2026 is at the `legacy` tag under ISC; do not copy from it.
 
-Open: see "Open decisions" in `docs/design.md`.
+Open: see `docs/plan.md`.
 
 ## Project management
 

@@ -2,13 +2,16 @@
 
 TLSWatch checks which TLS certificate every server behind a hostname actually serves. A renewed certificate can be missing from one address while the others are correct; TLSWatch checks each address separately and reports the differences.
 
-**Status:** early development. The probe and page are skeletons and do not check certificates yet.
+**Status:** early development, not usable yet. See the [plan](docs/plan.md#status).
 
 ## Layout
 
 | Path | Content |
 | --- | --- |
-| [`docs/design.md`](docs/design.md) | Design specification |
+| [`docs/spec.md`](docs/spec.md) | Specification: what the checker does |
+| [`docs/architecture.md`](docs/architecture.md) | Architecture: how it is built |
+| [`docs/plan.md`](docs/plan.md) | Status, build order, open decisions and backlog |
+| [`docs/ipv6-test.md`](docs/ipv6-test.md) | Cloud Run IPv6 test record |
 | [`docs/decisions.md`](docs/decisions.md) | Decision log: what changed, when and why |
 | [`probe/`](probe) | Probe service: Go, on Google Cloud Run |
 | [`web/`](web) | Page and edge API: Cloudflare Worker, TypeScript |

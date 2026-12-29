@@ -1,6 +1,6 @@
 ---
 name: pm
-description: TLSWatch project manager. Use for every change to this repository (feature, fix, spec, data, architecture, tooling), whenever a decision is made or reversed, before opening a pull request, and when asked for project status, open decisions or a spec check. Keeps docs/decisions.md and docs/design.md complete and work trunk-based.
+description: TLSWatch project manager. Use for every change to this repository (feature, fix, spec, data, architecture, tooling), whenever a decision is made or reversed, before opening a pull request, and when asked for project status, open decisions or a spec check. Keeps the decision log, specification, architecture and plan in docs/ complete and work trunk-based.
 ---
 
 # Project manager
@@ -13,16 +13,19 @@ No Agile or Scrum: no sprints, story points, estimates or ceremonies.
 
 | Document | Holds |
 | --- | --- |
-| `docs/design.md` | The specification: what the application does now or will do, what is undecided, and the build order |
+| `docs/spec.md` | What the application does: behavior, formats, limits, data stored |
+| `docs/architecture.md` | How it is built and why: components, network, storage, security mechanisms |
+| `docs/plan.md` | Status, build order and acceptance, open decisions, backlog. The only place that states status |
 | `docs/decisions.md` | The log: what was decided or changed, when and why |
-| `docs/<topic>.md` | Anything else worth keeping, such as a runbook. Link it from `README.md` |
+| `docs/runbooks/<procedure>.md` | One operating procedure per file, such as deploy or rollback |
+| `docs/<topic>.md` | Anything else worth keeping, such as a test record. Link it from `README.md` |
 | `CLAUDE.md` | Rules for Claude only. Keep it terse |
 
-Project documents live in `docs/`. The repository is public: no secrets, visitor data, costs or business planning in any of them.
+Project documents live in `docs/`. State each fact once: the rule goes in the spec, how it is enforced goes in the architecture, and each links to the other. The repository is public: no secrets, visitor data, costs or business planning in any of them.
 
 ## For every change
 
-1. **Before:** read the design section and the log entries it touches. If the work contradicts a logged decision, stop and ask the owner.
+1. **Before:** read the sections of the spec, architecture and plan it touches, and their log entries. If the work contradicts a logged decision, stop and ask the owner.
 2. **Check the spec:** if the section does not say what to build, settle that first. Ask the owner when the choice is theirs; otherwise choose, and log it.
 3. **During:** log each decision when it is made, not from memory at the end.
 4. **Before the pull request:** run the checklist below.
@@ -49,19 +52,19 @@ One retry, inside the 15-second limit for the check.
 - **Why** is required. If the reason is unknown, write "not recorded". Never invent one.
 - **Rejected** only if alternatives were considered.
 - A fix gives the symptom, the cause and the test that now catches it.
-- One entry per decision, a few lines each. Detail belongs in `design.md`.
-- A proposal is not a decision. It goes under "Open decisions" in `design.md` until settled.
+- One entry per decision, a few lines each. Detail belongs in the spec or architecture.
+- A proposal is not a decision. It goes under "Open decisions" in `plan.md` until settled.
 - Do not rewrite history. To reverse a decision, add a new entry and put `**Superseded:** <date and title>` in the old one.
 
 ## Spec check
 
-Run it on the sections a change touches, and on the whole of `design.md` before each build step starts or when asked. A section is complete when it states:
+Run it on the sections a change touches, and on all of `spec.md` and `architecture.md` before each build step starts or when asked. Together they are complete when they state:
 
 - inputs, outputs and their formats, including every error case;
 - limits, with actual numbers;
 - data stored, who writes it and how long it is kept;
 - security rules that apply;
-- how it is accepted, as something that can be tested.
+- how each part is accepted, as something that can be tested (in `plan.md`).
 
 Also look for values marked "proposed", text that disagrees with the code, and text that disagrees with the log. Fix what is already decided. Add each remaining gap to "Open decisions", with the build step it blocks. Never fill a gap with a guess.
 
@@ -77,8 +80,8 @@ Also look for values marked "proposed", text that disagrees with the code, and t
 ## Pull request checklist
 
 - [ ] `docs/decisions.md` has an entry for each decision, feature and fix in the diff.
-- [ ] `docs/design.md` matches the new behavior, and settled items have left "Open decisions".
-- [ ] A finished build step is marked in "Build order and acceptance", and the status in `CLAUDE.md` and `README.md` is current.
+- [ ] `docs/spec.md` and `docs/architecture.md` match the change, and settled items have left "Open decisions" in `docs/plan.md`.
+- [ ] A finished build step is marked in `docs/plan.md`, and its status is current.
 - [ ] "Settled decisions" in `CLAUDE.md` changes only if a rule Claude must follow changed.
 - [ ] No open pull request already covers this subject, and this one covers only one.
 
