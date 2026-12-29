@@ -20,8 +20,10 @@ jobs:
         with:
           go-version: "1.27"
           cache: false
-      - run: test -z "$(gofmt -l .)"
+      # Exits non-zero and prints the diff when a file is not formatted.
+      - run: gofmt -d .
       - run: go vet ./...
+      - run: go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...
       - run: go test -race ./...
 
   web:

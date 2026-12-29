@@ -40,3 +40,5 @@ The Node.js application developed here from 2016 to 2021 is preserved at the [`l
 Copyright (C) 2026 Brett Slaski
 
 Licensed under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`). If you run a modified version as a network service, you must offer its source to the service's users.
+
+The Go skill in [`.claude/skills/go`](.claude/skills/go) is a third-party work by Steve Francia under the [Apache License 2.0](.claude/skills/go/LICENSE).
