@@ -4,6 +4,15 @@ What was decided or changed, when and why, newest first. The current specificati
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-29: Report DNS failures as results
+
+**Type:** spec · **Decided by:** Claude, at the owner's request, accepted on merge
+
+A missing name, a name without addresses and a failed lookup each get their own `dns.status` and finding, with HTTP 200. If one of the two lookups fails, the addresses found are still checked. A rejected hostname or port gets HTTP 400.
+
+**Why:** each case needs different advice for the visitor, and only a failed lookup is worth retrying.
+**Rejected:** one general DNS error, which hides the cause.
+
 ### 2026-12-29: No fixed address or Cloud NAT for the checker
 
 **Type:** architecture · **Decided by:** owner

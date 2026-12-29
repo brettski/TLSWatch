@@ -65,7 +65,7 @@ One synchronous call, `POST /v1/check`, runs a complete check of one hostname an
 
 **Sequence**
 
-1. Normalise the hostname and reject IP addresses, single-label names and reserved names.
+1. Normalise the hostname and reject IP addresses, single-label names and reserved names. A rejected request gets HTTP 400 and no result (see Result format).
 2. Resolve A and AAAA records and keep the CNAME path. Check at most 16 addresses, and report any that were skipped.
 3. Refuse any address that is not publicly routable (see Abuse controls and security).
 4. Connect to each address directly and complete one TLS handshake with the hostname as SNI. Use identical client settings for every address, so differences come from the server.
@@ -80,6 +80,7 @@ One synchronous call, `POST /v1/check`, runs a complete check of one hostname an
 - **No session resumption.** Each check must receive the certificate again.
 - **Limits:** 3 seconds for DNS, 5 to connect, 5 for the handshake, 15 in total, with 8 addresses in parallel.
 - **One failure does not fail the check.** Each address carries its own status.
+- **A DNS failure is a result, not a probe error.** With no address to test, the probe makes no connection and returns HTTP 200 with an empty `endpoints` list. If only the A or only the AAAA lookup fails, it checks the addresses it found.
 
 **Known limits**
 
@@ -101,7 +102,7 @@ The result separates what was observed from what was concluded, so stored observ
   "vantage": { "region": "us-central1", "probe_version": "0.1.0", "root_bundle": "2026-12-01" },
   "started_at": "2027-01-10T15:00:00Z",
   "duration_ms": 412,
-  "dns": { "cnames": [], "addresses_found": 2, "addresses_skipped": 0 },
+  "dns": { "status": "ok", "failed_lookups": [], "cnames": [], "addresses_found": 2, "addresses_skipped": 0 },
   "endpoints": [
     {
       "ip": "192.0.2.10",
@@ -130,6 +131,17 @@ The result separates what was observed from what was concluded, so stored observ
 
 The example is illustrative and lists only the leaf certificate.
 
+- **DNS status:** `failed_lookups` lists the record types, `A` or `AAAA`, whose lookup failed.
+
+  | `dns.status` | Meaning |
+  | --- | --- |
+  | `ok` | Both lookups were answered, and at least one address was found |
+  | `partial` | One lookup failed, and the other found at least one address |
+  | `name_not_found` | DNS answered that the name does not exist (NXDOMAIN) |
+  | `no_addresses` | The name exists, and both lookups were answered without an address |
+  | `lookup_failed` | No address was found, and at least one lookup timed out or returned an error. Trying again may work |
+
+- **Rejected requests:** the body is `{"error": "<code>", "request_id": "<id>"}`. The codes are `invalid_request` (malformed body), `invalid_host` and `port_not_allowed`.
 - **Endpoint status:** `ok`, `connect_failed`, `timeout`, `tls_failed`, `blocked` or `not_tested`. `ok` means a certificate was read, not that it is valid.
 - **Versioning:** new optional fields raise the minor version, and consumers ignore fields they do not recognise. Removing a field or changing its meaning raises the major version.
 - **Storage fit:** each entry in `endpoints` becomes a check result row, and each entry in `certificates` a certificate row.
@@ -145,13 +157,18 @@ Findings come from one result alone. Rules that need history or an expected cert
 | `cert_not_yet_valid` | Leaf start date is in the future | Critical |
 | `name_mismatch` | Leaf does not cover the hostname | Critical |
 | `chain_untrusted` | No path to a trusted root from the certificates served | Critical |
+| `dns_name_not_found` | `dns.status` is `name_not_found` | Critical |
+| `dns_no_addresses` | `dns.status` is `no_addresses` | Critical |
+| `dns_lookup_failed` | `dns.status` is `lookup_failed` | Warning |
+| `dns_partial` | `dns.status` is `partial` | Warning |
 | `endpoint_failed` | At least one address failed while another succeeded | Warning |
 | `older_cert_served` | Addresses serve leaves with the same key algorithm but different start dates | Warning |
 | `leaf_differs` | Addresses serve different leaves in any other way | Information |
 
 - `older_cert_served` names the addresses holding the older certificate. The wording is "possible incomplete deployment", because the probe cannot see the cause.
 - `leaf_differs` is informational because some sites deliberately serve different certificates, such as an RSA and ECDSA pair.
-- If every address fails, the page reports that the host could not be checked and gives the reason.
+- `dns_lookup_failed` is a warning because the fault may be temporary, or not the site's. `dns_partial` names the lookup that failed, because some addresses may be missing from the result.
+- If no address was found, or every address fails, the page reports that the host could not be checked and gives the reason.
 - TLS version and cipher produce no finding or grade.
 
 ## Public checker
@@ -233,7 +250,7 @@ These are constraints on the checker's design, so that later features extend the
 ## Build order and acceptance
 
 1. **Network test (passed 2026-12-28):** outbound IPv6 works from Cloud Run. See Network test result.
-2. **Probe library:** with a command-line wrapper. It must read expired, untrusted, wrong-name, TLS 1.0 and client-certificate-required servers in a local test set.
+2. **Probe library:** with a command-line wrapper. It must read expired, untrusted, wrong-name, TLS 1.0 and client-certificate-required servers in a local test set, and return each DNS status from a local resolver. Go's `net` package reports a missing name and a name without addresses as the same error, so the probe must read the DNS response itself.
 3. **Findings:** each rule passes one positive and one negative case, including an RSA and ECDSA pair.
 4. **Probe service:** deployed privately. The federated credentials binding is tested from a deployed preview. Unauthenticated calls and every blocked address range are refused.
 5. **Checker page:** a test host with one outdated address shows `older_cert_served` for that address only. Each request creates one D1 record, including when the probe call fails.
@@ -263,7 +280,6 @@ Run on 2026-12-28 in `us-central1`, on seven new Cloud Run instances in turn. Th
 - [ ] Handle the start-up delay. Proposed: an instance accepts checks only after its own IPv4 and IPv6 connections work, and the checker keeps one instance warm. The delay was measured with Cloud NAT and may differ without it.
 - [ ] Decide whether the probe retries an address that times out. The current design makes one attempt.
 - [ ] Set the retention period for request records and contacts (90 days proposed for request records).
-- [ ] Define the result when no address can be checked: the name does not exist, DNS fails or times out, there are no addresses, or the hostname is rejected. Blocks step 2.
 - [ ] Define `POST /api/check`: request fields, response, and the status code and message for refused, limited and failed requests. Blocks step 5.
 - [ ] Set the numbers for the per-visitor and per-hostname limits, the daily total and the instance cap. Blocks step 6.
 - [ ] Confirm the request record and contact fields marked proposed. Blocks step 5.
