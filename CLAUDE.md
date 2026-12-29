@@ -28,7 +28,13 @@ Do not reopen these without the owner.
 - The checker shows the negotiated TLS version and cipher, without a grade.
 - License: AGPL-3.0. The code from before 2026 is at the `legacy` tag under ISC; do not copy from it.
 
-Open: retention period for request records and contacts (90 days proposed for request records), handling of the instance start-up delay, and whether timeouts are retried.
+Open: see "Open decisions" in `docs/design.md`.
+
+## Project management
+
+- Load the `pm` skill for every change, and before opening a pull request.
+- Log every decision, feature and fix in `docs/decisions.md`, in the same pull request. All project documents live in `docs/`.
+- Trunk-based: short-lived branches, `main` always releasable.
 
 ## Rules that are easy to break
 
