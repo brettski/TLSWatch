@@ -2,7 +2,15 @@
 
 What was decided or changed, when and why, newest first. The current specification is [`design.md`](design.md). The entry format is in the [`pm` skill](../.claude/skills/pm/SKILL.md).
 
-Entries dated before 2026-12-29 were added afterwards, from the design and pull requests. Where the day of a decision was not recorded, the date is the day it entered the repository.
+Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
+
+### 2026-12-29: Ask where a change belongs when a pull request is open
+
+**Type:** process · **Decided by:** owner
+
+If it is unclear whether a change goes in the open pull request or a new one, Claude asks before writing it.
+
+**Why:** the `pm` skill was first opened as a separate pull request while related work was still open in PR 27.
 
 ### 2026-12-29: Keep a decision log and a project manager skill
 
@@ -63,6 +71,14 @@ Never install a package by editing `go.mod` or `package.json`.
 
 **Why:** not recorded.
 
+### 2026-12-28: Keep `CLAUDE.md` and replies terse
+
+**Type:** process · **Decided by:** owner ([PR 27](https://github.com/brettski/tlswatch/pull/27))
+
+Do not expand the wording of `CLAUDE.md` for clarity alone. Claude's replies are very terse.
+
+**Why:** `CLAUDE.md` stays short to preserve tokens. The reason for terse replies is not recorded.
+
 ### 2026-12-28: Cloud Run confirmed for IPv6
 
 **Type:** architecture · **Decided by:** test result ([PR 26](https://github.com/brettski/tlswatch/pull/26))
@@ -76,6 +92,14 @@ Build step 1 passed: all 21 outbound IPv6 connections succeeded. The IPv4 source
 **Type:** process · **Decided by:** owner ([PR 25](https://github.com/brettski/tlswatch/pull/25), closed)
 
 The script stays on its unmerged branch. Only the result is in `design.md`.
+
+**Why:** not recorded.
+
+### 2026-12-24: Protect `main` and stop Dependabot pull requests
+
+**Type:** tooling · **Decided by:** owner
+
+The default branch is renamed from `master` to `main`, and can be neither deleted nor force-pushed. Dependabot no longer opens pull requests, and its old ones are closed.
 
 **Why:** not recorded.
 
@@ -136,6 +160,14 @@ A Turnstile check and limits per visitor IP and per hostname control use. The co
 
 **Why:** not recorded.
 
+### 2026-12-23: Publish a privacy statement and terms of use
+
+**Type:** spec · **Decided by:** owner; the timing by Claude, accepted on merge ([PR 23](https://github.com/brettski/tlswatch/pull/23))
+
+Both are verified before the public release.
+
+**Why:** the checker stores visitor IP addresses and contact details.
+
 ### 2026-12-23: Show TLS version and cipher without a grade
 
 **Type:** spec · **Decided by:** owner
@@ -166,6 +198,14 @@ Outbound IPv4 uses one fixed address through Cloud NAT.
 The probe does not know who called it. Rules that need history or an expected certificate stay outside it.
 
 **Why:** later features extend the probe and do not replace it.
+
+### 2026-12-22: IPv6 is required
+
+**Type:** spec · **Decided by:** owner
+
+The probe checks IPv6 addresses as well as IPv4. This was a condition for choosing its host.
+
+**Why:** not recorded.
 
 ### 2026-12-22: Port 443 and one region for the checker
 
