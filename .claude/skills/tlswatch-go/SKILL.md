@@ -1,6 +1,6 @@
 ---
 name: tlswatch-go
-description: TLSWatch's own Go rules for layout, dependencies, concurrency and tests. Use with the `go` skill whenever writing, reviewing, testing or refactoring Go code in this repository; these rules win where the two differ.
+description: TLSWatch's own Go rules for layout, files, dependencies, concurrency and tests. Use with the `go` skill whenever writing, reviewing, testing or refactoring Go code in this repository; these rules win where the two differ.
 ---
 
 # TLSWatch Go rules
@@ -15,6 +15,13 @@ If none of these answers a question, follow [Effective Go](https://go.dev/doc/ef
 - **`cmd/` stays thin:** flags, environment, wiring and HTTP handling. Check logic lives in a package that the service and the command-line wrapper both use.
 - **Dependencies:** standard library first. A new module needs a reason in the pull request. In tests, `go-cmp` is acceptable when comparing nested results; assertion and mocking libraries are not.
 - **Concurrent checks:** do not use `errgroup.WithContext` across addresses. It cancels the others on the first error, and one failed address must not fail the check. Record each outcome in that address's result.
+
+## Files within a package
+
+- One concern per file, named for it: `resolve.go`, `handshake.go`, `findings.go`.
+- Keep a type with its methods, and tests in the matching `_test.go`.
+- Split by concern, never by line count.
+- No `types.go` or `helpers.go`.
 
 ## Tests
 
