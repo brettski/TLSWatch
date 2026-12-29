@@ -4,6 +4,23 @@ What was decided or changed, when and why, newest first. The current specificati
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-29: No fixed address or Cloud NAT for the checker
+
+**Type:** architecture · **Decided by:** owner
+
+The free checker runs without them. Both come with the later application.
+
+**Why:** cost.
+**Unresolved:** IPv6 without Cloud NAT is untested, and Google asks for a dedicated address for scanning. Both are open decisions in `design.md`.
+
+### 2026-12-29: Roadmap items for later
+
+**Type:** spec · **Decided by:** owner
+
+Certificate Transparency monitoring is on the roadmap. The later application needs two or more regions, ports other than 443 (except 25) and fixed probe addresses. Neither is specified yet.
+
+**Why:** details are set when that work starts.
+
 ### 2026-12-29: Ask where a change belongs when a pull request is open
 
 **Type:** process · **Decided by:** owner
@@ -189,6 +206,7 @@ The checker shows the negotiated values and draws no finding from them.
 Outbound IPv4 uses one fixed address through Cloud NAT.
 
 **Why:** it gives a fixed address, permits authorized scanning from it, and the owner knows the platform.
+**Superseded:** the fixed address, for the checker only, by 2026-12-29 "No fixed address or Cloud NAT for the checker".
 **Rejected:** Cloudflare Containers, which offer no fixed outbound address on standard plans; Fly.io, whose acceptable use policy prohibits network scanning.
 
 ### 2026-12-22: One probe for the checker and any later application

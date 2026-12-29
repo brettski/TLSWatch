@@ -19,7 +19,7 @@ Skeleton only. `POST /v1/check` (probe) and `POST /api/check` (web) return 501. 
 
 Do not reopen these without the owner.
 
-- Probe: Go on Google Cloud Run, one region for the checker, fixed outbound IPv4 through Cloud NAT. Go was chosen because it returns the chain exactly as served and allows trust to be checked separately from expiry.
+- Probe: Go on Google Cloud Run, one region for the checker, without a fixed outbound IP or Cloud NAT (both come with the later application). Go was chosen because it returns the chain exactly as served and allows trust to be checked separately from expiry.
 - Page and edge: Cloudflare Worker. Workers cannot act as the probe: their TCP sockets block Cloudflare IPs and cannot disable certificate verification.
 - Storage: Cloudflare D1. Only the Worker writes. The probe stores nothing and holds no Cloudflare credentials.
 - Page-to-probe authentication, in order of preference: Cloudflare federated credentials binding (open beta, untested), service account key, HMAC-signed requests. Use HMAC only if the first two fail.

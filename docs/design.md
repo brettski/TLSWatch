@@ -13,6 +13,7 @@ The checker is a free public page: enter a hostname, and it shows the certificat
 | The checker and any later application share one probe | Decided |
 | Probe runs on Google Cloud Run | Decided |
 | Port 443 and one region for the checker | Decided |
+| No fixed outbound address or Cloud NAT for the checker | Decided |
 | Go as the probe language | Decided |
 | Cloudflare for the web page and edge controls | Decided |
 | Showing TLS version and negotiated cipher in the checker | Decided |
@@ -39,7 +40,7 @@ flowchart TD
     P --> T["Target endpoints<br/>one TLS handshake per address"]
 ```
 
-- **Probe:** one container image, private to authorised callers, with all outbound traffic routed through one [Cloud NAT address](https://docs.cloud.google.com/run/docs/configuring/static-outbound-ip).
+- **Probe:** one container image, private to authorised callers, with no fixed outbound address and no Cloud NAT for the checker. The later application adds both.
 - **Edge:** holds the page and all public-facing controls. Browsers never call the probe directly.
 - **Caller access:** Cloud Run accepts a [Google-signed ID token](https://docs.cloud.google.com/run/docs/authenticating/service-to-service) from a service account with the invoker role. Three routes are ranked below.
 
@@ -209,7 +210,7 @@ The checker connects to hosts chosen by strangers, so target safety is enforced 
 
 **Visitor access:** no sign-up or email address is needed to run a check. People on a shared network share one IP allowance, so it should be generous.
 
-**Scanning rules:** Google directs [authorised scanning to a dedicated IP](https://docs.cloud.google.com/run/docs/configuring/static-outbound-ip), which the probe uses. One host, one port and one handshake per address limit the exposure. A public page states the probe's address and purpose, and offers an opt-out.
+**Scanning rules:** Google directs [authorised scanning to a dedicated IP](https://docs.cloud.google.com/run/docs/configuring/static-outbound-ip) and warns that it may throttle or suspend a workload that scans from the shared address pool. The checker has no dedicated address. One host, one port and one handshake per address limit the exposure, but whether Google treats this as scanning is not known (see Open decisions). A public page states the probe's purpose and offers an opt-out.
 
 ## Extension points
 
@@ -225,6 +226,9 @@ These are constraints on the checker's design, so that later features extend the
 | TLS version testing | Optional result fields allowed | One handshake per version tested |
 | Post-quantum alignment | `key_exchange` and `key_algorithm` recorded | Rules and display |
 | STARTTLS services | `protocol` field | STARTTLS handshakes |
+| Certificate Transparency monitoring | Certificate fingerprints in every result | Log monitoring, outside the probe |
+
+**Backlog:** the later application needs two or more regions, ports other than 443 (except 25), and fixed probe addresses. Details are set when that work starts.
 
 ## Build order and acceptance
 
@@ -248,14 +252,15 @@ Run on 2026-12-28 in `us-central1`, on seven new Cloud Run instances in turn. Th
 | Process start to first IPv6 connection | 7.3 to 13.6 seconds |
 | Process start to first IPv4 connection | 10.5 to 36.8 seconds |
 
-- **Allowlisting:** a site owner can allow one IPv4 address and one IPv6 /64 range. There is no single fixed IPv6 address.
+- **Applies to:** a network with Cloud NAT, which the checker will not use. IPv6 without it is untested.
+- **Allowlisting:** with this setup, a site owner can allow one IPv4 address and one IPv6 /64 range. There is no single fixed IPv6 address.
 - **Start-up delay:** a new instance can take longer to reach the internet than the 15-second limit for a whole check. A check sent to it too early would report working endpoints as timed out. Each attempt in the test waited up to 5 seconds, so the times are approximate.
 - **One IPv4 failure:** on one instance, three attempts to reach `www.debian.org` over IPv4 timed out, after other IPv4 connections had succeeded. The last address tried had worked on another instance. The cause is unknown.
 - **Setup:** the Cloud Run service agent needs the [Compute Public IP Admin role](https://docs.cloud.google.com/run/docs/configuring/vpc-dual-stack-subnet) before a service can use the subnet.
 
 ## Open decisions
 
-- [ ] Handle the start-up delay. Proposed: an instance accepts checks only after its own IPv4 and IPv6 connections work, and the checker keeps one instance warm.
+- [ ] Handle the start-up delay. Proposed: an instance accepts checks only after its own IPv4 and IPv6 connections work, and the checker keeps one instance warm. The delay was measured with Cloud NAT and may differ without it.
 - [ ] Decide whether the probe retries an address that times out. The current design makes one attempt.
 - [ ] Set the retention period for request records and contacts (90 days proposed for request records).
 - [ ] Define the result when no address can be checked: the name does not exist, DNS fails or times out, there are no addresses, or the hostname is rejected. Blocks step 2.
@@ -263,3 +268,5 @@ Run on 2026-12-28 in `us-central1`, on seven new Cloud Run instances in turn. Th
 - [ ] Set the numbers for the per-visitor and per-hostname limits, the daily total and the instance cap. Blocks step 6.
 - [ ] Confirm the request record and contact fields marked proposed. Blocks step 5.
 - [ ] Define how a merge to `main` is deployed to Cloud Run and Cloudflare, and how it is rolled back. Blocks step 4.
+- [ ] Find how the checker reaches IPv6 without Cloud NAT. Sending all traffic through the network, as in the test, should leave IPv4 with no route to the internet. Sending only private ranges through it should restore IPv4, but Google's documentation does not say whether public IPv6 then works. Needs a test. Blocks step 4.
+- [ ] Find whether Google counts these checks as scanning. If it does, the checker [needs a dedicated address](https://docs.cloud.google.com/run/docs/configuring/static-outbound-ip), which conflicts with running it without one. Blocks step 6.
