@@ -46,7 +46,7 @@ func (ca *testCA) reissueIntermediate(t *testing.T, notAfter time.Time) {
 func caTemplate(name string, notAfter time.Time) *x509.Certificate {
 	return &x509.Certificate{
 		SerialNumber:          big.NewInt(1),
-		Subject:               pkix.Name{CommonName: name},
+		Subject:               pkix.Name{CommonName: name, Organization: []string{"Test Org"}, Country: []string{"US"}},
 		NotBefore:             time.Now().Add(-1000 * time.Hour),
 		NotAfter:              notAfter,
 		IsCA:                  true,

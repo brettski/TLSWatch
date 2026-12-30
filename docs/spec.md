@@ -82,7 +82,9 @@ The result separates what was observed from what was concluded, so stored observ
   ],
   "certificates": {
     "ab12...": {
-      "subject": "www.example.com", "issuer": "Example CA", "serial": "04f1...",
+      "subject": { "common_name": "www.example.com" },
+      "issuer": { "common_name": "E1", "organization": "Example CA", "country": "US" },
+      "serial": "04f1...",
       "names": ["www.example.com"], "key_algorithm": "ECDSA-P256",
       "not_before": "2026-12-20T00:00:00Z", "not_after": "2027-03-20T00:00:00Z"
     }
@@ -94,6 +96,7 @@ The result separates what was observed from what was concluded, so stored observ
 
 The example is illustrative and lists only the leaf certificate.
 
+- **Certificate names:** `subject` and `issuer` hold `common_name`, `organization` and `country`, each left out if the certificate does not have it. The object can be empty: some certificates have no subject and list their hostnames in `names` only.
 - **DNS status:** `failed_lookups` lists the record types, `A` or `AAAA`, whose lookup failed.
 
   | `dns.status` | Meaning |
@@ -152,7 +155,7 @@ The page answers one question first: do all addresses serve the same valid certi
 1. **Input:** one hostname field. A pasted URL is reduced to its hostname.
 2. **Verdict:** one sentence, such as "3 of 4 addresses serve the certificate issued on 20 December; 1 serves an older one."
 3. **Findings:** ordered by severity, each with the affected addresses.
-4. **Address table:** IP, status, short fingerprint, issuer, start and end dates, share of lifetime used, TLS version and cipher.
+4. **Address table:** IP, status, short fingerprint, issuer (organization and common name), start and end dates, share of lifetime used, TLS version and cipher.
 5. **Raw result:** the JSON, available to copy.
 6. **Contact form:** optional, shown below the result. The result never depends on it.
 

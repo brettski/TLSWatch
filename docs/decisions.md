@@ -4,6 +4,15 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-30: Certificate subject and issuer as objects
+
+**Type:** spec · **Decided by:** owner; the field names and leaving out missing parts by Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
+
+`subject` and `issuer` hold `common_name`, `organization` and `country`.
+
+**Why:** the first checks of real sites showed issuers such as `YE1`, which does not tell a visitor that the issuer is Let's Encrypt.
+**Rejected:** the common name alone, as one string.
+
 ### 2026-12-30: Retry an address once after a timeout
 
 **Type:** spec · **Decided by:** owner ([PR 29](https://github.com/brettski/tlswatch/pull/29))

@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"crypto/x509/pkix"
 	"errors"
 	"fmt"
 	"io"
@@ -293,7 +294,9 @@ func TestCheckReportsFailure(t *testing.T) {
 // The product exists for this case: addresses that disagree, one of them down.
 func TestCheckKeepsAddressesApart(t *testing.T) {
 	ca := newTestCA(t)
-	older, newer := ca.issue(t, leafTemplate(), ecdsaKey(t)), ca.issue(t, leafTemplate(), ecdsaKey(t))
+	noSubject := leafTemplate()
+	noSubject.Subject = pkix.Name{}
+	older, newer := ca.issue(t, leafTemplate(), ecdsaKey(t)), ca.issue(t, noSubject, ecdsaKey(t))
 	// Served in the wrong order and with an unneeded root: report it as served.
 	newer.Certificate = [][]byte{newer.Certificate[0], ca.root.Raw, ca.intermediate.Raw}
 
@@ -341,9 +344,13 @@ func TestCheckKeepsAddressesApart(t *testing.T) {
 		t.Errorf("got %d certificates, want 4: two leaves, one intermediate, one root", len(result.Certificates))
 	}
 	leaf := result.Certificates[olderChain[0]]
-	if leaf.Subject != testHost || leaf.Issuer != "Test Intermediate" || leaf.Serial != "04f1" ||
+	if leaf.Subject != (Name{CommonName: testHost}) ||
+		leaf.Issuer != (Name{CommonName: "Test Intermediate", Organization: "Test Org", Country: "US"}) || leaf.Serial != "04f1" ||
 		leaf.KeyAlgorithm != "ECDSA-P256" || !slices.Equal(leaf.Names, []string{testHost}) {
 		t.Errorf("leaf summary = %+v", leaf)
+	}
+	if got := result.Certificates[newerChain[0]].Subject; got != (Name{}) {
+		t.Errorf("subject of a certificate without one = %+v, want it empty", got)
 	}
 }
 
