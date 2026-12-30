@@ -4,14 +4,22 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
-### 2026-12-29: Page design: addresses grouped by certificate
+### 2026-12-29: Page design: verdict band, one line per address
 
 **Type:** spec · **Decided by:** owner; the detailed values by Claude, accepted on merge
 
-The owner picked "Certificates" from three clickable mockups. Each different certificate gets a card with its facts and a table of the addresses that serve it. This replaces the single address table. [`visual-design.md`](visual-design.md) holds the colors, type, spacing and components.
+The owner picked "Signal" from clickable mockups: the verdict fills a colored band, above one table with a line for each address. The lifetime bar in each line is scaled to its own certificate. [`visual-design.md`](visual-design.md) holds the colors, type, spacing and components.
 
-**Why:** the owner's reason is not recorded. The card said that this design groups addresses under the certificate they serve and stays shortest with many servers.
-**Rejected:** "Signal", a colored band with a large verdict above one full table; "Timeline", a dark page with certificate lifetimes on a time axis.
+**Why:** a line for each address is easier to read, even when several serve the same certificate.
+**Rejected:** "Certificates", picked first and then dropped, because it showed a certificate once with its addresses below, and for its green; the same look with one line per address; "Timeline", whose shared time axis does not suit 1-year certificates beside short ones.
+
+### 2026-12-29: Name the likely cause of an untrusted certificate
+
+**Type:** spec · **Decided by:** Claude, accepted on merge
+
+The page tells a self-signed certificate from an incomplete chain, using the certificates in the result. The finding stays `chain_untrusted`.
+
+**Why:** the two need different fixes, and "not trusted" alone does not say what to do.
 
 ### 2026-12-29: Launch email checkbox on the contact form
 

@@ -122,6 +122,7 @@ Findings come from one result alone. Rules that need history or an expected cert
 - `older_cert_served` names the addresses holding the older certificate. The wording is "possible incomplete deployment", because the probe cannot see the cause.
 - `leaf_differs` is informational because some sites deliberately serve different certificates, such as an RSA and ECDSA pair.
 - `dns_lookup_failed` is a warning because the fault may be temporary, or not the site's. `dns_partial` names the lookup that failed, because some addresses may be missing from the result.
+- For `chain_untrusted`, the page names the likely cause. A certificate whose issuer is itself is self-signed. A server that sends only its own certificate has an incomplete chain, stated as fact if another address with the same certificate is trusted, and as a possibility otherwise. Any other case says that no trusted authority was found.
 - If no address was found, or every address fails, the page reports that the host could not be checked and gives the reason.
 - TLS version and cipher produce no finding or grade.
 
@@ -132,7 +133,7 @@ The page answers one question first: do all addresses serve the same valid certi
 1. **Input:** one hostname field. A pasted URL is reduced to its hostname.
 2. **Verdict:** one sentence, such as "3 of 4 addresses serve the certificate issued on 20 December; 1 serves an older one."
 3. **Findings:** ordered by severity, each with the affected addresses.
-4. **Certificates:** one group for each different certificate, with its short fingerprint, issuer, start and end dates, and share of lifetime used. A table in each group lists the addresses that serve it, with IP, status, TLS version and cipher. Groups with a problem come first. Addresses that gave no certificate form a last group, with the reason.
+4. **Address table:** one line for each address, even when several serve the same certificate: IP, status, short fingerprint, issuer, start and end dates, share of lifetime used, TLS version and cipher. Addresses with a problem come first.
 5. **Raw result:** the JSON, available to copy.
 6. **Contact form:** optional, shown below the result. The result never depends on it. It has one checkbox, unticked at first: be emailed when TLSWatch monitoring launches.
 

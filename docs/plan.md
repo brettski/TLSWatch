@@ -12,7 +12,7 @@ Step 1 is complete. Step 2, the probe library, is next. The checker page's desig
 2. **Probe library:** with a command-line wrapper. It must read expired, untrusted, wrong-name, TLS 1.0 and client-certificate-required servers in a local test set, and return each DNS status from a local resolver.
 3. **Findings:** each rule passes one positive and one negative case, including an RSA and ECDSA pair.
 4. **Probe service:** deployed privately. The federated credentials binding is tested from a deployed preview. Unauthenticated calls and every blocked address range are refused. Procedures to deploy, roll back and respond to alerts are written in `docs/runbooks/`, one file each.
-5. **Checker page:** built to [`visual-design.md`](visual-design.md), which the owner picked from three mockups. This can start before steps 2 to 4 are done. The page is accepted when a test host with one outdated address shows `older_cert_served` for that address only. Each request creates one D1 record, including when the probe call fails.
+5. **Checker page:** built to [`visual-design.md`](visual-design.md), which the owner picked from clickable mockups. This can start before steps 2 to 4 are done. The page is accepted when a test host with one outdated address shows `older_cert_served` for that address only. Each request creates one D1 record, including when the probe call fails.
 6. **Public release:** rate limits, the daily total, automatic deletion, the privacy statement, the terms of use and the opt-out are verified first.
 
 ## Open decisions
