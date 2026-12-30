@@ -25,7 +25,7 @@ One synchronous call, `POST /v1/check`, runs a complete check of one hostname an
 
 **Sequence**
 
-1. Normalise the hostname and reject IP addresses, single-label names and reserved names. A rejected request gets HTTP 400 and no result (see [Result format](#result-format)).
+1. Normalise the hostname to lower case without a trailing dot, and reject IP addresses, single-label names and reserved names (see [Hostnames](#hostnames)). A rejected request gets HTTP 400 and no result (see [Result format](#result-format)).
 2. Resolve A and AAAA records and keep the CNAME path. Check at most 16 addresses, and report any that were skipped.
 3. Refuse any address that is not publicly routable (see [Abuse controls](#abuse-controls)).
 4. Connect to each address directly and complete one TLS handshake with the hostname as SNI. Use identical client settings for every address, so differences come from the server.
@@ -38,11 +38,20 @@ One synchronous call, `POST /v1/check`, runs a complete check of one hostname an
 - **Invalid certificates must be readable.** Trust, hostname and dates are checked after the certificate is recorded, against a versioned root bundle.
 - **Old servers must be readable.** The probe accepts TLS 1.0 and later. The result is the version negotiated, not a list of versions accepted.
 - **No session resumption.** Each check must receive the certificate again.
-- **Limits:** 3 seconds for DNS, 5 to connect, 5 for the handshake, 15 in total, with 8 addresses in parallel.
+- **Limits:** 3 seconds for DNS, 5 to connect, 5 for the handshake, 15 in total, with 8 addresses in parallel. An address that the total limit cuts off is `not_tested`.
+- **One retry after a timeout (proposed):** an address that timed out is tried once more, after every address had its first attempt and within the total limit. Other failures are not retried. See [Open decisions](plan.md#open-decisions).
+- **Which addresses are skipped:** above 16 addresses, IPv4 and IPv6 are selected in turn, so that neither crowds out the other.
+- **Trust does not depend on the leaf's dates.** An expired leaf from a trusted issuer is `trusted` but not `in_date`. An expired intermediate makes the chain untrusted.
 - **One failure does not fail the check.** Each address carries its own status.
 - **A DNS failure is a result, not a probe error.** With no address to test, the probe makes no connection and returns HTTP 200 with an empty `endpoints` list. If only the A or only the AAAA lookup fails, it checks the addresses it found.
 - **IPv6 may be untestable.** If the probe's own IPv6 connectivity is down, it reports AAAA addresses as `not_tested`, because the fault is not the site's.
 - **Unreadable servers:** a server limited to DHE key exchange, or a certificate with a negative serial number, is reported as `tls_failed` with the reason.
+
+### Hostnames
+
+- ASCII letters, digits, hyphens and underscores, up to 63 characters for each label and 253 in total. The caller converts an international name to its `xn--` form first.
+- A name whose last label starts with a digit is treated as an IP address.
+- Reserved: `alt`, `example`, `home.arpa`, `internal`, `invalid`, `local`, `localhost`, `onion` and `test`, with every name below them.
 
 ## Result format
 
@@ -91,12 +100,23 @@ The example is illustrative and lists only the leaf certificate.
   | --- | --- |
   | `ok` | Both lookups were answered, and at least one address was found |
   | `partial` | One lookup failed, and the other found at least one address |
-  | `name_not_found` | DNS answered that the name does not exist (NXDOMAIN) |
+  | `name_not_found` | Both lookups answered that the name does not exist (NXDOMAIN) |
   | `no_addresses` | The name exists, and both lookups were answered without an address |
-  | `lookup_failed` | No address was found, and at least one lookup timed out or returned an error. Trying again may work |
+  | `lookup_failed` | No address was found, and at least one lookup timed out or returned an error, even if the other answered NXDOMAIN. Trying again may work |
 
 - **Rejected requests:** the body is `{"error": "<code>", "request_id": "<id>"}`. The codes are `invalid_request` (malformed body), `invalid_host` and `port_not_allowed`.
-- **Endpoint status:** `ok`, `connect_failed`, `timeout`, `tls_failed`, `blocked` or `not_tested`. `ok` means a certificate was read, not that it is valid.
+- **Endpoint status:** `ok`, `connect_failed`, `timeout`, `tls_failed`, `blocked` or `not_tested`. `ok` means a certificate was read, not that it is valid. It includes a server that ends the handshake only because it requires a client certificate.
+- **Failed handshake after the certificate:** the status is `tls_failed` or `timeout`, and the certificate fields are still filled in.
+- **Reason codes:** every status except `ok` has a `reason`.
+
+  | Status | `reason` |
+  | --- | --- |
+  | `connect_failed` | `connection_refused`, `connection_reset`, `unreachable` |
+  | `timeout` | `connect_timeout`, `handshake_timeout` |
+  | `tls_failed` | `alert_<name>` (the server's TLS alert, such as `alert_handshake_failure`), `not_tls`, `connection_closed`, `certificate_unreadable`, `chain_too_large`, `handshake_error` |
+  | `blocked` | `address_not_public` |
+  | `not_tested` | `ipv6_unavailable`, `time_limit`, `probe_error` (a fault in the probe itself) |
+
 - **Versioning:** new optional fields raise the minor version, and consumers ignore fields they do not recognise. Removing a field or changing its meaning raises the major version.
 - **Storage fit:** each entry in `endpoints` becomes a check result row, and each entry in `certificates` a certificate row.
 - **Key exchange:** recorded because the handshake already reveals it. It is not shown in the checker.
@@ -168,7 +188,7 @@ The checker connects to hosts chosen by strangers. How these rules are enforced 
 - Refuse private, loopback, link-local, multicast, reserved and cloud metadata addresses, including IPv4 addresses embedded in IPv6.
 - Connect only to an address that passed this check.
 - Enforce the port allowlist, address cap and time limits.
-- Cap the chain size.
+- Cap the chain at 100 KiB.
 
 **At the edge, for the public page**
 

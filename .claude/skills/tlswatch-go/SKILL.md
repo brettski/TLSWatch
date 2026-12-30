@@ -41,7 +41,7 @@ A test exists to catch a specific regression. Before writing one, state the beha
 - Generate certificates in the test. Do not commit keys.
 - Pass the current time into validation, so that expiry tests do not depend on the date.
 - No test may use public DNS or the internet. Supply the resolver.
-- The probe refuses loopback addresses, so tests need another way in. Make address vetting an unexported dependency that only tests replace. Never add a flag, environment variable or request field that turns it off.
+- The probe refuses loopback addresses, so tests replace the unexported `dial` function, which maps public addresses to local servers. Vetting stays on in every test. Never add a flag, environment variable or request field that turns it off.
 - Test the real vetting rules separately, with one case for each blocked range, including IPv4 embedded in IPv6.
 - Use `testing/synctest` for timeouts and other time-based logic. It cannot wait on real sockets, so keep it apart from the handshake tests.
 

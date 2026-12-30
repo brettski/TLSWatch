@@ -31,10 +31,13 @@ Routes 1 and 2 need no authentication code in the probe. Route 3 does, so it is 
 
 ## Probe
 
-- **Language:** the probe is written in Go, version 1.25 or later, whose standard library exposes the [negotiated version, cipher and key exchange](https://pkg.go.dev/crypto/tls). In a local comparison on 2026-12-23 (Go 1.27.5, Node.js 26.15.1), only Go returned the chain exactly as served and allowed trust to be checked separately from expiry. Go could not read a server limited to DHE key exchange, or a certificate with a negative serial number.
+- **Language:** the probe is written in Go, version 1.26 or later, whose standard library exposes the [negotiated version, cipher and key exchange](https://pkg.go.dev/crypto/tls). In a local comparison on 2026-12-23 (Go 1.27.5, Node.js 26.15.1), only Go returned the chain exactly as served and allowed trust to be checked separately from expiry. Go could not read a server limited to DHE key exchange, or a certificate with a negative serial number.
 - **Verification is separate from the handshake.** The handshake skips verification, so that an invalid certificate can still be read. The probe then checks trust, hostname and dates itself.
-- **Minimum TLS version:** Go accepts [TLS 1.2 or later by default](https://pkg.go.dev/crypto/tls), so the probe lowers its minimum to TLS 1.0.
-- **DNS:** Go's `net` package reports a missing name and a name without addresses as the same error, so the probe must read the DNS response itself.
+- **Minimum TLS version:** Go accepts [TLS 1.2 or later by default](https://pkg.go.dev/crypto/tls), so the probe lowers its minimum to TLS 1.0. It also offers the cipher suites Go considers insecure, and `go.mod` allows SHA-1 handshake signatures (`tlssha1=1`), which some old servers need.
+- **Trusted roots:** Mozilla's roots, compiled in from the Go project's [`x509roots`](https://pkg.go.dev/golang.org/x/crypto/x509roots/fallback/bundle) module. `root_bundle` is that module's date. An update of the module updates the roots.
+- **DNS:** Go's `net` package reports a missing name and a name without addresses as the same error, so the probe must read the DNS response itself. It asks the resolvers in `/etc/resolv.conf` over UDP, then TCP for a long answer, and parses with the Go project's [`dnsmessage`](https://pkg.go.dev/golang.org/x/net/dns/dnsmessage) package.
+- **Own IPv6 connectivity:** in each check with IPv6 addresses, the probe also opens a TCP connection to two public resolvers, Google's and Cloudflare's. If neither answers and no IPv6 address of the site does, the failed ones become `not_tested`. No hostname is sent.
+- **Code:** `internal/check` holds the check itself. `cmd/check` runs it from the command line, and `cmd/probe` will serve it.
 - **URL paths:** none may end in `z`, such as `/healthz`, because [Cloud Run reserves some of them](https://docs.cloud.google.com/run/docs/known-issues).
 
 **Known limits**

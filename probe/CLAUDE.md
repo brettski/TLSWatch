@@ -8,6 +8,7 @@ Run from `probe/`.
 
 - `go test -race ./...`; one test: `go test ./cmd/probe -run TestRoutes`
 - `go vet ./...`, `gofmt -d .`, `go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...`
+- `go run ./cmd/check <hostname>`: one check, as JSON
 - `go run ./cmd/probe`
 
 ## Rules that are easy to break

@@ -1,0 +1,184 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
+package check
+
+import (
+	"context"
+	"crypto/tls"
+	"fmt"
+	"io"
+	"net"
+	"net/netip"
+	"slices"
+	"sync"
+	"syscall"
+	"testing"
+	"testing/synctest"
+	"time"
+)
+
+// fakeNetwork replaces sockets, so that these tests can run on a fake clock.
+type fakeNetwork struct {
+	config   *tls.Config
+	behavior map[string]string // by address; the default is "drop"
+
+	mu       sync.Mutex
+	attempts map[string]int
+}
+
+func (n *fakeNetwork) dial(ctx context.Context, addr netip.AddrPort) (net.Conn, error) {
+	ip := addr.Addr().String()
+	n.mu.Lock()
+	if n.attempts == nil {
+		n.attempts = map[string]int{}
+	}
+	n.attempts[ip]++
+	attempt := n.attempts[ip]
+	n.mu.Unlock()
+
+	switch behavior := n.behavior[ip]; {
+	case behavior == "serve", behavior == "serve second attempt" && attempt == 2:
+		client, server := net.Pipe()
+		go func() {
+			defer server.Close()
+			tls.Server(server, n.config).Handshake()
+			server.Read(make([]byte, 1)) // until the probe closes
+		}()
+		return client, nil
+	case behavior == "silent":
+		return silentConn(), nil
+	case behavior == "refuse":
+		return nil, syscall.ECONNREFUSED
+	default:
+		<-ctx.Done()
+		return nil, ctx.Err()
+	}
+}
+
+// silentConn returns a connection to a server that reads and never answers.
+func silentConn() net.Conn {
+	client, server := net.Pipe()
+	go io.Copy(io.Discard, server) // until the probe closes
+	return client
+}
+
+func outcome(e Endpoint) string {
+	if e.Reason == "" {
+		return string(e.Status)
+	}
+	return string(e.Status) + " " + e.Reason
+}
+
+func TestCheckTimeLimits(t *testing.T) {
+	const google, cloudflare = "2001:4860:4860::8888", "2606:4700:4700::1111"
+	ca := newTestCA(t)
+	config := &tls.Config{Certificates: []tls.Certificate{ca.issue(t, leafTemplate(), ecdsaKey(t))}}
+
+	tests := []struct {
+		name     string
+		addrs    []string
+		behavior map[string]string
+		want     []string
+		wantTime time.Duration
+	}{
+		{
+			name:  "a lost first attempt is retried",
+			addrs: []string{"8.0.0.1"}, behavior: map[string]string{"8.0.0.1": "serve second attempt"},
+			want: []string{"ok"}, wantTime: 5 * time.Second,
+		},
+		{
+			name:  "no answer to either attempt",
+			addrs: []string{"8.0.0.1", "8.0.0.2"}, behavior: map[string]string{"8.0.0.2": "serve"},
+			want: []string{"timeout connect_timeout", "ok"}, wantTime: 10 * time.Second,
+		},
+		{
+			name:  "server accepts and stays silent",
+			addrs: []string{"8.0.0.1"}, behavior: map[string]string{"8.0.0.1": "silent"},
+			want: []string{"timeout handshake_timeout"}, wantTime: 10 * time.Second,
+		},
+		{
+			name:  "a refused address is not retried",
+			addrs: []string{"8.0.0.1"}, behavior: map[string]string{"8.0.0.1": "refuse"},
+			want: []string{"connect_failed connection_refused"},
+		},
+		{
+			name:  "probe has no IPv6",
+			addrs: []string{"8.0.0.1", "2600::1"}, behavior: map[string]string{"8.0.0.1": "serve"},
+			want: []string{"ok", "not_tested ipv6_unavailable"}, wantTime: 5 * time.Second,
+		},
+		{
+			name:  "probe has IPv6 and the address is down",
+			addrs: []string{"2600::1"}, behavior: map[string]string{cloudflare: "refuse", google: "serve"},
+			want: []string{"timeout connect_timeout"}, wantTime: 10 * time.Second,
+		},
+		{
+			name:  "another IPv6 address proves that IPv6 works",
+			addrs: []string{"2600::1", "2600::2"}, behavior: map[string]string{"2600::2": "refuse"},
+			want: []string{"timeout connect_timeout", "connect_failed connection_refused"}, wantTime: 10 * time.Second,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				network := &fakeNetwork{config: config, behavior: tt.behavior}
+				checker := &Checker{roots: ca.roots, lookup: staticDNS(tt.addrs...), dial: network.dial}
+				start := time.Now()
+				result := mustCheck(t, checker)
+				if elapsed := time.Since(start); elapsed != tt.wantTime {
+					t.Errorf("check took %v, want %v", elapsed, tt.wantTime)
+				}
+				var got []string
+				for _, e := range result.Endpoints {
+					got = append(got, outcome(e))
+				}
+				if !slices.Equal(got, tt.want) {
+					t.Errorf("endpoints = %q, want %q", got, tt.want)
+				}
+			})
+		})
+	}
+}
+
+// Sixteen silent servers need 20 seconds for a first attempt each. The check
+// must stop at 15 and say which addresses it did not finish.
+func TestCheckStopsAtTotalLimit(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var addrs []string
+		for i := range 16 {
+			addrs = append(addrs, fmt.Sprintf("8.0.0.%d", i+1))
+		}
+		// Connecting takes just under its limit, and the handshake never ends.
+		dial := func(ctx context.Context, _ netip.AddrPort) (net.Conn, error) {
+			select {
+			case <-time.After(connectLimit - time.Millisecond):
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			}
+			return silentConn(), nil
+		}
+		start := time.Now()
+		result := mustCheck(t, &Checker{lookup: staticDNS(addrs...), dial: dial})
+		if elapsed := time.Since(start); elapsed != totalLimit {
+			t.Errorf("check took %v, want %v", elapsed, totalLimit)
+		}
+		counts := map[string]int{}
+		for _, e := range result.Endpoints {
+			counts[outcome(e)]++
+		}
+		if counts["timeout handshake_timeout"] != 8 || counts["not_tested time_limit"] != 8 {
+			t.Errorf("outcomes = %v, want 8 handshake timeouts and 8 not tested", counts)
+		}
+	})
+}
+
+func TestCheckEndsWithCaller(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+		defer cancel()
+		checker := &Checker{lookup: staticDNS("8.0.0.1"), dial: new(fakeNetwork).dial}
+		result, err := checker.Check(ctx, Request{Host: testHost, Port: 443, Protocol: "tls"})
+		if err == nil {
+			t.Errorf("Check returned %+v after the caller gave up, want an error", result)
+		}
+	})
+}

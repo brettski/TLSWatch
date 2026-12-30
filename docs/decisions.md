@@ -4,6 +4,57 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-30: Probe library and command-line wrapper
+
+**Type:** feature · **Decided by:** owner; the design by Claude, accepted on merge
+
+Build step 2. `internal/check` resolves a hostname, checks every address and returns the result in the spec's format. `cmd/check` prints it.
+
+**Why:** the service and the command line must run the same check.
+
+### 2026-12-30: When a failed handshake still counts as read
+
+**Type:** spec · **Decided by:** Claude, accepted on merge
+
+If the handshake fails after the certificate arrived, the address is `tls_failed`, with the certificate still reported. The exception is a server that only wanted a client certificate, which is `ok`. Each failure has a reason code.
+
+**Why:** a server whose private key does not match its certificate would otherwise look healthy, though no browser can connect.
+**Rejected:** `ok` whenever a certificate was read; passing on Go's error text, which can hold content chosen by the server.
+
+### 2026-12-30: How the probe tests its own IPv6
+
+**Type:** architecture · **Decided by:** Claude, accepted on merge
+
+A check with IPv6 addresses also connects to Google's and Cloudflare's public resolvers. One answer, from them or from any IPv6 address of the site, proves that IPv6 works.
+
+**Why:** the site must not be blamed for the probe's fault, and a local route alone does not prove a working connection.
+
+### 2026-12-30: Go 1.26 and two modules from the Go project
+
+**Type:** tooling · **Decided by:** Claude, accepted on merge
+
+`golang.org/x/net` parses DNS messages, and `golang.org/x/crypto/x509roots/fallback` holds Mozilla's trusted roots. Both need Go 1.26, so the minimum rises from 1.25.
+
+**Why:** the standard library cannot tell a missing name from one without addresses, and has no versioned root bundle.
+**Rejected:** a hand-written DNS parser; the host's own roots, which differ between machines.
+
+### 2026-12-30: Which hostnames the probe accepts
+
+**Type:** spec · **Decided by:** Claude, accepted on merge
+
+ASCII names only, with a fixed list of reserved domains. The caller converts international names.
+
+**Why:** the browser's URL parser already converts them, so the probe needs no extra module.
+
+### 2026-12-30: Tests replace the dialer, not the vetting
+
+**Type:** process · **Decided by:** Claude, accepted on merge
+
+Probe tests map public addresses to local servers. The `tlswatch-go` skill is updated.
+
+**Why:** the address rules and port 443 stay in force in every test.
+**Rejected:** replacing the vetting in tests, the skill's earlier rule.
+
 ### 2026-12-29: Design review commands
 
 **Type:** tooling · **Decided by:** owner; the order of use by Claude, accepted on merge ([PR 27](https://github.com/brettski/tlswatch/pull/27))
