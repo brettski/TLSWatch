@@ -108,6 +108,7 @@ Findings come from one result alone. Rules that need history or an expected cert
 | Code | Condition | Severity |
 | --- | --- | --- |
 | `cert_expired` | Leaf is past its end date | Critical |
+| `cert_expiring_soon` | Leaf is in date, with under 20% of its lifetime and under 30 days left | Warning |
 | `cert_not_yet_valid` | Leaf start date is in the future | Critical |
 | `name_mismatch` | Leaf does not cover the hostname | Critical |
 | `chain_untrusted` | No path to a trusted root from the certificates served | Critical |
@@ -121,6 +122,8 @@ Findings come from one result alone. Rules that need history or an expected cert
 
 - `older_cert_served` names the addresses holding the older certificate. The page calls it an "older certificate" and does not guess why it is still there, because the probe cannot see the cause.
 - An expired certificate, or one for another name, is never also `older_cert_served`. A certificate that is both expired and for another name gets both of those findings.
+- An older certificate that also expires soon gets both findings. The page shows both statuses on its line, but one entry with one fix, which counts as one kind of problem. The verdict gives the days left: "1 of 4 addresses serves an older certificate that expires in 9 days."
+- For `older_cert_served`, the fix is "Install the new certificate on this server." If the older certificate does not expire soon, "unless each server has its own on purpose" is added, because from outside that looks the same as a missed server.
 - For `cert_expired`, the fix is to install the new certificate if another address already serves a valid newer one, and to install a current certificate otherwise.
 - `leaf_differs` is informational because some sites deliberately serve different certificates, such as an RSA and ECDSA pair.
 - `dns_lookup_failed` is a warning because the fault may be temporary, or not the site's. `dns_partial` names the lookup that failed, because some addresses may be missing from the result.

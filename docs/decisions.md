@@ -4,6 +4,15 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-30: Flag an older certificate that also expires soon
+
+**Type:** spec · **Decided by:** owner
+
+A certificate with under 20% of its lifetime and under 30 days left is reported as expiring soon. If it is also older than the one on another address, its line shows both statuses, with one entry and one fix. If an older certificate does not expire soon, the fix adds "unless each server has its own on purpose". The lifetime bar is amber only when a certificate expires soon.
+
+**Why:** an older certificate close to its end needs action now, while two healthy certificates with different dates may be deliberate. From outside, that looks the same as a missed server.
+**Rejected:** treating a different issuer or list of names as deliberate, because both can change in a normal renewal.
+
 ### 2026-12-30: Check accessibility automatically
 
 **Type:** process · **Decided by:** owner

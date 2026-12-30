@@ -63,7 +63,7 @@ Large text is tightened by 0.012 to 0.025 em. Dates and numbers in the table use
 
 **Verdict band.** The hostname, one large sentence, and one or two plain sentences. Then one block per address: a problem address is a black block, a good one an outlined check, an untested one a dashed outline. A black block also shows its IP, unless there are two or more kinds of problem. The blocks are hidden from screen readers, because the table says the same.
 
-**Finding.** Under the heading "What to fix", or "What to fix, worst first" if there are several. On the left, the status icon, a short title, the severity word, the number of addresses and the addresses. On the right, what it means and, in bold, the fix. The verdict's detail is not repeated.
+**Finding.** Under the heading "What to fix", or "What to fix, worst first" if there are several. On the left, the status icon, a short title, the severity word, the number of addresses and the addresses. On the right, what it means and, in bold, the fix. The verdict's detail is not repeated. An older certificate that expires soon is one entry, titled "Older certificate, expires soon".
 
 ![Several problems at once, with made-up data](images/checker-several-problems.png)
 
@@ -79,7 +79,7 @@ Large text is tightened by 0.012 to 0.025 em. Dates and numbers in the table use
 | Certificate | Issuer and short fingerprint, then what is wrong with it, if anything |
 | Connection | TLS version and cipher |
 
-**Lifetime bar.** 290 px wide and scaled to its own certificate: the left end is the start date, the right end is the end date, and the filled part is the time used. It works for any lifetime. Bars are not on a shared time axis, so their lengths cannot be compared between lines.
+**Lifetime bar.** 290 px wide and scaled to its own certificate: the left end is the start date, the right end is the end date, and the filled part is the time used. That part is `ink`, amber (`#a86400`) only if the certificate expires soon, and `bad` if it has expired. It works for any lifetime. Bars are not on a shared time axis, so their lengths cannot be compared between lines.
 
 **Status.** Always an icon with its own shape and a word. If several apply, the table shows each on its own line, in the order of the findings.
 
@@ -90,6 +90,7 @@ Large text is tightened by 0.012 to 0.025 em. Dates and numbers in the table use
 | Wrong name | Exclamation mark in an octagon | `bad` |
 | Not trusted | Exclamation mark in an octagon | `bad` |
 | Older certificate | Exclamation mark in a triangle | `warn-text` |
+| Expires soon | Exclamation mark in a triangle | `warn-text` |
 | No answer | Cross in a circle | `warn-text`, or `bad` if no address answered |
 | Not tested | Dash in a dashed circle | `soft` |
 | Valid | Check in a circle | `good` |
