@@ -4,6 +4,23 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-29: Show several problems at once
+
+**Type:** spec · **Decided by:** owner; the links from the findings back to the table, the icon-only blocks and the color of "No answer" by Claude, accepted with the mockup
+
+Each part of the result has one job. The verdict says how bad it is: it names a single kind of problem, and only counts addresses when there are several kinds. The findings say what to fix, one entry for each kind. The table says which server, shows every problem an address has, and links to the findings.
+
+**Why:** the verdict could tell only one story, so a host with an older certificate, a wrong name and a server that does not answer was confusing.
+**Rejected:** fixes in the table lines, because the same fix would repeat on every line.
+
+### 2026-12-29: Keep fixes short and general
+
+**Type:** spec · **Decided by:** owner
+
+A fix says what to install or check, and nothing more. It does not mention a web service, reloading or checking again.
+
+**Why:** a proxy may serve the certificate instead of a web service, and fewer words are easier to act on.
+
 ### 2026-12-29: Name the missing certificate in an incomplete chain
 
 **Type:** spec · **Decided by:** owner; naming it only when a server sends just its own certificate by Claude, accepted on merge

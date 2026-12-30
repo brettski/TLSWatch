@@ -17,11 +17,11 @@ One light theme. Color means status and nothing else.
 | `line` | `#d5d9dc` | Dividers, empty part of the lifetime bar |
 | `edge` | `#737c84` | Input borders |
 | `paper` | `#ffffff` | Page background |
-| `wash` | `#f3f5f6` | Contact section, raw result, rows with no answer |
+| `wash` | `#f3f5f6` | Contact section, raw result |
 | `good` | `#0a6b41` | Band when all is good, "Valid" |
 | `warn` | `#ffc02e`, always with `ink` text | Band for a warning, warning label |
-| `warn-text` | `#7a4b00`, bar `#a86400`, row `#fff3d1` | "Older certificate" in the table |
-| `bad` | `#b3231b`, row `#fbe6e4` | Band for a critical finding, failed and invalid statuses |
+| `warn-text` | `#7a4b00`, bar `#a86400`, row `#fff3d1` | Warning statuses and their icons in the findings |
+| `bad` | `#b3231b`, row `#fbe6e4` | Band for a critical finding, critical statuses and their icons in the findings |
 | `neutral` | `#3d4750` | Band while checking, when the check did not run, and on the start page |
 | `focus` | `#1457d9` | Focus ring outside the band. Inside it, the ring takes the text color |
 
@@ -61,9 +61,13 @@ Large text is tightened by 0.012 to 0.025 em. Dates and numbers in the table use
 
 ## Components
 
-**Verdict band.** The hostname, one large sentence, and one or two plain sentences. Then one block per address: a problem address is a black block with its IP, a good one a small outlined check, an untested one a dashed outline. The blocks are hidden from screen readers, because the table says the same.
+**Verdict band.** The hostname, one large sentence, and one or two plain sentences. Then one block per address: a problem address is a black block, a good one an outlined check, an untested one a dashed outline. A black block also shows its IP, unless there are two or more kinds of problem. The blocks are hidden from screen readers, because the table says the same.
 
-**Finding.** Title, severity word and addresses on the left. What it means and, in bold, the next step on the right.
+**Finding.** Under the heading "What to fix", or "What to fix, worst first" if there are several. On the left, the status icon, a short title, the severity word, the number of addresses and the addresses. On the right, what it means and, in bold, the fix. The verdict's detail is not repeated.
+
+![Several problems at once, with made-up data](images/checker-several-problems.png)
+
+**Links.** A status in the table is underlined and jumps to its finding. An address in a finding jumps to its line. The target gets the focus ring.
 
 **Address table.** One line for each address, even when several serve the same certificate. Lines with a problem come first and are tinted.
 
@@ -77,7 +81,7 @@ Large text is tightened by 0.012 to 0.025 em. Dates and numbers in the table use
 
 **Lifetime bar.** 290 px wide and scaled to its own certificate: the left end is the start date, the right end is the end date, and the filled part is the time used. It works for any lifetime. Bars are not on a shared time axis, so their lengths cannot be compared between lines.
 
-**Status.** Always an icon with its own shape and a word. If several apply, the table shows the first one below, and the findings list them all.
+**Status.** Always an icon with its own shape and a word. If several apply, the table shows each on its own line, in the order of the findings.
 
 | Status | Icon | Color |
 | --- | --- | --- |
@@ -86,7 +90,7 @@ Large text is tightened by 0.012 to 0.025 em. Dates and numbers in the table use
 | Wrong name | Exclamation mark in an octagon | `bad` |
 | Not trusted | Exclamation mark in an octagon | `bad` |
 | Older certificate | Exclamation mark in a triangle | `warn-text` |
-| No answer | Cross in a circle | `bad` |
+| No answer | Cross in a circle | `warn-text`, or `bad` if no address answered |
 | Not tested | Dash in a dashed circle | `soft` |
 | Valid | Check in a circle | `good` |
 
