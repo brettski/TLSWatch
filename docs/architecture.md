@@ -42,6 +42,10 @@ Routes 1 and 2 need no authentication code in the probe. Route 3 does, so it is 
 - One handshake sees one certificate. Several servers behind one IP address may differ, and a single check can miss that.
 - One region sees one view of DNS and anycast networks. A second region would reduce this limit.
 
+## Web code
+
+`web/src/worker/` holds the API endpoints, `web/src/page/` the browser code, and `web/src/shared/` the result types and pure logic. The first two may import `shared`, never each other, and there are no runtime dependencies. The skeleton does not have these folders yet. The frontend framework is an [open decision](plan.md#open-decisions).
+
 ## Network
 
 - **IPv6:** Cloud Run needs a dual-stack subnet with external IPv6, and its service agent needs the [Compute Public IP Admin role](https://docs.cloud.google.com/run/docs/configuring/vpc-dual-stack-subnet) before a service can use the subnet. This works with Cloud NAT. Without it, as the checker will run, IPv6 is untested (see [Open decisions](plan.md#open-decisions)).

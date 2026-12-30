@@ -4,6 +4,23 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-29: TypeScript skills for Claude
+
+**Type:** tooling · **Decided by:** owner; the choice of skills by Claude, accepted on merge ([PR 27](https://github.com/brettski/tlswatch/pull/27))
+
+Cloudflare's `workers-best-practices` skill covers the platform, as an unmodified copy. The `tlswatch-web` skill adds project rules and wins where the two differ.
+
+**Why:** the code must be easy to change in six months, with low coupling, no unneeded parts, and tests that each catch a real regression.
+
+### 2026-12-29: Structure of the web code
+
+**Type:** architecture · **Decided by:** Claude, accepted on merge ([PR 27](https://github.com/brettski/tlswatch/pull/27))
+
+`web/src` has three folders. `worker` and `page` may import `shared`, never each other. There are no runtime dependencies, and incoming data is checked by our own functions. Tests will use Vitest, with Cloudflare's `@cloudflare/vitest-plugin` for the Worker.
+
+**Why:** the page and the Worker can change separately, and there is little to upgrade.
+**Rejected:** Zod, which `workers-best-practices` mentions, while the data to check is small.
+
 ### 2026-12-29: CI must pass before a merge
 
 **Type:** tooling · **Decided by:** owner
