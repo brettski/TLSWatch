@@ -4,6 +4,31 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-29: Page design: addresses grouped by certificate
+
+**Type:** spec · **Decided by:** owner; the detailed values by Claude, accepted on merge
+
+The owner picked "Certificates" from three clickable mockups. Each different certificate gets a card with its facts and a table of the addresses that serve it. This replaces the single address table. [`visual-design.md`](visual-design.md) holds the colors, type, spacing and components.
+
+**Why:** the owner's reason is not recorded. The card said that this design groups addresses under the certificate they serve and stays shortest with many servers.
+**Rejected:** "Signal", a colored band with a large verdict above one full table; "Timeline", a dark page with certificate lifetimes on a time axis.
+
+### 2026-12-29: Launch email checkbox on the contact form
+
+**Type:** feature · **Decided by:** owner; unticked at first by Claude, accepted on merge
+
+A visitor can ask to be emailed when TLSWatch monitoring launches.
+
+**Why:** the owner wants an email list for the launch.
+
+### 2026-12-29: No checkbox for storing contact details
+
+**Type:** spec · **Decided by:** owner; the note beside the button by Claude, accepted on merge
+
+Sending the contact form is enough. A note beside the button says what is stored. The spec had asked for stored consent.
+
+**Why:** the owner said it does not need to be required, and an optional box would have no effect, because sending the form stores the details.
+
 ### 2026-12-29: Design review commands
 
 **Type:** tooling · **Decided by:** owner; the order of use by Claude, accepted on merge ([PR 27](https://github.com/brettski/tlswatch/pull/27))

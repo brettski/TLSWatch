@@ -4,7 +4,7 @@ What is built, what comes next, and what is undecided.
 
 ## Status
 
-Step 1 is complete. Step 2, the probe library, is next. The code is a skeleton: `POST /v1/check` (probe) and `POST /api/check` (web) return 501.
+Step 1 is complete. Step 2, the probe library, is next. The checker page's design is chosen: [`visual-design.md`](visual-design.md). The code is a skeleton: `POST /v1/check` (probe) and `POST /api/check` (web) return 501.
 
 ## Build order and acceptance
 
@@ -12,7 +12,7 @@ Step 1 is complete. Step 2, the probe library, is next. The code is a skeleton: 
 2. **Probe library:** with a command-line wrapper. It must read expired, untrusted, wrong-name, TLS 1.0 and client-certificate-required servers in a local test set, and return each DNS status from a local resolver.
 3. **Findings:** each rule passes one positive and one negative case, including an RSA and ECDSA pair.
 4. **Probe service:** deployed privately. The federated credentials binding is tested from a deployed preview. Unauthenticated calls and every blocked address range are refused. Procedures to deploy, roll back and respond to alerts are written in `docs/runbooks/`, one file each.
-5. **Checker page:** design comes before code. Two or three clickable mockups show realistic results: all good, one outdated server, and a DNS failure. The owner picks one, and its colors, type and spacing are written up in `docs/visual-design.md`. This can start before steps 2 to 4 are done. The page is accepted when a test host with one outdated address shows `older_cert_served` for that address only. Each request creates one D1 record, including when the probe call fails.
+5. **Checker page:** built to [`visual-design.md`](visual-design.md), which the owner picked from three mockups. This can start before steps 2 to 4 are done. The page is accepted when a test host with one outdated address shows `older_cert_served` for that address only. Each request creates one D1 record, including when the probe call fails.
 6. **Public release:** rate limits, the daily total, automatic deletion, the privacy statement, the terms of use and the opt-out are verified first.
 
 ## Open decisions
@@ -23,6 +23,7 @@ Step 1 is complete. Step 2, the probe library, is next. The code is a skeleton: 
 - [ ] Define `POST /api/check`: request fields, response, and the status code and message for refused, limited and failed requests. Blocks step 5.
 - [ ] Set the numbers for the per-visitor and per-hostname limits, the daily total and the instance cap. Blocks step 6.
 - [ ] Confirm the request record and contact fields marked proposed. Blocks step 5.
+- [ ] Settle the launch email list: launch email only (proposed) or product news too; whether an address is confirmed by an emailed link before it is added (proposed), which needs a service that sends email; and how people unsubscribe. Blocks step 6.
 - [ ] Define how a merge to `main` is deployed to Cloud Run and Cloudflare, and how it is rolled back. Blocks step 4.
 - [ ] Find how the checker reaches IPv6 without Cloud NAT. Sending all traffic through the network, as in the test, should leave IPv4 with no route to the internet. Sending only private ranges through it should restore IPv4, but Google's documentation does not say whether public IPv6 then works. Needs a test, on its own unmerged branch as before, after PR 27 merges. Blocks step 4.
 - [ ] Find whether Google counts these checks as scanning. If it does, the checker [needs a dedicated address](https://docs.cloud.google.com/run/docs/configuring/static-outbound-ip), which conflicts with running it without one. Blocks step 6.

@@ -132,11 +132,11 @@ The page answers one question first: do all addresses serve the same valid certi
 1. **Input:** one hostname field. A pasted URL is reduced to its hostname.
 2. **Verdict:** one sentence, such as "3 of 4 addresses serve the certificate issued on 20 December; 1 serves an older one."
 3. **Findings:** ordered by severity, each with the affected addresses.
-4. **Address table:** IP, status, short fingerprint, issuer, start and end dates, share of lifetime used, TLS version and cipher.
+4. **Certificates:** one group for each different certificate, with its short fingerprint, issuer, start and end dates, and share of lifetime used. A table in each group lists the addresses that serve it, with IP, status, TLS version and cipher. Groups with a problem come first. Addresses that gave no certificate form a last group, with the reason.
 5. **Raw result:** the JSON, available to copy.
-6. **Contact form:** optional, shown below the result. The result never depends on it.
+6. **Contact form:** optional, shown below the result. The result never depends on it. It has one checkbox, unticked at first: be emailed when TLSWatch monitoring launches.
 
-An untested address is always shown as untested, and the verdict counts only addresses that were checked. The page states the region and time of the check.
+An untested address is always shown as untested, and the verdict counts only addresses that were checked. The page states the region and time of the check. How the page looks is in [`visual-design.md`](visual-design.md).
 
 ## Request records and contacts
 
@@ -157,7 +157,7 @@ One record is stored for each request. The probe stores nothing. Storage is desc
 - **Refused requests:** every request that reaches the edge code is recorded, including refused ones, to support troubleshooting and abuse analysis.
 - **Retention:** records are deleted automatically past their date. The proposed period is 90 days.
 - **Privacy:** IP addresses and contact details can be personal data under laws such as the GDPR. The page needs a privacy statement that covers what is stored, why and for how long, including how long deleted rows [stay recoverable](architecture.md#storage).
-- **Contacts:** stored with the request id, the time and the visitor's consent. Proposed fields are email, name (optional) and a message (optional).
+- **Contacts:** stored with the request id, the time and whether the visitor asked for the launch email. Sending the form is the request to be contacted, so there is no separate box to agree to storage. A note beside the button says what is stored and links to the privacy statement. Proposed fields are email, name (optional) and a message (optional).
 
 ## Abuse controls
 
