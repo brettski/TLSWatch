@@ -101,7 +101,7 @@ Large text is tightened by 0.012 to 0.025 em. Dates and numbers in the table use
 | State | What shows |
 | --- | --- |
 | Start | A question as the heading, a larger form, and a short explanation in a neutral band |
-| Checking | The hostname, a moving bar, what is happening, and the seconds so far |
+| Checking | The hostname, a moving bar, what is happening, and the seconds so far. The Check button turns gray and reads "Checking…", but keeps focus |
 | Mistyped hostname | A message under the field that says what to type |
 | Host could not be checked | The reason as the verdict, the next step, then the lookups or addresses |
 | Check refused, or our own failure | A neutral band, what happened, and Try again |

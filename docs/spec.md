@@ -143,6 +143,7 @@ The page answers one question first: do all addresses serve the same valid certi
 - **Needs attention:** an address with at least one critical or warning finding. It counts once, however many problems it has, and is listed under each of them. An address that did not answer counts, because visitors may be sent to it.
 - **Not counted:** untested and skipped addresses. An untested address is always shown as untested.
 - **Fixes** are as short as possible: "Install a certificate that includes www.example.com." They do not assume a web service, because a proxy or load balancer may serve the certificate, and do not say to reload or to check again.
+- **Accessibility:** the page is built to WCAG 2.2 level AA. Keyboard focus is never lost: the Check button stays focusable during a check and ignores a second press, and Try again moves focus to it. The site does not claim full conformance, because no one has tested it with a screen reader.
 
 The page states the region and time of the check. How the page looks is in [`visual-design.md`](visual-design.md).
 

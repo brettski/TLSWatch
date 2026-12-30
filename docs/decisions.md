@@ -4,6 +4,15 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-30: Check accessibility automatically
+
+**Type:** process · **Decided by:** owner
+
+Automated keyboard, screen reader content, zoom and WCAG checks are built with the page and run in CI. There is no manual test, and the site does not claim full WCAG conformance. The Check button stays focusable during a check.
+
+**Why:** the owner has no way to test with a keyboard and screen reader by hand, and checks in CI also catch later changes. They cannot show how a real screen reader reads the page. Disabling the button made keyboard users lose their place.
+**Rejected:** a manual keyboard and screen reader pass before the release.
+
 ### 2026-12-30: Expired and wrong-name certificates are never "older"
 
 **Type:** spec · **Decided by:** owner
