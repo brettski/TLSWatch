@@ -122,7 +122,8 @@ Findings come from one result alone. Rules that need history or an expected cert
 - `older_cert_served` names the addresses holding the older certificate. The wording is "possible incomplete deployment", because the probe cannot see the cause.
 - `leaf_differs` is informational because some sites deliberately serve different certificates, such as an RSA and ECDSA pair.
 - `dns_lookup_failed` is a warning because the fault may be temporary, or not the site's. `dns_partial` names the lookup that failed, because some addresses may be missing from the result.
-- For `chain_untrusted`, the page names the likely cause. A certificate whose issuer is itself is self-signed. A server that sends only its own certificate has an incomplete chain, stated as fact if another address with the same certificate is trusted, and as a possibility otherwise. Any other case says that no trusted authority was found.
+- For `chain_untrusted`, the page names the likely cause. A certificate whose issuer is itself is self-signed. A server that sends only its own certificate has an incomplete chain, stated as fact if another address with the same certificate is trusted, and as likely otherwise. Any other case says that no trusted authority was found.
+- For an incomplete chain, the page also names the missing certificate, which is the `issuer` of the server's own certificate, and says to install the full chain file from the certificate provider. In the likely case it adds that the name may be a private authority. The name is untrusted text. If it is empty, the page leaves it out. Nothing is downloaded, and no download is offered.
 - If no address was found, or every address fails, the page reports that the host could not be checked and gives the reason.
 - TLS version and cipher produce no finding or grade.
 

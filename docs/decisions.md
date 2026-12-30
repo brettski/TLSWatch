@@ -4,6 +4,15 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-29: Name the missing certificate in an incomplete chain
+
+**Type:** spec · **Decided by:** owner; naming it only when a server sends just its own certificate by Claude, accepted on merge
+
+The page names the certificate that a server fails to send and how to fix it. The name is the `issuer` already in the result, so the probe does not change.
+
+**Why:** "not trusted" alone does not say what to install. When a server sends more than its own certificate, the cause may be something else, such as an expired intermediate, and the name could be wrong.
+**Rejected:** fetching the missing certificate or offering it for download, because its address comes from the certificate, so strangers would choose what the probe requests; a summary of the certificates found, because each address line already shows the main details and the raw result has the rest.
+
 ### 2026-12-29: Page design: verdict band, one line per address
 
 **Type:** spec · **Decided by:** owner; the detailed values by Claude, accepted on merge
