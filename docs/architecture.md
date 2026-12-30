@@ -44,7 +44,7 @@ Routes 1 and 2 need no authentication code in the probe. Route 3 does, so it is 
 
 ## Web code
 
-`web/src/worker/` holds the API endpoints, `web/src/page/` the browser code, and `web/src/shared/` the result types and pure logic. The first two may import `shared`, never each other, and there are no runtime dependencies. The skeleton does not have these folders yet. The frontend framework is an [open decision](plan.md#open-decisions).
+`web/src/worker/` holds the API endpoints, `web/src/page/` the browser code, and `web/src/shared/` the result types and pure logic. The first two may import `shared`, never each other, and there are no runtime dependencies. The skeleton does not have these folders yet. There is no frontend framework: the page is plain HTML, CSS and browser TypeScript.
 
 ## Network
 

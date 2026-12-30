@@ -11,7 +11,7 @@ The owner knows JavaScript well and TypeScript less. Prefer plain code over clev
 
 ## Where this differs from `workers-best-practices`
 
-- **No runtime dependencies**, so no Zod: check incoming data with small functions. A new package of any kind needs a reason in the pull request.
+- **No runtime dependencies and no frontend framework:** the page is plain HTML, CSS and browser TypeScript. No Zod either: check incoming data with small functions. A new package of any kind needs a reason in the pull request.
 - **No `nodejs_compat`** until something needs it.
 - **Request records are awaited**, not passed to `ctx.waitUntil()`: the record is written before the probe is called. Catch and log a failed write; it never blocks the visitor.
 - **No Queues, Workflows or Hyperdrive** unless the architecture calls for them.
@@ -86,4 +86,13 @@ The rules are the same as for Go. A test exists to catch a specific regression: 
 
 ## Before each commit
 
-Run `npm run typecheck` and `npm run build` from `web/`. CI runs both.
+Run these from `web/`, in this order. CI runs the same checks and fails on any finding.
+
+```sh
+npm run format
+npm run typecheck
+npm run lint
+npm run build
+```
+
+Prettier's defaults are final: do not add style options. Fix the cause of a lint finding. An `oxlint-disable-next-line` comment needs the rule name and a reason.

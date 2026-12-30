@@ -23,8 +23,6 @@ Step 1 is complete. Step 2, the probe library, is next. The code is a skeleton: 
 - [ ] Define `POST /api/check`: request fields, response, and the status code and message for refused, limited and failed requests. Blocks step 5.
 - [ ] Set the numbers for the per-visitor and per-hostname limits, the daily total and the instance cap. Blocks step 6.
 - [ ] Confirm the request record and contact fields marked proposed. Blocks step 5.
-- [ ] Choose the frontend framework. Proposed: none for the checker, because it is one form, one result table and an optional contact form. Plain HTML, CSS and browser TypeScript, built with Vite as a development tool only. Choose a framework when the later application needs one. Blocks step 5.
-- [ ] Approve new CI checks for `web/`. Proposed: Prettier for formatting, and Oxlint with type-aware rules, which catch a forgotten `await`. ESLint is not proposed, because its TypeScript plugin does not support TypeScript 7 yet. Blocks step 5.
 - [ ] Define how a merge to `main` is deployed to Cloud Run and Cloudflare, and how it is rolled back. Blocks step 4.
 - [ ] Find how the checker reaches IPv6 without Cloud NAT. Sending all traffic through the network, as in the test, should leave IPv4 with no route to the internet. Sending only private ranges through it should restore IPv4, but Google's documentation does not say whether public IPv6 then works. Needs a test, on its own unmerged branch as before, after PR 27 merges. Blocks step 4.
 - [ ] Find whether Google counts these checks as scanning. If it does, the checker [needs a dedicated address](https://docs.cloud.google.com/run/docs/configuring/static-outbound-ip), which conflicts with running it without one. Blocks step 6.

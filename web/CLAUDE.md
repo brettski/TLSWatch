@@ -9,6 +9,7 @@ For anything a visitor sees, also load `interface-design` (unmodified third-part
 Run from `web/`.
 
 - `npm ci`, `npm run typecheck`, `npm run dev`
+- `npm run format`, `npm run format:check`, `npm run lint` (after `typecheck`, which generates the types it needs)
 - `npm run build`: dry run, deploys nothing.
 - `npm run types` generates `worker-configuration.d.ts`. Rerun it after editing `wrangler.jsonc`; do not commit the file.
 

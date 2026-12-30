@@ -4,6 +4,24 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-29: No frontend framework for the checker
+
+**Type:** architecture · **Decided by:** owner
+
+The page is plain HTML, CSS and browser TypeScript, built with Vite as a development tool only. Vite is added with the first page code. The later application may choose a framework.
+
+**Why:** the page is one form, one result table and an optional contact form, and there is nothing to upgrade.
+**Rejected:** Astro and React, which add cost without a benefit yet.
+
+### 2026-12-29: Prettier and Oxlint in CI
+
+**Type:** tooling · **Decided by:** owner; the choice of rules by Claude, accepted on merge ([PR 27](https://github.com/brettski/tlswatch/pull/27))
+
+The `web` check fails on unformatted files and on any lint finding. Oxlint's type-aware rules enforce the type rules in the `tlswatch-web` skill, such as no `any` and no forgotten `await`. Prettier uses its defaults. Both cover `web/` only.
+
+**Why:** the rules for TypeScript are enforced, not only written down. A forgotten `await` can silently lose a database write.
+**Rejected:** ESLint, whose TypeScript plugin does not support TypeScript 7 yet.
+
 ### 2026-12-29: Design the page from mockups, with a design skill
 
 **Type:** process · **Decided by:** owner; the detailed rules by Claude, accepted on merge ([PR 27](https://github.com/brettski/tlswatch/pull/27))
