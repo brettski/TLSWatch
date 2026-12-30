@@ -6,7 +6,7 @@ Entries dated before 2026-12-29 were added afterwards, from the design, pull req
 
 ### 2026-12-30: Probe library and command-line wrapper
 
-**Type:** feature · **Decided by:** owner; the design by Claude, accepted on merge
+**Type:** feature · **Decided by:** owner; the design by Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
 
 Build step 2. `internal/check` resolves a hostname, checks every address and returns the result in the spec's format. `cmd/check` prints it.
 
@@ -14,7 +14,7 @@ Build step 2. `internal/check` resolves a hostname, checks every address and ret
 
 ### 2026-12-30: When a failed handshake still counts as read
 
-**Type:** spec · **Decided by:** Claude, accepted on merge
+**Type:** spec · **Decided by:** Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
 
 If the handshake fails after the certificate arrived, the address is `tls_failed`, with the certificate still reported. The exception is a server that only wanted a client certificate, which is `ok`. Each failure has a reason code.
 
@@ -23,7 +23,7 @@ If the handshake fails after the certificate arrived, the address is `tls_failed
 
 ### 2026-12-30: How the probe tests its own IPv6
 
-**Type:** architecture · **Decided by:** Claude, accepted on merge
+**Type:** architecture · **Decided by:** Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
 
 A check with IPv6 addresses also connects to Google's and Cloudflare's public resolvers. One answer, from them or from any IPv6 address of the site, proves that IPv6 works.
 
@@ -31,7 +31,7 @@ A check with IPv6 addresses also connects to Google's and Cloudflare's public re
 
 ### 2026-12-30: Go 1.26 and two modules from the Go project
 
-**Type:** tooling · **Decided by:** Claude, accepted on merge
+**Type:** tooling · **Decided by:** Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
 
 `golang.org/x/net` parses DNS messages, and `golang.org/x/crypto/x509roots/fallback` holds Mozilla's trusted roots. Both need Go 1.26, so the minimum rises from 1.25.
 
@@ -40,7 +40,7 @@ A check with IPv6 addresses also connects to Google's and Cloudflare's public re
 
 ### 2026-12-30: Which hostnames the probe accepts
 
-**Type:** spec · **Decided by:** Claude, accepted on merge
+**Type:** spec · **Decided by:** Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
 
 ASCII names only, with a fixed list of reserved domains. The caller converts international names.
 
@@ -48,7 +48,7 @@ ASCII names only, with a fixed list of reserved domains. The caller converts int
 
 ### 2026-12-30: Tests replace the dialer, not the vetting
 
-**Type:** process · **Decided by:** Claude, accepted on merge
+**Type:** process · **Decided by:** Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
 
 Probe tests map public addresses to local servers. The `tlswatch-go` skill is updated.
 
