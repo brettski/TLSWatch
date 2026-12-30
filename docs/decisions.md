@@ -4,6 +4,14 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-30: Expired and wrong-name certificates are never "older"
+
+**Type:** spec · **Decided by:** owner
+
+Expired and wrong name are separate conditions, and a certificate can have both. Neither is also reported as an older certificate. If another address already serves a valid newer certificate, the fix for an expired one is to install that.
+
+**Why:** a certificate for another name is not an earlier version of the right one, and "expired" already covers the more serious problem.
+
 ### 2026-12-29: Show several problems at once
 
 **Type:** spec · **Decided by:** owner; the links from the findings back to the table, the icon-only blocks and the color of "No answer" by Claude, accepted with the mockup
