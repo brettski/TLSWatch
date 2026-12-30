@@ -1,6 +1,6 @@
 ---
 name: tlswatch-design
-description: TLSWatch's own rules for how the page looks and works. Use with the `interface-design` skill whenever designing, mocking up, building, styling or reviewing any TLSWatch page; these rules win where the two differ.
+description: TLSWatch's own rules for how the page looks and works. Use with the `interface-design` skill whenever designing, mocking up, building, styling or reviewing any TLSWatch page; these rules win where the two differ. Also load it before running /interface-design:design-review or /interface-design:design-deslop.
 ---
 
 # TLSWatch design rules
@@ -14,7 +14,7 @@ Load `interface-design` as well: it covers the craft, and this file covers what 
 - **Familiar and clear before unique.** Ignore its aim that no two interfaces look the same, and its swap and signature tests. A form should look like a form and a table like a table. Distinction comes from hierarchy, type and spacing.
 - **No component or CSS libraries.** Use native HTML elements. If one cannot do the job, simplify the design first.
 - **The saved design is `docs/visual-design.md`**, not `.interface-design/system.md`. Read it before any page work, and update it in the same pull request as a change. Do not offer to save; it is part of the work.
-- **Its slash commands are not installed.** Do the review yourself, against both skills.
+- **These rules also win over its two commands**, described under Review. Where they read `.interface-design/system.md`, use `docs/visual-design.md`. Where they ask for a component library, use native HTML. A familiar layout is not a finding, and neither is a border that is stronger to meet the contrast rules.
 - **Keep its checkpoints and exploration out of replies.** Show the screen, with a few lines on the choices that matter.
 - **Contrast beats subtlety.** Its quiet borders and muted text must still meet the contrast rules below.
 
@@ -38,6 +38,11 @@ Load `interface-design` as well: it covers the craft, and this file covers what 
 - Respect `prefers-reduced-motion`. Motion only explains a change.
 - Load no fonts, scripts or images from other companies, except the Turnstile check: each one would receive the visitor's IP address.
 
+## Review
+
+1. **`/interface-design:design-review` first**, on each finished screen. It ranks the problems and gives a verdict, and changes nothing. Check the rules above in the same pass, because it does not know them.
+2. **`/interface-design:design-deslop` second**, for small fixes in place, such as spacing, borders and missing hover states. It edits the code, and only what the branch changed. Anything that needs a rebuild goes back to step 1.
+
 ## Before showing a screen
 
-Render it and look at it, at phone and desktop widths, in each state the change touches. Fix what looks wrong first, then show the owner screenshots or a working page, not a description. The owner decides how it looks.
+Render it and look at it, at phone and desktop widths, in each state the change touches. Run the review and fix its blockers first, then show the owner screenshots or a working page, not a description. The owner decides how it looks.

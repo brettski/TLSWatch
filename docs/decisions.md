@@ -4,6 +4,14 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-29: Design review commands
+
+**Type:** tooling · **Decided by:** owner; the order of use by Claude, accepted on merge ([PR 27](https://github.com/brettski/tlswatch/pull/27))
+
+The two commands of `interface-design` are added as unmodified copies. `/interface-design:design-review` judges a finished screen and changes nothing. `/interface-design:design-deslop` then makes small fixes in place. The `tlswatch-design` rules win over both.
+
+**Why:** they find what makes a page look generated, such as flat hierarchy, identical cards and missing states.
+
 ### 2026-12-29: No frontend framework for the checker
 
 **Type:** architecture · **Decided by:** owner
