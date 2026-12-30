@@ -2,6 +2,8 @@
 
 For any work here, load the `workers-best-practices` and `tlswatch-web` skills. `tlswatch-web` wins where they differ. `workers-best-practices` is an unmodified third-party copy: do not edit it.
 
+For anything a visitor sees, also load `interface-design` (unmodified third-party copy) and `tlswatch-design`, which wins.
+
 ## Commands
 
 Run from `web/`.

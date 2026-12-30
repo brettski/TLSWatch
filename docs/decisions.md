@@ -4,6 +4,15 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-29: Design the page from mockups, with a design skill
+
+**Type:** process · **Decided by:** owner; the detailed rules by Claude, accepted on merge ([PR 27](https://github.com/brettski/tlswatch/pull/27))
+
+The `interface-design` skill is the base, as an unmodified copy. The `tlswatch-design` skill adds project rules and wins where the two differ: the verdict comes first, status is never shown by color alone, and the page meets WCAG 2.2 level AA. Before any page code, the owner picks one of two or three clickable mockups, and it becomes the standard in `docs/visual-design.md`.
+
+**Why:** the page must look professionally designed, and judging real screens settles that better than a skill alone.
+**Rejected:** `high-end-visual-design`, made for showy agency sites and kept by its author only for older projects; its replacement, Taste Skill 2.6, too large for one page.
+
 ### 2026-12-29: TypeScript skills for Claude
 
 **Type:** tooling · **Decided by:** owner; the choice of skills by Claude, accepted on merge ([PR 27](https://github.com/brettski/tlswatch/pull/27))
