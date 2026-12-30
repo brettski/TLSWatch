@@ -343,6 +343,8 @@ func TestCheckKeepsAddressesApart(t *testing.T) {
 	if len(result.Certificates) != 4 {
 		t.Errorf("got %d certificates, want 4: two leaves, one intermediate, one root", len(result.Certificates))
 	}
+	// The values of the certificate that pki_test.go issues. They are written
+	// out because deriving them here would repeat the code under test.
 	leaf := result.Certificates[olderChain[0]]
 	if leaf.Subject != (Name{CommonName: testHost}) ||
 		leaf.Issuer != (Name{CommonName: "Test Intermediate", Organization: "Test Org", Country: "US"}) || leaf.Serial != "04f1" ||
