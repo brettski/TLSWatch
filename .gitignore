@@ -21,6 +21,7 @@ web/worker-configuration.d.ts
 *-credentials.json
 .claude/settings.local.json
 CLAUDE.local.md
+.claude/worktrees/
 
 # Editors and OS
 .DS_Store

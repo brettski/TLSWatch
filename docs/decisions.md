@@ -1,0 +1,319 @@
+# TLSWatch decision log
+
+What was decided or changed, when and why, newest first. The current design is in [`spec.md`](spec.md), [`architecture.md`](architecture.md) and [`plan.md`](plan.md). The entry format is in the [`pm` skill](../.claude/skills/pm/SKILL.md).
+
+Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
+
+### 2026-12-29: Design review commands
+
+**Type:** tooling · **Decided by:** owner; the order of use by Claude, accepted on merge ([PR 27](https://github.com/brettski/tlswatch/pull/27))
+
+The two commands of `interface-design` are added as unmodified copies. `/interface-design:design-review` judges a finished screen and changes nothing. `/interface-design:design-deslop` then makes small fixes in place. The `tlswatch-design` rules win over both.
+
+**Why:** they find what makes a page look generated, such as flat hierarchy, identical cards and missing states.
+
+### 2026-12-29: No frontend framework for the checker
+
+**Type:** architecture · **Decided by:** owner
+
+The page is plain HTML, CSS and browser TypeScript, built with Vite as a development tool only. Vite is added with the first page code. The later application may choose a framework.
+
+**Why:** the page is one form, one result table and an optional contact form, and there is nothing to upgrade.
+**Rejected:** Astro and React, which add cost without a benefit yet.
+
+### 2026-12-29: Prettier and Oxlint in CI
+
+**Type:** tooling · **Decided by:** owner; the choice of rules by Claude, accepted on merge ([PR 27](https://github.com/brettski/tlswatch/pull/27))
+
+The `web` check fails on unformatted files and on any lint finding. Oxlint's type-aware rules enforce the type rules in the `tlswatch-web` skill, such as no `any` and no forgotten `await`. Prettier uses its defaults. Both cover `web/` only.
+
+**Why:** the rules for TypeScript are enforced, not only written down. A forgotten `await` can silently lose a database write.
+**Rejected:** ESLint, whose TypeScript plugin does not support TypeScript 7 yet.
+
+### 2026-12-29: Design the page from mockups, with a design skill
+
+**Type:** process · **Decided by:** owner; the detailed rules by Claude, accepted on merge ([PR 27](https://github.com/brettski/tlswatch/pull/27))
+
+The `interface-design` skill is the base, as an unmodified copy. The `tlswatch-design` skill adds project rules and wins where the two differ: the verdict comes first, status is never shown by color alone, and the page meets WCAG 2.2 level AA. Before any page code, the owner picks one of two or three clickable mockups, and it becomes the standard in `docs/visual-design.md`.
+
+**Why:** the page must look professionally designed, and judging real screens settles that better than a skill alone.
+**Rejected:** `high-end-visual-design`, made for showy agency sites and kept by its author only for older projects; its replacement, Taste Skill 2.6, too large for one page.
+
+### 2026-12-29: TypeScript skills for Claude
+
+**Type:** tooling · **Decided by:** owner; the choice of skills by Claude, accepted on merge ([PR 27](https://github.com/brettski/tlswatch/pull/27))
+
+Cloudflare's `workers-best-practices` skill covers the platform, as an unmodified copy. The `tlswatch-web` skill adds project rules and wins where the two differ.
+
+**Why:** the code must be easy to change in six months, with low coupling, no unneeded parts, and tests that each catch a real regression.
+
+### 2026-12-29: Structure of the web code
+
+**Type:** architecture · **Decided by:** Claude, accepted on merge ([PR 27](https://github.com/brettski/tlswatch/pull/27))
+
+`web/src` has three folders. `worker` and `page` may import `shared`, never each other. There are no runtime dependencies, and incoming data is checked by our own functions. Tests will use Vitest, with Cloudflare's `@cloudflare/vitest-plugin` for the Worker.
+
+**Why:** the page and the Worker can change separately, and there is little to upgrade.
+**Rejected:** Zod, which `workers-best-practices` mentions, while the data to check is small.
+
+### 2026-12-29: CI must pass before a merge
+
+**Type:** tooling · **Decided by:** owner
+
+The ruleset for `main` requires the `probe` and `web` checks. Both jobs run on every pull request. Do not add path filters to the workflow: a required check that never starts blocks the merge.
+
+**Why:** until now the checks ran but did not block a merge.
+
+### 2026-12-29: Lean `CLAUDE.md`, ready for parallel agents
+
+**Type:** process · **Decided by:** owner; the layout and rules by Claude, accepted on merge
+
+The root file holds only what every request needs. Commands and rules for one part move to `probe/CLAUDE.md` and `web/CLAUDE.md`, which load when Claude opens a file there. With parallel agents, one lead owns the documents and the pull request. New agent worktrees start from the current branch (`.claude/settings.json`).
+
+**Why:** every agent loads the root file, so its length is paid for once per agent. By default a worktree starts from `main`, without the branch's work.
+**Rejected:** keeping the settled decisions in `CLAUDE.md`, because the documents already hold them.
+
+### 2026-12-29: Split `design.md` into three documents
+
+**Type:** process · **Decided by:** owner
+
+`spec.md` states what the checker does, `architecture.md` how it is built, and `plan.md` the status, build order, open decisions and backlog. Test records get their own file. Runbooks go in `docs/runbooks/`, one file per procedure, from build step 4. Older entries here that name `design.md` now point to the new files.
+
+**Why:** one file held everything about the application and was overloaded.
+**Rejected:** one long file.
+
+### 2026-12-29: Report DNS failures as results
+
+**Type:** spec · **Decided by:** Claude, at the owner's request; DNS behavior confirmed by the owner
+
+A missing name, a name without addresses and a failed lookup each get their own `dns.status` and finding, with HTTP 200. If one of the two lookups fails, the addresses found are still checked. A rejected hostname or port gets HTTP 400.
+
+**Why:** each case needs different advice for the visitor, and only a failed lookup is worth retrying.
+**Rejected:** one general DNS error, which hides the cause.
+
+### 2026-12-29: No fixed address or Cloud NAT for the checker
+
+**Type:** architecture · **Decided by:** owner
+
+The free checker runs without them. Both come with the later application.
+
+**Why:** cost.
+**Unresolved:** IPv6 without Cloud NAT is untested, and Google asks for a dedicated address for scanning. Both are open decisions in `plan.md`.
+
+### 2026-12-29: Roadmap items for later
+
+**Type:** spec · **Decided by:** owner
+
+Certificate Transparency monitoring is on the roadmap. The later application needs two or more regions, ports other than 443 (except 25) and fixed probe addresses. Neither is specified yet.
+
+**Why:** details are set when that work starts.
+
+### 2026-12-29: Ask where a change belongs when a pull request is open
+
+**Type:** process · **Decided by:** owner
+
+If it is unclear whether a change goes in the open pull request or a new one, Claude asks before writing it.
+
+**Why:** the `pm` skill was first opened as a separate pull request while related work was still open in PR 27.
+
+### 2026-12-29: Keep a decision log and a project manager skill
+
+**Type:** process · **Decided by:** owner
+
+Every architecture, data and spec decision, feature and fix is logged here. All project documents live in `docs/`. The `pm` skill maintains both and checks that the specification is complete.
+
+**Why:** the documents should tell the story of the application, which git history alone does not.
+
+### 2026-12-29: Trunk-based development
+
+**Type:** process · **Decided by:** owner
+
+Short-lived branches merge into `main` through pull requests. There are no other long-lived branches.
+
+**Why:** the project is too small for more process.
+**Rejected:** Agile and Scrum.
+
+### 2026-12-28: Go skills for Claude
+
+**Type:** tooling · **Decided by:** owner ([PR 27](https://github.com/brettski/tlswatch/pull/27))
+
+The `go` skill from spf13/go-skills is the base, as an unmodified copy. The `tlswatch-go` skill adds project rules and wins where the two differ.
+
+**Why:** Go code must be idiomatic, and each test must catch a real regression.
+**Rejected:** samber/cc-skills-golang.
+
+### 2026-12-28: One concern per Go file
+
+**Type:** process · **Decided by:** owner ([PR 27](https://github.com/brettski/tlswatch/pull/27))
+
+Files are named for their concern and split by concern, never by line count. No `types.go` or `helpers.go`. The rule is in the `tlswatch-go` skill.
+
+**Why:** the `go` skill covers how to divide packages, but not files within a package.
+
+### 2026-12-28: Go package layout and parallel checks
+
+**Type:** architecture · **Decided by:** Claude, accepted on merge ([PR 27](https://github.com/brettski/tlswatch/pull/27))
+
+Commands go in `cmd/<name>/` and other packages in `internal/<name>/`. Checks of several addresses do not share an `errgroup.WithContext`.
+
+**Why:** the module is public, so packages outside `internal/` could be imported by others. A shared context cancels the remaining checks when one address fails.
+**Rejected:** the `go` skill's advice on both points.
+
+### 2026-12-28: Stricter Go checks in CI
+
+**Type:** tooling · **Decided by:** owner ([PR 27](https://github.com/brettski/tlswatch/pull/27))
+
+CI also runs `staticcheck`, pinned and started with `go run` so that `go.mod` gains no dependency. The formatting step now fails when a file cannot be parsed.
+
+**Why:** the rules for Go code are enforced, not only written down.
+
+### 2026-12-28: Install packages only with the package manager
+
+**Type:** process · **Decided by:** owner ([PR 27](https://github.com/brettski/tlswatch/pull/27))
+
+Never install a package by editing `go.mod` or `package.json`.
+
+**Why:** not recorded.
+
+### 2026-12-28: Keep `CLAUDE.md` and replies terse
+
+**Type:** process · **Decided by:** owner ([PR 27](https://github.com/brettski/tlswatch/pull/27))
+
+Do not expand the wording of `CLAUDE.md` for clarity alone. Claude's replies are very terse.
+
+**Why:** `CLAUDE.md` stays short to preserve tokens. The reason for terse replies is not recorded.
+
+### 2026-12-28: Cloud Run confirmed for IPv6
+
+**Type:** architecture · **Decided by:** test result ([PR 26](https://github.com/brettski/tlswatch/pull/26))
+
+Build step 1 passed: all 21 outbound IPv6 connections succeeded. The IPv4 source address is fixed, and the IPv6 source is always inside one /64 range.
+
+**Why:** the checker must test IPv6 addresses, and Google's documentation did not settle whether Cloud Run could.
+
+### 2026-12-28: Keep the IPv6 test script off `main`
+
+**Type:** process · **Decided by:** owner ([PR 25](https://github.com/brettski/tlswatch/pull/25), closed)
+
+The script stays on its unmerged branch. Only the result is in `ipv6-test.md`.
+
+**Why:** not recorded.
+
+### 2026-12-24: Protect `main` and stop Dependabot pull requests
+
+**Type:** tooling · **Decided by:** owner
+
+The default branch is renamed from `master` to `main`, and can be neither deleted nor force-pushed. Dependabot no longer opens pull requests, and its old ones are closed.
+
+**Why:** not recorded.
+
+### 2026-12-24: Replace the legacy application
+
+**Type:** architecture · **Decided by:** owner ([PR 23](https://github.com/brettski/tlswatch/pull/23))
+
+The 2016 to 2021 Node.js code is kept at the `legacy` tag, and none of it is reused.
+
+**Why:** the owner judged none of it usable.
+
+### 2026-12-24: Record every request
+
+**Type:** data · **Decided by:** owner
+
+Refused requests are recorded too. One request id links the record, the probe call, the probe logs and the result.
+
+**Why:** troubleshooting and abuse analysis.
+
+### 2026-12-23: Go for the probe
+
+**Type:** architecture · **Decided by:** owner
+
+**Why:** in a local comparison, only Go returned the chain exactly as served and allowed trust to be checked separately from expiry.
+**Rejected:** Node.js. Known gaps in Go: servers limited to DHE key exchange, and certificates with a negative serial number.
+
+### 2026-12-23: Cloudflare Worker for the page and edge
+
+**Type:** architecture · **Decided by:** owner
+
+The Worker holds the page and all public-facing controls. Browsers never call the probe.
+
+**Why:** not recorded.
+**Rejected:** a Worker as the probe. Its TCP sockets block Cloudflare addresses and cannot disable certificate verification.
+
+### 2026-12-23: Cloudflare D1 for storage
+
+**Type:** data · **Decided by:** owner
+
+D1 holds the request records, the probe results and the contact form entries. Only the Worker writes. The probe stores nothing and holds no Cloudflare credentials.
+
+**Why:** cost was a main factor.
+**Rejected:** Firestore, the earlier choice.
+
+### 2026-12-23: Order of page-to-probe authentication
+
+**Type:** architecture · **Decided by:** owner
+
+First the Cloudflare federated credentials binding, then a service account key, then HMAC-signed requests.
+
+**Why:** the binding stores no key. HMAC is last because Cloud Run must then accept public traffic, and the probe needs authentication code.
+
+### 2026-12-23: No sign-up before a check
+
+**Type:** spec · **Decided by:** owner
+
+A Turnstile check and limits per visitor IP and per hostname control use. The contact form is optional.
+
+**Why:** not recorded.
+
+### 2026-12-23: Publish a privacy statement and terms of use
+
+**Type:** spec · **Decided by:** owner; the timing by Claude, accepted on merge ([PR 23](https://github.com/brettski/tlswatch/pull/23))
+
+Both are verified before the public release.
+
+**Why:** the checker stores visitor IP addresses and contact details.
+
+### 2026-12-23: Show TLS version and cipher without a grade
+
+**Type:** spec · **Decided by:** owner
+
+The checker shows the negotiated values and draws no finding from them.
+
+**Why:** not recorded.
+
+### 2026-12-23: Public repository under AGPL-3.0
+
+**Type:** process · **Decided by:** owner
+
+**Why:** anyone who runs a modified version as a service must share the changes.
+
+### 2026-12-22: Google Cloud Run for the probe
+
+**Type:** architecture · **Decided by:** owner
+
+Outbound IPv4 uses one fixed address through Cloud NAT.
+
+**Why:** it gives a fixed address, permits authorized scanning from it, and the owner knows the platform.
+**Superseded:** the fixed address, for the checker only, by 2026-12-29 "No fixed address or Cloud NAT for the checker".
+**Rejected:** Cloudflare Containers, which offer no fixed outbound address on standard plans; Fly.io, whose acceptable use policy prohibits network scanning.
+
+### 2026-12-22: One probe for the checker and any later application
+
+**Type:** architecture · **Decided by:** owner
+
+The probe does not know who called it. Rules that need history or an expected certificate stay outside it.
+
+**Why:** later features extend the probe and do not replace it.
+
+### 2026-12-22: IPv6 is required
+
+**Type:** spec · **Decided by:** owner
+
+The probe checks IPv6 addresses as well as IPv4. This was a condition for choosing its host.
+
+**Why:** not recorded.
+
+### 2026-12-22: Port 443 and one region for the checker
+
+**Type:** spec · **Decided by:** owner
+
+**Why:** not recorded.

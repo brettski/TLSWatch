@@ -2,13 +2,17 @@
 
 TLSWatch checks which TLS certificate every server behind a hostname actually serves. A renewed certificate can be missing from one address while the others are correct; TLSWatch checks each address separately and reports the differences.
 
-**Status:** early development. The probe and page are skeletons and do not check certificates yet.
+**Status:** early development, not usable yet. See the [plan](docs/plan.md#status).
 
 ## Layout
 
 | Path | Content |
 | --- | --- |
-| [`docs/design.md`](docs/design.md) | Design specification |
+| [`docs/spec.md`](docs/spec.md) | Specification: what the checker does |
+| [`docs/architecture.md`](docs/architecture.md) | Architecture: how it is built |
+| [`docs/plan.md`](docs/plan.md) | Status, build order, open decisions and backlog |
+| [`docs/ipv6-test.md`](docs/ipv6-test.md) | Cloud Run IPv6 test record |
+| [`docs/decisions.md`](docs/decisions.md) | Decision log: what changed, when and why |
 | [`probe/`](probe) | Probe service: Go, on Google Cloud Run |
 | [`web/`](web) | Page and edge API: Cloudflare Worker, TypeScript |
 
@@ -40,3 +44,5 @@ The Node.js application developed here from 2016 to 2021 is preserved at the [`l
 Copyright (C) 2026 Brett Slaski
 
 Licensed under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`). If you run a modified version as a network service, you must offer its source to the service's users.
+
+The Go skill in [`.claude/skills/go`](.claude/skills/go) is a third-party work by Steve Francia under the [Apache License 2.0](.claude/skills/go/LICENSE). The Workers skill in [`.claude/skills/workers-best-practices`](.claude/skills/workers-best-practices) is a third-party work by Cloudflare under the [Apache License 2.0](.claude/skills/workers-best-practices/LICENSE). The design skill in [`.claude/skills/interface-design`](.claude/skills/interface-design) and its commands in [`.claude/commands/interface-design`](.claude/commands/interface-design) are third-party work by Damola Akinleye under the [MIT License](.claude/skills/interface-design/LICENSE).
