@@ -4,6 +4,14 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-29: CI must pass before a merge
+
+**Type:** tooling · **Decided by:** owner
+
+The ruleset for `main` requires the `probe` and `web` checks. Both jobs run on every pull request. Do not add path filters to the workflow: a required check that never starts blocks the merge.
+
+**Why:** until now the checks ran but did not block a merge.
+
 ### 2026-12-29: Lean `CLAUDE.md`, ready for parallel agents
 
 **Type:** process · **Decided by:** owner; the layout and rules by Claude, accepted on merge
