@@ -18,7 +18,6 @@ Steps 1 and 2 are complete. Step 3, the findings, is next. The probe library run
 ## Open decisions
 
 - [ ] Handle the start-up delay. Proposed: an instance accepts checks only after its own IPv4 and IPv6 connections work, and the checker keeps one instance warm. The delay was measured with Cloud NAT and may differ without it.
-- [ ] Decide whether the probe retries an address that times out. Proposed and built: one retry, only after a timeout, after all first attempts and within the 15-second limit. It is one constant, `timeoutRetries`.
 - [ ] Set the retention period for request records and contacts (90 days proposed for request records).
 - [ ] Define `POST /api/check`: request fields, response, and the status code and message for refused, limited and failed requests. Blocks step 5.
 - [ ] Set the numbers for the per-visitor and per-hostname limits, the daily total and the instance cap. Blocks step 6.

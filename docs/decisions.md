@@ -4,6 +4,15 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-30: Retry an address once after a timeout
+
+**Type:** spec · **Decided by:** owner ([PR 29](https://github.com/brettski/tlswatch/pull/29))
+
+One retry, only after a timeout, once every address had its first attempt and within the 15-second limit.
+
+**Why:** a lost packet would otherwise report a working server as down. A dead address makes the check about 5 seconds slower.
+**Rejected:** no retry.
+
 ### 2026-12-30: Probe library and command-line wrapper
 
 **Type:** feature · **Decided by:** owner; the design by Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
