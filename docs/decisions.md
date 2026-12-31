@@ -33,7 +33,7 @@ If a chain is not trusted because an intermediate has expired, the page gives it
 
 ### 2026-12-31: Two exceptions to the page rules
 
-**Type:** spec · **Decided by:** Claude, accepted on merge
+**Type:** spec · **Decided by:** owner, on Claude's proposals
 
 - "Keep fixes short and general" (2026-12-29) says that a fix does not mention checking again. A failed DNS lookup is the exception, because checking again is the fix.
 - "Close the gaps found in the page rules" (2026-12-31) says that the fault is ours if no address failed and some were not tested. If the others are not public, the band is amber and the page names both causes.
