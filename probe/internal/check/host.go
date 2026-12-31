@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"unicode"
 )
 
 // ErrInvalidHost reports a host that the probe does not check.
@@ -20,6 +21,10 @@ var reservedDomains = []string{
 // normalizeHost returns host in lower case without a trailing dot. It accepts
 // ASCII only: callers convert an international name to its xn-- form first.
 func normalizeHost(host string) (string, error) {
+	// Check this first: ToLower turns some other characters into ASCII letters.
+	if strings.ContainsFunc(host, func(r rune) bool { return r > unicode.MaxASCII }) {
+		return "", fmt.Errorf("%w: %q is not ASCII", ErrInvalidHost, host)
+	}
 	name := strings.ToLower(strings.TrimSuffix(host, "."))
 	if len(name) > 253 {
 		return "", fmt.Errorf("%w: longer than 253 characters", ErrInvalidHost)

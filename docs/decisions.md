@@ -4,6 +4,17 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-31: Fixes from the first independent review
+
+**Type:** fix · **Decided by:** Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
+
+- An intermediate that expired after an expired leaf still gave `trusted: true`, because the whole chain was verified at the leaf's end date. Only the leaf's dates are ignored now.
+- A connection rejected with ICMPv6 "administratively prohibited" was `probe_error`. Linux reports it as `EACCES`. Known local errors are now listed, and every other system error is `unreachable`.
+- After a request for a client certificate, any alert counted as `ok`. Only alerts that fit a missing client certificate do now.
+- A retry that could not connect discarded the certificate read by the first attempt, a chain above 256 KiB was `handshake_error`, and a hostname with a Kelvin sign was accepted.
+
+**Why:** each one gave a wrong answer about a site. `TestCheckReadsCertificate`, `TestCheckReportsFailure`, `TestConnectFailure`, `TestRetryKeepsCertificate` and `TestNormalizeHost` catch them. The review also found behavior that no test protected, such as SNI, the time limits and the JSON format. Those tests are added.
+
 ### 2026-12-31: Limit the size of a result
 
 **Type:** fix · **Decided by:** owner; the numbers by Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))

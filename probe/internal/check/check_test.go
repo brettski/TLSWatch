@@ -5,6 +5,7 @@ package check
 import (
 	"bytes"
 	"context"
+	"crypto"
 	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
@@ -16,10 +17,13 @@ import (
 	"net/netip"
 	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
 
+	"golang.org/x/crypto/x509roots/fallback/bundle"
 	"golang.org/x/net/dns/dnsmessage"
 )
 
@@ -120,6 +124,10 @@ func TestCheckReadsCertificate(t *testing.T) {
 	expiredIntermediate := *ca
 	expiredIntermediate.reissueIntermediate(t, time.Now().Add(-time.Hour))
 
+	expiredLeaf := leafTemplate()
+	expiredLeaf.NotBefore, expiredLeaf.NotAfter = time.Now().Add(-48*time.Hour), time.Now().Add(-24*time.Hour)
+	expiredAfterLeaf := expiredIntermediate.issue(t, expiredLeaf, key)
+
 	allValid := Validation{Trusted: true, NameMatch: true, InDate: true}
 	tests := []struct {
 		name        string
@@ -161,6 +169,28 @@ func TestCheckReadsCertificate(t *testing.T) {
 			name:   "expired intermediate",
 			config: &tls.Config{Certificates: []tls.Certificate{expiredIntermediate.issue(t, leafTemplate(), key)}},
 			want:   Validation{NameMatch: true, InDate: true}, wantVersion: "1.3", wantKex: "X25519MLKEM768",
+		},
+		{
+			name:   "intermediate that expired after the leaf",
+			config: &tls.Config{Certificates: []tls.Certificate{expiredAfterLeaf}},
+			want:   Validation{NameMatch: true}, wantVersion: "1.3", wantKex: "X25519MLKEM768",
+		},
+		{
+			name: "for clients only",
+			config: &tls.Config{Certificates: []tls.Certificate{leaf(func(c *x509.Certificate) {
+				c.ExtKeyUsage = []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth}
+			})}},
+			want: Validation{NameMatch: true, InDate: true}, wantVersion: "1.3", wantKex: "X25519MLKEM768",
+		},
+		{
+			name: "certificate chosen by SNI",
+			config: &tls.Config{GetCertificate: func(hello *tls.ClientHelloInfo) (*tls.Certificate, error) {
+				if hello.ServerName != testHost {
+					return nil, fmt.Errorf("SNI = %q, want %q", hello.ServerName, testHost)
+				}
+				return &valid, nil
+			}},
+			want: allValid, wantVersion: "1.3", wantKex: "X25519MLKEM768",
 		},
 		{
 			name: "wrong name",
@@ -228,6 +258,13 @@ func TestCheckReadsCertificate(t *testing.T) {
 	}
 }
 
+// failingSigner makes a server send its certificate and then an alert.
+type failingSigner struct{ crypto.Signer }
+
+func (failingSigner) Sign(io.Reader, []byte, crypto.SignerOpts) ([]byte, error) {
+	return nil, errors.New("cannot sign")
+}
+
 func TestCheckReportsFailure(t *testing.T) {
 	ca := newTestCA(t)
 	key := ecdsaKey(t)
@@ -235,6 +272,14 @@ func TestCheckReportsFailure(t *testing.T) {
 
 	wrongKey := valid
 	wrongKey.PrivateKey = ecdsaKey(t)
+
+	wrongRSAKey := ca.issue(t, leafTemplate(), rsaKey(t))
+	wrongRSAKey.PrivateKey = rsaKey(t)
+	cannotSign := valid
+	cannotSign.PrivateKey = failingSigner{key}
+	// More than crypto/tls accepts.
+	hugeChain := valid
+	hugeChain.Certificate = append(slices.Clone(valid.Certificate), slices.Repeat([][]byte{ca.root.Raw}, 262144/len(ca.root.Raw))...)
 
 	manyNames := leafTemplate()
 	for i := range 4000 {
@@ -274,6 +319,22 @@ func TestCheckReportsFailure(t *testing.T) {
 		{"chain over the size limit", serveTLS(t, &tls.Config{
 			Certificates: []tls.Certificate{ca.issue(t, manyNames, key)},
 		}), StatusTLSFailed, "chain_too_large", false},
+		{"chain over the limit of crypto/tls", serveTLS(t, &tls.Config{
+			Certificates: []tls.Certificate{hugeChain},
+		}), StatusTLSFailed, "chain_too_large", false},
+		{"alert after the certificate", serveTLS(t, &tls.Config{
+			Certificates: []tls.Certificate{cannotSign},
+		}), StatusTLSFailed, "alert_internal_error", true},
+		// The server asks for a client certificate, but fails for another reason.
+		{"wrong key with a client certificate requested", serveTLS(t, &tls.Config{
+			Certificates: []tls.Certificate{wrongRSAKey}, ClientAuth: tls.RequestClientCert,
+			MaxVersion: tls.VersionTLS12, CipherSuites: []uint16{tls.TLS_RSA_WITH_AES_128_GCM_SHA256},
+		}), StatusTLSFailed, "alert_bad_record_mac", true},
+		{"alert without a name", serve(t, func(c net.Conn) {
+			c.Read(make([]byte, 1))
+			c.Write([]byte{21, 3, 3, 0, 2, 2, 200})
+			io.Copy(io.Discard, c)
+		}), StatusTLSFailed, "alert_200", false},
 		// Browsers cannot connect either, so a certificate alone is not ok.
 		{"private key does not match", serveTLS(t, &tls.Config{
 			Certificates: []tls.Certificate{wrongKey},
@@ -416,6 +477,7 @@ func TestCheckRejectsRequest(t *testing.T) {
 		want error
 	}{
 		{"port outside the allowlist", Request{Host: testHost, Port: 22, Protocol: "tls"}, ErrPortNotAllowed},
+		{"plain HTTP port", Request{Host: testHost, Port: 80, Protocol: "tls"}, ErrPortNotAllowed},
 		{"unknown protocol", Request{Host: testHost, Port: 443, Protocol: "smtp"}, ErrInvalidRequest},
 		{"long request ID", Request{Host: testHost, Port: 443, Protocol: "tls", RequestID: strings.Repeat("r", 129)}, ErrInvalidRequest},
 		{"IP address", Request{Host: "8.8.8.8", Port: 443, Protocol: "tls"}, ErrInvalidHost},
@@ -436,11 +498,15 @@ func TestConnectFailure(t *testing.T) {
 		wantStatus Status
 		wantReason string
 	}{
+		{syscall.ECONNRESET, StatusConnectFailed, "connection_reset"},
 		{syscall.EHOSTUNREACH, StatusConnectFailed, "unreachable"},
+		{syscall.ENETUNREACH, StatusConnectFailed, "unreachable"},
+		{syscall.EACCES, StatusConnectFailed, "unreachable"}, // ICMPv6 "administratively prohibited"
 		{syscall.ETIMEDOUT, StatusTimeout, "connect_timeout"},
 		// A fault of the probe must not be blamed on the site.
 		{syscall.EMFILE, StatusNotTested, "probe_error"},
 		{syscall.EADDRNOTAVAIL, StatusNotTested, "probe_error"},
+		{errors.New("not from the network"), StatusNotTested, "probe_error"},
 	}
 	for _, tt := range tests {
 		dial := func(context.Context, netip.AddrPort) (net.Conn, error) {
@@ -450,6 +516,60 @@ func TestConnectFailure(t *testing.T) {
 		if got.Status != tt.wantStatus || got.Reason != tt.wantReason {
 			t.Errorf("%v: status = %q (%s), want %q (%s)", tt.err, got.Status, got.Reason, tt.wantStatus, tt.wantReason)
 		}
+	}
+}
+
+func TestRootConstraintsApply(t *testing.T) {
+	ca := newTestCA(t)
+	distrusted := func(yield func(bundle.Root) bool) {
+		yield(bundle.Root{
+			Certificate: ca.root.Raw,
+			Constraint:  func([]*x509.Certificate) error { return errors.New("issued after the distrust date") },
+		})
+	}
+	roots, err := rootPool(distrusted)
+	if err != nil {
+		t.Fatal(err)
+	}
+	network := testNetwork{"8.0.0.1": serveTLS(t, &tls.Config{
+		Certificates: []tls.Certificate{ca.issue(t, leafTemplate(), ecdsaKey(t))},
+	})}
+	got := mustCheck(t, &Checker{roots: roots, lookup: staticDNS("8.0.0.1"), dial: network.dial}).Endpoints[0]
+	if got.Validation.Trusted {
+		t.Error("trusted = true for a chain that the root's constraint rejects, want false")
+	}
+}
+
+type countedConn struct {
+	net.Conn
+	open *atomic.Int32
+	once sync.Once
+}
+
+func (c *countedConn) Close() error {
+	c.once.Do(func() { c.open.Add(-1) })
+	return c.Conn.Close()
+}
+
+func TestCheckClosesConnections(t *testing.T) {
+	ca := newTestCA(t)
+	network := testNetwork{
+		"8.0.0.1": serveTLS(t, &tls.Config{Certificates: []tls.Certificate{ca.issue(t, leafTemplate(), ecdsaKey(t))}}),
+		"8.0.0.2": serve(t, func(c net.Conn) { io.WriteString(c, "not TLS\r\n"); io.Copy(io.Discard, c) }),
+	}
+	var opened, open atomic.Int32
+	dial := func(ctx context.Context, addr netip.AddrPort) (net.Conn, error) {
+		conn, err := network.dial(ctx, addr)
+		if err != nil {
+			return nil, err
+		}
+		opened.Add(1)
+		open.Add(1)
+		return &countedConn{Conn: conn, open: &open}, nil
+	}
+	mustCheck(t, &Checker{roots: ca.roots, lookup: staticDNS("8.0.0.1", "8.0.0.2"), dial: dial})
+	if opened.Load() != 2 || open.Load() != 0 {
+		t.Errorf("%d connections opened, %d still open, want 2 and 0", opened.Load(), open.Load())
 	}
 }
 

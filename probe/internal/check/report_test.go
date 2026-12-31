@@ -4,13 +4,21 @@ package check
 
 import (
 	"context"
+	"crypto/sha256"
 	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"math/big"
+	"net"
 	"net/netip"
 	"slices"
 	"strings"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"golang.org/x/net/dns/dnsmessage"
 )
@@ -35,7 +43,7 @@ func TestCheckLimitsResultSize(t *testing.T) {
 			extra := leafTemplate()
 			extra.Subject.CommonName = fmt.Sprintf("%d-%d", i, j)
 			extra.DNSNames = slices.Repeat([]string{costly}, 4)
-			cert.Certificate = append(cert.Certificate, ca.issue(t, extra, key).Certificate[0])
+			cert.Certificate = slices.Insert(cert.Certificate, 1, ca.issue(t, extra, key).Certificate[0])
 		}
 		network[ip] = serveTLS(t, &tls.Config{Certificates: []tls.Certificate{cert}})
 	}
@@ -58,7 +66,8 @@ func TestCheckLimitsResultSize(t *testing.T) {
 		if e.Status != StatusOK || !e.Validation.Trusted {
 			t.Errorf("%v = %s, trusted %t, want ok, trusted: the limits must not change the verdict", e.IP, outcome(e), e.Validation.Trusted)
 		}
-		// 50 extra certificates, the leaf and the intermediate.
+		// The leaf, 50 extra certificates and the intermediate, which comes last:
+		// trust depends on a certificate that is not listed.
 		if len(e.ChainSHA256) != 20 || e.ChainOmitted != 32 {
 			t.Errorf("%v lists %d certificates and omits %d, want 20 and 32", e.IP, len(e.ChainSHA256), e.ChainOmitted)
 		}
@@ -74,10 +83,26 @@ func TestCheckLimitsResultSize(t *testing.T) {
 	}
 }
 
+// crypto/x509 creates no certificate with these values, but reads them.
+func TestSummarizeLimitsText(t *testing.T) {
+	cert := &x509.Certificate{
+		SerialNumber: new(big.Int).Lsh(big.NewInt(1), 2000),
+		Subject:      pkix.Name{Organization: []string{strings.Repeat("o", 200), strings.Repeat("p", 200)}},
+	}
+	got := summarize(cert)
+	if want := "01" + strings.Repeat("0", 253) + "…"; got.Serial != want {
+		t.Errorf("serial = %q, want %q", got.Serial, want)
+	}
+	if want := strings.Repeat("o", 200) + ", " + strings.Repeat("p", 53) + "…"; got.Subject.Organization != want {
+		t.Errorf("organization = %q, want %q", got.Subject.Organization, want)
+	}
+}
+
 func TestCheckLimitsNames(t *testing.T) {
 	ca := newTestCA(t)
 	template := leafTemplate()
 	template.Subject.CommonName = strings.Repeat("é", 257)
+	template.Subject.Country = []string{strings.Repeat("é", 257)}
 	template.Subject.Organization = []string{strings.Repeat("é", 256)}
 	template.DNSNames = []string{strings.Repeat("a", 257)}
 	for i := range 149 {
@@ -103,7 +128,175 @@ func TestCheckLimitsNames(t *testing.T) {
 	if want := strings.Repeat("é", 255) + "…"; leaf.Subject.CommonName != want {
 		t.Errorf("common name of 257 characters = %q, want %q", leaf.Subject.CommonName, want)
 	}
+	if want := strings.Repeat("é", 255) + "…"; leaf.Subject.Country != want {
+		t.Errorf("country of 257 characters = %q, want %q", leaf.Subject.Country, want)
+	}
 	if want := strings.Repeat("é", 256); leaf.Subject.Organization != want {
 		t.Errorf("organization of 256 characters = %q, want it unchanged", leaf.Subject.Organization)
 	}
+}
+
+// The result is a contract with the edge and with stored records, so this test
+// writes out every field and value.
+func TestCheckResultFormat(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) { // starts at midnight UTC on 2000-01-01
+		caKey, leafKey := ecdsaKey(t), ecdsaKey(t)
+		root := caTemplate("Test Root", time.Date(2001, 1, 1, 0, 0, 0, 0, time.UTC))
+		root.NotBefore = time.Date(1999, 1, 1, 0, 0, 0, 0, time.UTC)
+		rootCert := sign(t, root, nil, caKey.Public(), caKey)
+		roots := x509.NewCertPool()
+		roots.AddCert(rootCert)
+
+		template := leafTemplate()
+		template.Subject = pkix.Name{CommonName: testHost, Organization: []string{"Example Org"}, Country: []string{"DE"}}
+		template.DNSNames = []string{testHost}
+		for i := range 99 {
+			template.IPAddresses = append(template.IPAddresses, net.IPv4(8, 0, 1, byte(i)))
+		}
+		template.IPAddresses = append(template.IPAddresses, net.ParseIP("2600::1"))
+		template.NotBefore = time.Date(1999, 12, 1, 0, 0, 0, 0, time.UTC)
+		template.NotAfter = time.Date(2000, 2, 1, 0, 0, 0, 0, time.UTC)
+		leafCert := sign(t, template, rootCert, leafKey.Public(), caKey)
+
+		served := tls.Certificate{Certificate: [][]byte{leafCert.Raw}, PrivateKey: leafKey}
+		served.Certificate = append(served.Certificate, slices.Repeat([][]byte{rootCert.Raw}, 21)...)
+		config := &tls.Config{
+			GetCertificate: func(*tls.ClientHelloInfo) (*tls.Certificate, error) {
+				time.Sleep(48 * time.Millisecond)
+				return &served, nil
+			},
+			MaxVersion:       tls.VersionTLS12,
+			CipherSuites:     []uint16{tls.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256},
+			CurvePreferences: []tls.CurveID{tls.X25519},
+		}
+		network := &fakeNetwork{config: config, behavior: map[string]string{"8.0.0.1": "serve", "8.0.0.2": "refuse"}}
+		lookup := func(ctx context.Context, host string, qtype dnsmessage.Type) (dnsAnswer, error) {
+			if qtype == dnsmessage.TypeAAAA {
+				return dnsAnswer{}, errors.New("no answer")
+			}
+			time.Sleep(100 * time.Millisecond)
+			answer, err := staticDNS("8.0.0.1", "8.0.0.2")(ctx, host, qtype)
+			answer.cnames = []string{"edge.cdn.net"}
+			return answer, err
+		}
+		checker := &Checker{
+			vantage: Vantage{Region: "us-central1", ProbeVersion: "0.1.0", RootBundle: "2026-12-22"},
+			roots:   roots, lookup: lookup, dial: network.dial,
+		}
+		result, err := checker.Check(t.Context(), Request{Host: "WWW.tlswatch-test.com.", Port: 443, Protocol: "tls", RequestID: "r-7f3a"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := json.MarshalIndent(result, "", "  ")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		var ips strings.Builder
+		for i := range 99 {
+			fmt.Fprintf(&ips, ",\n        \"8.0.1.%d\"", i)
+		}
+		leafSum := fmt.Sprintf("%x", sha256.Sum256(leafCert.Raw))
+		rootSum := fmt.Sprintf("%x", sha256.Sum256(rootCert.Raw))
+		leafEntry := fmt.Sprintf(`    "%s": {
+      "subject": {
+        "common_name": "www.tlswatch-test.com",
+        "organization": "Example Org",
+        "country": "DE"
+      },
+      "issuer": {
+        "common_name": "Test Root",
+        "organization": "Test Org",
+        "country": "US"
+      },
+      "serial": "04f1",
+      "signature_algorithm": "ECDSA-SHA256",
+      "names": [
+        "www.tlswatch-test.com"%s
+      ],
+      "names_omitted": 1,
+      "key_algorithm": "ECDSA-P256",
+      "not_before": "1999-12-01T00:00:00Z",
+      "not_after": "2000-02-01T00:00:00Z"
+    }`, leafSum, ips.String())
+		rootEntry := fmt.Sprintf(`    "%s": {
+      "subject": {
+        "common_name": "Test Root",
+        "organization": "Test Org",
+        "country": "US"
+      },
+      "issuer": {
+        "common_name": "Test Root",
+        "organization": "Test Org",
+        "country": "US"
+      },
+      "serial": "01",
+      "signature_algorithm": "ECDSA-SHA256",
+      "names": [],
+      "key_algorithm": "ECDSA-P256",
+      "not_before": "1999-01-01T00:00:00Z",
+      "not_after": "2001-01-01T00:00:00Z"
+    }`, rootSum)
+		entries := []string{leafEntry, rootEntry}
+		slices.Sort(entries) // encoding/json sorts by fingerprint
+		want := fmt.Sprintf(`{
+  "schema_version": "1.0",
+  "request_id": "r-7f3a",
+  "target": {
+    "host": "www.tlswatch-test.com",
+    "port": 443,
+    "protocol": "tls"
+  },
+  "vantage": {
+    "region": "us-central1",
+    "probe_version": "0.1.0",
+    "root_bundle": "2026-12-22"
+  },
+  "started_at": "2000-01-01T00:00:00Z",
+  "duration_ms": 148,
+  "dns": {
+    "status": "partial",
+    "failed_lookups": [
+      "AAAA"
+    ],
+    "cnames": [
+      "edge.cdn.net"
+    ],
+    "addresses_found": 2,
+    "addresses_skipped": 0
+  },
+  "endpoints": [
+    {
+      "ip": "8.0.0.1",
+      "status": "ok",
+      "leaf_sha256": "%s",
+      "chain_sha256": [
+        "%s"%s
+      ],
+      "chain_omitted": 2,
+      "tls_version": "1.2",
+      "cipher": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
+      "key_exchange": "X25519",
+      "validation": {
+        "trusted": true,
+        "name_match": true,
+        "in_date": true
+      },
+      "handshake_ms": 48
+    },
+    {
+      "ip": "8.0.0.2",
+      "status": "connect_failed",
+      "reason": "connection_refused"
+    }
+  ],
+  "certificates": {
+%s
+  },
+  "certificates_omitted": 0
+}`, leafSum, leafSum, strings.Repeat(",\n        \""+rootSum+"\"", 19), strings.Join(entries, ",\n"))
+		if string(got) != want {
+			t.Errorf("result = %s\nwant %s", got, want)
+		}
+	})
 }

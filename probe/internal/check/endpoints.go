@@ -62,10 +62,13 @@ func tryAll(ctx context.Context, dial dialFunc, host string, addrs []netip.AddrP
 			}
 		}
 		tryEach(timedOut, func(i int) {
-			// A retry that did not finish says less than the first attempt did.
-			if again := try(i); again.status != StatusNotTested {
-				results[i] = again
+			again := try(i)
+			// Keep the first attempt if it says more: the retry did not finish,
+			// or only the first one read a certificate.
+			if again.status == StatusNotTested || (again.session == nil && results[i].session != nil) {
+				return
 			}
+			results[i] = again
 		})
 	}
 	return results

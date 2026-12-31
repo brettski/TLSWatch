@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/netip"
 	"os"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -39,6 +40,30 @@ type attempt struct {
 	session *session
 }
 
+// clientRefusals are the ways in which servers turn away a client that has no
+// certificate. Another alert, such as bad_record_mac, means a broken server.
+var clientRefusals = []string{
+	"connection_closed",
+	"alert_access_denied",
+	"alert_bad_certificate",
+	"alert_certificate_required",
+	"alert_handshake_failure",
+	"alert_unknown_certificate",
+	"alert_unknown_certificate_authority",
+	"alert_unsupported_certificate",
+}
+
+// localFaults are connection errors that come from the probe's own system.
+var localFaults = []error{
+	syscall.EADDRNOTAVAIL,
+	syscall.EAFNOSUPPORT,
+	syscall.EMFILE,
+	syscall.ENFILE,
+	syscall.ENOBUFS,
+	syscall.ENOMEM,
+	syscall.EPERM,
+}
+
 // session holds what a server revealed during the handshake.
 type session struct {
 	chain       []*x509.Certificate
@@ -58,11 +83,6 @@ func dialTCP(ctx context.Context, addr netip.AddrPort) (net.Conn, error) {
 
 // tryAddress connects to addr and completes one TLS handshake with host as SNI.
 func tryAddress(ctx context.Context, dial dialFunc, host string, addr netip.AddrPort) attempt {
-	outOfTime := attempt{status: StatusNotTested, reason: "time_limit"}
-	if ctx.Err() != nil {
-		return outOfTime
-	}
-
 	connectCtx, cancel := context.WithTimeout(ctx, connectLimit)
 	defer cancel()
 	conn, err := dial(connectCtx, addr)
@@ -70,7 +90,7 @@ func tryAddress(ctx context.Context, dial dialFunc, host string, addr netip.Addr
 		// The whole check ran out of time before this address used up its own
 		// limit, so nothing is known about the address.
 		if ctx.Err() != nil {
-			return outOfTime
+			return attempt{status: StatusNotTested, reason: "time_limit"}
 		}
 		return connectFailure(err)
 	}
@@ -109,8 +129,7 @@ func tryAddress(ctx context.Context, dial dialFunc, host string, addr netip.Addr
 		reason := handshakeFailure(err)
 		// Before TLS 1.3, a server that requires a client certificate ends the
 		// handshake here. That is not a fault, and its certificate was read.
-		refusedClient := clientCertRequested && (reason == "connection_closed" || strings.HasPrefix(reason, "alert_"))
-		if !refusedClient {
+		if !clientCertRequested || !slices.Contains(clientRefusals, reason) {
 			result.status, result.reason = StatusTLSFailed, reason
 		}
 	}
@@ -166,12 +185,14 @@ func connectFailure(err error) attempt {
 		return attempt{status: StatusConnectFailed, reason: "connection_refused", reached: true}
 	case errors.Is(err, syscall.ECONNRESET):
 		return attempt{status: StatusConnectFailed, reason: "connection_reset", reached: true}
-	case errors.Is(err, syscall.EHOSTUNREACH), errors.Is(err, syscall.ENETUNREACH):
-		return attempt{status: StatusConnectFailed, reason: "unreachable"}
-	default:
-		// What remains is local, such as running out of sockets.
-		return attempt{status: StatusNotTested, reason: "probe_error"}
 	}
+	// Routers and firewalls reject a connection in many ways, and Linux gives
+	// each its own error: EACCES, for one, when IPv6 traffic is prohibited.
+	errno, ok := errors.AsType[syscall.Errno](err)
+	if ok && !slices.Contains(localFaults, error(errno)) {
+		return attempt{status: StatusConnectFailed, reason: "unreachable"}
+	}
+	return attempt{status: StatusNotTested, reason: "probe_error"}
 }
 
 // handshakeFailure returns a reason code. It never returns the error text,
@@ -183,7 +204,11 @@ func handshakeFailure(err error) string {
 	// crypto/tls has no exported type for an alert received from the server.
 	if opErr, ok := errors.AsType[*net.OpError](err); ok && opErr.Op == "remote error" {
 		alert := strings.TrimPrefix(opErr.Err.Error(), "tls: ")
-		return "alert_" + strings.ReplaceAll(alert, " ", "_")
+		// An alert without a name reads "alert(200)".
+		if number, ok := strings.CutPrefix(alert, "alert("); ok {
+			alert = strings.TrimSuffix(number, ")")
+		}
+		return "alert_" + strings.ToLower(strings.ReplaceAll(alert, " ", "_"))
 	}
 	switch {
 	case errors.Is(err, io.EOF), errors.Is(err, io.ErrUnexpectedEOF),
@@ -191,6 +216,10 @@ func handshakeFailure(err error) string {
 		return "connection_closed"
 	case strings.Contains(err.Error(), "failed to parse certificate"):
 		return "certificate_unreadable"
+	case strings.Contains(err.Error(), "exceeds maximum of 262144 bytes"):
+		// crypto/tls stops here, before the probe can apply its own limit. Only
+		// a certificate message may be this long.
+		return "chain_too_large"
 	default:
 		return "handshake_error"
 	}

@@ -19,6 +19,26 @@ func TestIsPublic(t *testing.T) {
 		{"2600::1", true},
 		{"2001:4860:4860::8888", true}, // just outside 2001::/23
 
+		// The far end of each range. The near end or a known host is below.
+		{"0.255.255.255", false},
+		{"10.255.255.255", false},
+		{"100.127.255.255", false},
+		{"127.255.255.255", false},
+		{"169.254.0.0", false},
+		{"169.254.255.255", false},
+		{"192.0.0.0", false},
+		{"192.0.0.255", false},
+		{"192.0.2.255", false},
+		{"192.88.99.255", false},
+		{"192.168.255.255", false},
+		{"198.51.100.255", false},
+		{"203.0.113.255", false},
+		{"239.255.255.255", false},
+		{"2001:1ff:ffff::", false},
+		{"2001:db8:ffff::", false},
+		{"2002:ffff::", false},
+		{"3fff:fff:ffff::", false},
+
 		{"0.0.0.0", false},
 		{"10.1.2.3", false},
 		{"100.100.100.200", false}, // Alibaba Cloud metadata

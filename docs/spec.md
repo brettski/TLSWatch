@@ -39,13 +39,13 @@ One synchronous call, `POST /v1/check`, runs a complete check of one hostname an
 - **Old servers must be readable.** The probe accepts TLS 1.0 and later. The result is the version negotiated, not a list of versions accepted.
 - **No session resumption.** Each check must receive the certificate again.
 - **Limits:** 3 seconds for DNS, 5 to connect, 5 for the handshake, 15 in total, with 8 addresses in parallel. An address that the total limit cuts off is `not_tested`.
-- **One retry after a timeout:** an address that timed out is tried once more, after every address had its first attempt and within the total limit. Other failures are not retried.
+- **One retry after a timeout:** an address that timed out is tried once more, after every address had its first attempt and within the total limit. Other failures are not retried. If only the first attempt read a certificate, its outcome is kept.
 - **Which addresses are skipped:** above 16 addresses, IPv4 and IPv6 are selected in turn, so that neither crowds out the other.
-- **Trust does not depend on the leaf's dates.** An expired leaf from a trusted issuer is `trusted` but not `in_date`. An expired intermediate makes the chain untrusted.
+- **Trust does not depend on the leaf's dates.** An expired leaf from a trusted issuer is `trusted` but not `in_date`. Every other certificate must be valid at the time of the check: an expired intermediate makes the chain untrusted, even if it expired after the leaf.
 - **One failure does not fail the check.** Each address carries its own status.
 - **A DNS failure is a result, not a probe error.** With no address to test, the probe makes no connection and returns HTTP 200 with an empty `endpoints` list. If only the A or only the AAAA lookup fails, it checks the addresses it found.
 - **IPv6 may be untestable.** If the probe's own IPv6 connectivity is down, it reports AAAA addresses as `not_tested`, because the fault is not the site's.
-- **Unreadable servers:** a server limited to DHE key exchange, or a certificate with a negative serial number, is reported as `tls_failed` with the reason.
+- **Unreadable servers:** a server limited to DHE key exchange, a certificate with a negative serial number, an RSA key over 8192 bits or a type of key the probe does not know is reported as `tls_failed` with the reason and no certificate.
 
 ### Hostnames
 
@@ -123,15 +123,15 @@ The example is illustrative and lists only the leaf certificate.
   | `lookup_failed` | No address was found, and at least one lookup timed out or returned an error, even if the other answered NXDOMAIN. Trying again may work |
 
 - **Rejected requests:** the body is `{"error": "<code>", "request_id": "<id>"}`. The codes are `invalid_request` (malformed body, unknown protocol or a `request_id` that is too long), `invalid_host` and `port_not_allowed`.
-- **Endpoint status:** `ok`, `connect_failed`, `timeout`, `tls_failed`, `blocked` or `not_tested`. `ok` means a certificate was read, not that it is valid. It includes a server that ends the handshake only because it requires a client certificate.
-- **Failed handshake after the certificate:** the status is `tls_failed` or `timeout`, and the certificate fields are still filled in.
+- **Endpoint status:** `ok`, `connect_failed`, `timeout`, `tls_failed`, `blocked` or `not_tested`. `ok` means a certificate was read, not that it is valid. It includes a server that ends the handshake because it requires a client certificate: it asked for one, then closed the connection or sent an alert that fits, such as `bad_certificate` or `handshake_failure`.
+- **Failed handshake after the certificate:** the status is `tls_failed`, `timeout` or, if the total limit cut it off, `not_tested`. The certificate fields are filled in if the certificate was read.
 - **Reason codes:** every status except `ok` has a `reason`.
 
   | Status | `reason` |
   | --- | --- |
-  | `connect_failed` | `connection_refused`, `connection_reset`, `unreachable` |
+  | `connect_failed` | `connection_refused`, `connection_reset`, `unreachable` (any other rejection by the network or a firewall) |
   | `timeout` | `connect_timeout`, `handshake_timeout` |
-  | `tls_failed` | `alert_<name>` (the server's TLS alert, such as `alert_handshake_failure`), `not_tls`, `connection_closed`, `certificate_unreadable`, `chain_too_large`, `handshake_error` |
+  | `tls_failed` | `alert_<name>` (the server's TLS alert in lower case, such as `alert_handshake_failure`, or its number if it has no name), `not_tls`, `connection_closed`, `certificate_unreadable`, `chain_too_large`, `handshake_error` |
   | `blocked` | `address_not_public` |
   | `not_tested` | `ipv6_unavailable`, `time_limit`, `probe_error` (a fault in the probe itself, including a crash while it checked this address) |
 

@@ -15,6 +15,8 @@ import (
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"golang.org/x/net/dns/dnsmessage"
 )
 
 // fakeNetwork replaces sockets, so that these tests can run on a fake clock.
@@ -37,7 +39,8 @@ func (n *fakeNetwork) dial(ctx context.Context, addr netip.AddrPort) (net.Conn, 
 	n.mu.Unlock()
 
 	switch behavior := n.behavior[ip]; {
-	case behavior == "serve", behavior == "serve second attempt" && attempt == 2:
+	case behavior == "serve", behavior == "serve second attempt" && attempt == 2,
+		behavior == "serve first attempt" && attempt == 1:
 		client, server := net.Pipe()
 		go func() {
 			defer server.Close()
@@ -152,31 +155,84 @@ func TestCheckTimeLimits(t *testing.T) {
 // Sixteen silent servers need 20 seconds for a first attempt each. The check
 // must stop at 15 and say which addresses it did not finish.
 func TestCheckStopsAtTotalLimit(t *testing.T) {
+	tests := []struct {
+		name       string
+		lookupTime time.Duration
+	}{
+		{"during a handshake", 0},
+		{"while connecting", 2 * time.Second},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				var addrs []string
+				for i := range 16 {
+					addrs = append(addrs, fmt.Sprintf("8.0.0.%d", i+1))
+				}
+				lookup := func(ctx context.Context, host string, qtype dnsmessage.Type) (dnsAnswer, error) {
+					time.Sleep(tt.lookupTime)
+					return staticDNS(addrs...)(ctx, host, qtype)
+				}
+				// Connecting takes just under its limit, and the handshake never ends.
+				dial := func(ctx context.Context, _ netip.AddrPort) (net.Conn, error) {
+					select {
+					case <-time.After(5*time.Second - time.Millisecond):
+					case <-ctx.Done():
+						return nil, ctx.Err()
+					}
+					return silentConn(), nil
+				}
+				start := time.Now()
+				result := mustCheck(t, &Checker{lookup: lookup, dial: dial})
+				if elapsed := time.Since(start); elapsed != 15*time.Second {
+					t.Errorf("check took %v, want 15s", elapsed)
+				}
+				counts := map[string]int{}
+				for _, e := range result.Endpoints {
+					counts[outcome(e)]++
+				}
+				if counts["timeout handshake_timeout"] != 8 || counts["not_tested time_limit"] != 8 {
+					t.Errorf("outcomes = %v, want 8 handshake timeouts and 8 not tested", counts)
+				}
+			})
+		})
+	}
+}
+
+func TestCheckLimitsLookupTime(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		var addrs []string
-		for i := range 16 {
-			addrs = append(addrs, fmt.Sprintf("8.0.0.%d", i+1))
-		}
-		// Connecting takes just under its limit, and the handshake never ends.
-		dial := func(ctx context.Context, _ netip.AddrPort) (net.Conn, error) {
-			select {
-			case <-time.After(connectLimit - time.Millisecond):
-			case <-ctx.Done():
-				return nil, ctx.Err()
-			}
-			return silentConn(), nil
+		lookup := func(ctx context.Context, _ string, _ dnsmessage.Type) (dnsAnswer, error) {
+			<-ctx.Done()
+			return dnsAnswer{}, ctx.Err()
 		}
 		start := time.Now()
-		result := mustCheck(t, &Checker{lookup: staticDNS(addrs...), dial: dial})
-		if elapsed := time.Since(start); elapsed != totalLimit {
-			t.Errorf("check took %v, want %v", elapsed, totalLimit)
+		result := mustCheck(t, &Checker{lookup: lookup})
+		if elapsed := time.Since(start); elapsed != 3*time.Second || result.DNS.Status != DNSLookupFailed {
+			t.Errorf("silent resolver: %q after %v, want lookup_failed after 3s", result.DNS.Status, elapsed)
 		}
-		counts := map[string]int{}
-		for _, e := range result.Endpoints {
-			counts[outcome(e)]++
+	})
+}
+
+// The first attempt reads the certificate and stalls, and the second cannot
+// connect. The certificate must not be lost.
+func TestRetryKeepsCertificate(t *testing.T) {
+	ca := newTestCA(t)
+	config := &tls.Config{
+		Certificates: []tls.Certificate{ca.issue(t, leafTemplate(), ecdsaKey(t))},
+		MaxVersion:   tls.VersionTLS12,
+		VerifyConnection: func(tls.ConnectionState) error {
+			time.Sleep(6 * time.Second) // after the certificate was sent
+			return nil
+		},
+	}
+	synctest.Test(t, func(t *testing.T) {
+		network := &fakeNetwork{
+			config:   config,
+			behavior: map[string]string{"8.0.0.1": "serve first attempt"},
 		}
-		if counts["timeout handshake_timeout"] != 8 || counts["not_tested time_limit"] != 8 {
-			t.Errorf("outcomes = %v, want 8 handshake timeouts and 8 not tested", counts)
+		got := mustCheck(t, &Checker{roots: ca.roots, lookup: staticDNS("8.0.0.1"), dial: network.dial}).Endpoints[0]
+		if outcome(got) != "timeout handshake_timeout" || got.LeafSHA256 == "" {
+			t.Errorf("endpoint = %q with leaf %q, want timeout handshake_timeout with a leaf", outcome(got), got.LeafSHA256)
 		}
 	})
 }

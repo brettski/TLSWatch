@@ -25,25 +25,24 @@ func validate(chain []*x509.Certificate, host string, roots *x509.CertPool, now 
 }
 
 func trusted(chain []*x509.Certificate, roots *x509.CertPool, now time.Time) bool {
-	leaf := chain[0]
 	intermediates := x509.NewCertPool()
 	for _, cert := range chain[1:] {
 		intermediates.AddCert(cert)
 	}
-	// An expired leaf can still come from a trusted issuer. Verify it at the
-	// nearest moment it was valid, so that InDate alone reports the dates. An
-	// expired intermediate still breaks trust.
-	at := now
-	if at.After(leaf.NotAfter) {
-		at = leaf.NotAfter
+	// An expired leaf can still come from a trusted issuer. Verify a copy that
+	// is valid now, so that InDate alone reports the leaf's dates. All other
+	// certificates must be valid now. The signature covers the original bytes.
+	leaf := *chain[0]
+	if now.After(leaf.NotAfter) {
+		leaf.NotAfter = now
 	}
-	if at.Before(leaf.NotBefore) {
-		at = leaf.NotBefore
+	if now.Before(leaf.NotBefore) {
+		leaf.NotBefore = now
 	}
 	_, err := leaf.Verify(x509.VerifyOptions{
 		Roots:         roots,
 		Intermediates: intermediates,
-		CurrentTime:   at,
+		CurrentTime:   now,
 		KeyUsages:     []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
 	})
 	return err == nil

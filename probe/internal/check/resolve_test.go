@@ -8,6 +8,8 @@ import (
 	"io"
 	"net"
 	"net/netip"
+	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 
@@ -18,8 +20,8 @@ import (
 type dnsReply struct {
 	rcode    dnsmessage.RCode
 	answers  []dnsmessage.Resource
-	truncate bool // over UDP, so that the client must use TCP
-	forgeID  bool // send a packet with a wrong ID first
+	truncate bool                      // over UDP, so that the client must use TCP
+	forge    func(*dnsmessage.Message) // changes a packet sent before the real one
 	silent   bool
 }
 
@@ -69,10 +71,11 @@ func startResolver(t *testing.T, replies map[dnsmessage.Type]dnsReply) netip.Add
 		msg.Header.Response = true
 		msg.Header.RCode = reply.rcode
 		msg.Additionals = nil
-		if reply.forgeID {
+		if reply.forge != nil {
 			forged := msg
-			forged.ID++
+			forged.Questions = slices.Clone(msg.Questions)
 			forged.Answers = []dnsmessage.Resource{a(testHost+".", "8.6.6.6")}
+			reply.forge(&forged)
 			send(pack(t, forged))
 		}
 		if reply.truncate && overUDP {
@@ -153,6 +156,7 @@ func TestResolve(t *testing.T) {
 		},
 		{name: "missing name", a: missing, aaaa: missing, wantStatus: DNSNameNotFound},
 		{name: "no addresses", a: empty, aaaa: empty, wantStatus: DNSNoAddresses},
+		{name: "one missing, one without addresses", a: missing, aaaa: empty, wantStatus: DNSNoAddresses},
 		{name: "both fail", a: servfail, aaaa: servfail, wantStatus: DNSLookupFailed, wantFailed: []string{"A", "AAAA"}},
 		// The name may exist: some servers wrongly deny a name that has only
 		// the other record type.
@@ -185,8 +189,15 @@ func TestResolve(t *testing.T) {
 			wantStatus: DNSOK, wantAddrs: []string{"8.0.0.1"},
 		},
 		{
-			name:       "forged response",
-			a:          dnsReply{answers: oneA.answers, forgeID: true},
+			name:       "response with another ID",
+			a:          dnsReply{answers: oneA.answers, forge: func(m *dnsmessage.Message) { m.ID++ }},
+			wantStatus: DNSOK, wantAddrs: []string{"8.0.0.1"},
+		},
+		{
+			name: "response to another question",
+			a: dnsReply{answers: oneA.answers, forge: func(m *dnsmessage.Message) {
+				m.Questions[0].Name = dnsmessage.MustNewName("other.net.")
+			}},
 			wantStatus: DNSOK, wantAddrs: []string{"8.0.0.1"},
 		},
 	}
@@ -207,6 +218,22 @@ func TestResolve(t *testing.T) {
 					got, gotAddrs, tt.wantStatus, tt.wantFailed, tt.wantCNAMEs, tt.wantAddrs)
 			}
 		})
+	}
+}
+
+func TestNewDNSClientReadsConfiguration(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "resolv.conf")
+	conf := "# comment\nsearch corp.example\nnameserver 192.0.2.1\noptions ndots:5\nnameserver 2001:db8::1\n"
+	if err := os.WriteFile(path, []byte(conf), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	client, err := newDNSClient(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []netip.AddrPort{netip.MustParseAddrPort("192.0.2.1:53"), netip.MustParseAddrPort("[2001:db8::1]:53")}
+	if !slices.Equal(client.servers, want) {
+		t.Errorf("servers = %v, want %v", client.servers, want)
 	}
 }
 
