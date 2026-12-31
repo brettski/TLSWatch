@@ -1,6 +1,6 @@
 name: Vulnerabilities
 
-# Separate from CI: a newly published advisory must not block an unrelated merge.
+# Separate from CI: as a required check, a new advisory would block every merge.
 on:
   pull_request:
   push:

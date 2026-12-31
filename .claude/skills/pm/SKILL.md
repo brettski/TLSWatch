@@ -85,7 +85,7 @@ The lead runs this skill. Helpers do not: they would all edit the top of `docs/d
 - Branch from the latest `main`, keep to one subject, and merge through a pull request within a day or two. Merged branches are deleted.
 - Before opening a pull request, check the open ones. If one is open and it is unclear where a change belongs, ask the owner before writing it.
 - Split larger work into steps that each leave `main` working. Merge unfinished features unreachable, not half-working.
-- CI must pass before a merge. If `main` breaks, fixing or reverting it comes first.
+- CI must pass before a merge. The vulnerability scans are not required: fix a failure, or take it to the owner, before the merge. If `main` breaks, fixing or reverting it comes first.
 - Report any open branch or pull request older than two days.
 
 ## Pull request checklist

@@ -17,16 +17,16 @@ Each action in `.github/workflows/` names a full commit hash, with its version i
 
 **Type:** tooling · **Decided by:** owner; the tools and the schedule by Claude, accepted on merge
 
-`govulncheck` scans `probe/`, including the Go standard library, and `npm audit` scans `web/`, including development tools. Both run on pull requests, on `main` and every Monday, in their own workflow. They are not required checks, but a failure is fixed or taken to the owner before a merge.
+`govulncheck` scans `probe/`, including the Go standard library, and `npm audit` scans `web/`, including development tools. Both run on pull requests, on `main` and every Monday, in their own workflow. GitHub does not require them for a merge. Claude fixes a failure or takes it to the owner first, as the `pm` skill says.
 
-**Why:** an advisory can appear without a change here, so the scan needs a schedule, and it must not block an unrelated merge.
+**Why:** an advisory can appear without a change here, so the scan needs a schedule, and a required check would block every merge until a fix exists.
 **Rejected:** steps in the required `probe` and `web` jobs.
 
 ### 2026-12-31: Override `ws` in the web tools
 
 **Type:** fix · **Decided by:** Claude, accepted on merge
 
-The first `npm audit` run failed on four denial-of-service advisories in `ws` 8.23.1. The newest `wrangler` (4.177.0) pins that version, through `miniflare`. An npm override installs 8.23.4. Remove the override once `wrangler` brings 8.23.2 or later. `npm audit` now catches this.
+The first `npm audit` run failed on four denial-of-service advisories in `ws` 8.23.1. The newest `wrangler` (4.177.0) pins that version, through `miniflare`. An npm override installs 8.23.4. Remove the override once `wrangler` brings 8.23.4 or later. `npm audit` now catches this.
 
 **Why:** `wrangler` has no fixed release yet. `ws` is used only for local development and is not deployed.
 **Rejected:** `npm audit fix --force`, which downgrades `wrangler` to 3.107.3.
