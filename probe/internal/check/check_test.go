@@ -15,6 +15,7 @@ import (
 	"net"
 	"net/netip"
 	"slices"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -416,6 +417,7 @@ func TestCheckRejectsRequest(t *testing.T) {
 	}{
 		{"port outside the allowlist", Request{Host: testHost, Port: 22, Protocol: "tls"}, ErrPortNotAllowed},
 		{"unknown protocol", Request{Host: testHost, Port: 443, Protocol: "smtp"}, ErrInvalidRequest},
+		{"long request ID", Request{Host: testHost, Port: 443, Protocol: "tls", RequestID: strings.Repeat("r", 129)}, ErrInvalidRequest},
 		{"IP address", Request{Host: "8.8.8.8", Port: 443, Protocol: "tls"}, ErrInvalidHost},
 	}
 	for _, tt := range tests {

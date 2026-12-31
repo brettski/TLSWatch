@@ -4,6 +4,7 @@ package check
 
 import (
 	"context"
+	"errors"
 	"net/netip"
 	"slices"
 	"sync"
@@ -41,28 +42,37 @@ func resolve(ctx context.Context, lookup lookupFunc, host string) (DNS, []netip.
 	ctx, cancel := context.WithTimeout(ctx, dnsLimit)
 	defer cancel()
 
-	var a, aaaa dnsAnswer
-	var aErr, aaaaErr error
+	type outcome struct {
+		answer dnsAnswer
+		err    error
+	}
+	try := func(qtype dnsmessage.Type) outcome {
+		return orOnPanic(outcome{err: errors.New("panic during lookup")}, func() outcome {
+			answer, err := lookup(ctx, host, qtype)
+			return outcome{answer, err}
+		}, "host", host, "type", qtype)
+	}
+	var a, aaaa outcome
 	var wg sync.WaitGroup
-	wg.Go(func() { a, aErr = lookup(ctx, host, dnsmessage.TypeA) })
-	wg.Go(func() { aaaa, aaaaErr = lookup(ctx, host, dnsmessage.TypeAAAA) })
+	wg.Go(func() { a = try(dnsmessage.TypeA) })
+	wg.Go(func() { aaaa = try(dnsmessage.TypeAAAA) })
 	wg.Wait()
 
 	// Empty lists, not nil, so that the JSON holds [] and not null.
 	result := DNS{FailedLookups: []string{}, CNAMEs: []string{}}
-	if aErr != nil {
+	if a.err != nil {
 		result.FailedLookups = append(result.FailedLookups, "A")
 	}
-	if aaaaErr != nil {
+	if aaaa.err != nil {
 		result.FailedLookups = append(result.FailedLookups, "AAAA")
 	}
 	// Both answers normally hold the same path.
-	result.CNAMEs = append(result.CNAMEs, a.cnames...)
-	if len(a.cnames) == 0 {
-		result.CNAMEs = append(result.CNAMEs, aaaa.cnames...)
+	result.CNAMEs = append(result.CNAMEs, a.answer.cnames...)
+	if len(a.answer.cnames) == 0 {
+		result.CNAMEs = append(result.CNAMEs, aaaa.answer.cnames...)
 	}
 
-	ipv4, ipv6 := sortedUnique(a.addrs), sortedUnique(aaaa.addrs)
+	ipv4, ipv6 := sortedUnique(a.answer.addrs), sortedUnique(aaaa.answer.addrs)
 	selected := selectAddresses(ipv4, ipv6, maxAddresses)
 	result.AddressesFound = len(ipv4) + len(ipv6)
 	result.AddressesSkipped = result.AddressesFound - len(selected)
@@ -75,7 +85,7 @@ func resolve(ctx context.Context, lookup lookupFunc, host string) (DNS, []netip.
 		result.Status = DNSOK
 	case failed:
 		result.Status = DNSLookupFailed
-	case a.nameExists || aaaa.nameExists:
+	case a.answer.nameExists || aaaa.answer.nameExists:
 		result.Status = DNSNoAddresses
 	default:
 		result.Status = DNSNameNotFound

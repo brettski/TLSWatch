@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 // Certificate summarizes one served certificate. Its text fields are chosen by
@@ -23,6 +24,7 @@ type Certificate struct {
 	Serial             string    `json:"serial"`
 	SignatureAlgorithm string    `json:"signature_algorithm"`
 	Names              []string  `json:"names"`
+	NamesOmitted       int       `json:"names_omitted,omitempty"`
 	KeyAlgorithm       string    `json:"key_algorithm"`
 	NotBefore          time.Time `json:"not_before"`
 	NotAfter           time.Time `json:"not_after"`
@@ -43,28 +45,48 @@ func fingerprint(cert *x509.Certificate) string {
 }
 
 func summarize(cert *x509.Certificate) Certificate {
-	names := append([]string{}, cert.DNSNames...)
-	for _, ip := range cert.IPAddresses {
+	total := len(cert.DNSNames) + len(cert.IPAddresses)
+	names := []string{}
+	for _, name := range cert.DNSNames[:min(len(cert.DNSNames), maxListedNames)] {
+		names = append(names, clip(name))
+	}
+	for _, ip := range cert.IPAddresses[:min(len(cert.IPAddresses), maxListedNames-len(names))] {
 		names = append(names, ip.String())
 	}
 	return Certificate{
 		Subject:            newName(cert.Subject),
 		Issuer:             newName(cert.Issuer),
-		Serial:             hex.EncodeToString(cert.SerialNumber.Bytes()),
+		Serial:             clip(hex.EncodeToString(cert.SerialNumber.Bytes())),
 		Names:              names,
-		KeyAlgorithm:       keyAlgorithm(cert),
-		SignatureAlgorithm: signatureAlgorithm(cert),
+		NamesOmitted:       total - len(names),
+		KeyAlgorithm:       clip(keyAlgorithm(cert)),
+		SignatureAlgorithm: clip(signatureAlgorithm(cert)),
 		NotBefore:          cert.NotBefore.UTC(),
 		NotAfter:           cert.NotAfter.UTC(),
 	}
 }
 
+// clip shortens text to maxTextRunes. The last character is then an ellipsis,
+// so that a reader can see the cut.
+func clip(text string) string {
+	var count int
+	for i := range text {
+		if count == maxTextRunes-1 {
+			if _, size := utf8.DecodeRuneInString(text[i:]); i+size < len(text) {
+				return text[:i] + "…"
+			}
+		}
+		count++
+	}
+	return text
+}
+
 // newName joins repeated parts, which are rare, so that none is lost.
 func newName(name pkix.Name) Name {
 	return Name{
-		CommonName:   name.CommonName,
-		Organization: strings.Join(name.Organization, ", "),
-		Country:      strings.Join(name.Country, ", "),
+		CommonName:   clip(name.CommonName),
+		Organization: clip(strings.Join(name.Organization, ", ")),
+		Country:      clip(strings.Join(name.Country, ", ")),
 	}
 }
 

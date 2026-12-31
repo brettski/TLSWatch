@@ -41,7 +41,12 @@ func tryAll(ctx context.Context, dial dialFunc, host string, addrs []netip.AddrP
 		ipv6Up = testIPv6(ipv6Ctx, dial)
 	}
 
-	tryEach(allowed, func(i int) { results[i] = tryAddress(ctx, dial, host, addrs[i]) })
+	try := func(i int) attempt {
+		return orOnPanic(attempt{status: StatusNotTested, reason: "probe_error"}, func() attempt {
+			return tryAddress(ctx, dial, host, addrs[i])
+		}, "host", host, "address", addrs[i])
+	}
+	tryEach(allowed, func(i int) { results[i] = try(i) })
 
 	if hasIPv6 {
 		markUntestableIPv6(results, addrs, ipv6Up)
@@ -57,9 +62,8 @@ func tryAll(ctx context.Context, dial dialFunc, host string, addrs []netip.AddrP
 			}
 		}
 		tryEach(timedOut, func(i int) {
-			// A retry cut short by the total limit says less than the first
-			// attempt did.
-			if again := tryAddress(ctx, dial, host, addrs[i]); again.status != StatusNotTested {
+			// A retry that did not finish says less than the first attempt did.
+			if again := try(i); again.status != StatusNotTested {
 				results[i] = again
 			}
 		})
@@ -112,11 +116,14 @@ func testIPv6(ctx context.Context, dial dialFunc) <-chan bool {
 		answered := make(chan bool, len(ipv6References))
 		for _, addr := range ipv6References {
 			go func() {
-				conn, err := dial(ctx, addr)
-				if err == nil {
+				answered <- orOnPanic(false, func() bool {
+					conn, err := dial(ctx, addr)
+					if err != nil {
+						return false
+					}
 					conn.Close()
-				}
-				answered <- err == nil
+					return true
+				}, "address", addr)
 			}()
 		}
 		for range ipv6References {

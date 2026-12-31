@@ -91,7 +91,7 @@ func sign(t *testing.T, template, parent *x509.Certificate, pub crypto.PublicKey
 	return cert
 }
 
-func ecdsaKey(t *testing.T) crypto.Signer {
+func ecdsaKey(t testing.TB) crypto.Signer {
 	t.Helper()
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
@@ -100,7 +100,7 @@ func ecdsaKey(t *testing.T) crypto.Signer {
 	return key
 }
 
-func rsaKey(t *testing.T) crypto.Signer {
+func rsaKey(t testing.TB) crypto.Signer {
 	t.Helper()
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {

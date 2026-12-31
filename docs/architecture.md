@@ -64,7 +64,7 @@ The edge writes to Cloudflare D1. It already knows the visitor and receives the 
 - **Write path:** the edge saves the request before it calls the probe, then adds the result to the same record. A failed or timed-out check therefore still leaves a record. A failed write is logged.
 - **Access:** the edge reaches D1 through a binding in its configuration, with no stored key. The probe holds no Cloudflare credentials.
 - **Tables:** contacts are kept in a separate table from request records.
-- **Capacity:** a completed check writes at least two rows, and indexes add more. Estimated record sizes, before index overhead, are 0.5 KB for a refused request, 3 to 7 KB for a check of 2 to 8 addresses, and 17 KB at the 16-address limit. An alert on daily usage precedes the [D1 plan limits](https://developers.cloudflare.com/d1/platform/limits/).
+- **Capacity:** a completed check writes at least two rows, and indexes add more. Estimated record sizes, before index overhead, are 0.5 KB for a refused request, 3 to 7 KB for a check of 2 to 8 addresses, and 17 KB at the 16-address limit. The probe limits a result to [256 KiB](spec.md#result-format), well under the 2 MB that D1 allows for a row. An alert on daily usage precedes the [D1 plan limits](https://developers.cloudflare.com/d1/platform/limits/).
 - **Deletion:** D1's documentation shows no automatic expiry, so a scheduled job deletes records past their date. Deleted rows stay recoverable through D1's [point-in-time recovery](https://developers.cloudflare.com/d1/platform/limits/) for 7 days on the free plan and 30 on the paid plan.
 
 ## Security
@@ -73,6 +73,7 @@ Target safety is enforced in the probe, and volume is limited at the edge.
 
 - **DNS rebinding:** the probe connects to the address it vetted and never resolves the name a second time.
 - **Server-side limits:** the port allowlist, address cap and time limits are enforced on the server.
+- **A crash stays with one address:** the probe recovers a panic in each address and each lookup, logs it with the host and address, and reports `probe_error` or a failed lookup. Otherwise one hostile server could end every check in progress. Fuzz tests cover the DNS and certificate parsing.
 - **Certificate fields** are untrusted text, in the page and in logs.
 - **Bot check:** Cloudflare Turnstile. Tokens [last 5 minutes, are single-use and must be validated on the server](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/).
 - **Counters:** the Workers rate limiter is [approximate, counts per location, and is not recommended with IP addresses as keys](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/). The per-IP limit and daily total therefore need a strict counter, such as a Durable Object.

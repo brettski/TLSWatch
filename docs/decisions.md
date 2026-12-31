@@ -4,6 +4,23 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-31: Limit the size of a result
+
+**Type:** fix · **Decided by:** owner; the numbers by Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
+
+A result is at most 256 KiB, with limits on names, certificates, text length and CNAME records. The result shows what was left out, and the verdicts still use everything the server sent.
+
+**Why:** 16 addresses with large certificates produced a result of 1.5 MB, which could inflate storage or exceed the row size D1 allows. `TestCheckLimitsResultSize` catches it.
+**Rejected:** failing an address whose chain is long but readable.
+
+### 2026-12-31: A crash in one address does not stop the probe
+
+**Type:** fix · **Decided by:** owner; the design by Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
+
+A panic is recovered for each address and each lookup, logged, and reported as `probe_error` or a failed lookup.
+
+**Why:** each address is checked in its own goroutine, where an unrecovered panic ends the whole process and every other visitor's check. No input that causes one is known. `TestCheckSurvivesPanic` catches it, and fuzz tests look for such inputs.
+
 ### 2026-12-31: Report how each certificate is signed
 
 **Type:** spec · **Decided by:** owner; the format by Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))

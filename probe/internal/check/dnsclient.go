@@ -23,6 +23,7 @@ const (
 	dnsRounds       = 3
 	// dnsUDPSize avoids fragmented responses. Longer ones arrive over TCP.
 	dnsUDPSize = 1232
+	maxCNAMEs  = 16
 )
 
 // dnsClient queries recursive resolvers. Package net cannot be used because it
@@ -256,6 +257,9 @@ func parseAnswer(msg []byte, question dnsmessage.Question) (dnsAnswer, error) {
 		target, ok := targets[name]
 		if !ok {
 			break
+		}
+		if len(answer.cnames) == maxCNAMEs {
+			return dnsAnswer{}, fmt.Errorf("more than %d CNAME records in a row", maxCNAMEs)
 		}
 		delete(targets, name) // ends a CNAME loop
 		answer.cnames = append(answer.cnames, target)

@@ -6,13 +6,11 @@ package check
 
 import (
 	"context"
-	"crypto/tls"
 	"crypto/x509"
 	"errors"
 	"fmt"
 	"net/netip"
 	"slices"
-	"strings"
 	"time"
 )
 
@@ -28,6 +26,8 @@ const (
 	maxAddresses  = 16
 	maxParallel   = 8
 	maxChainBytes = 100 << 10
+
+	maxRequestIDBytes = 128
 )
 
 var (
@@ -49,15 +49,16 @@ type Request struct {
 
 // Result is what one check observed.
 type Result struct {
-	SchemaVersion string                 `json:"schema_version"`
-	RequestID     string                 `json:"request_id"`
-	Target        Target                 `json:"target"`
-	Vantage       Vantage                `json:"vantage"`
-	StartedAt     time.Time              `json:"started_at"`
-	DurationMS    int64                  `json:"duration_ms"`
-	DNS           DNS                    `json:"dns"`
-	Endpoints     []Endpoint             `json:"endpoints"`
-	Certificates  map[string]Certificate `json:"certificates"` // by SHA-256 fingerprint
+	SchemaVersion       string                 `json:"schema_version"`
+	RequestID           string                 `json:"request_id"`
+	Target              Target                 `json:"target"`
+	Vantage             Vantage                `json:"vantage"`
+	StartedAt           time.Time              `json:"started_at"`
+	DurationMS          int64                  `json:"duration_ms"`
+	DNS                 DNS                    `json:"dns"`
+	Endpoints           []Endpoint             `json:"endpoints"`
+	Certificates        map[string]Certificate `json:"certificates"` // by SHA-256 fingerprint
+	CertificatesOmitted int                    `json:"certificates_omitted"`
 }
 
 // Target is the endpoint as checked, with its hostname normalized.
@@ -77,16 +78,17 @@ type Vantage struct {
 // Endpoint is the outcome for one address. The fields after Reason are empty if
 // no certificate was read.
 type Endpoint struct {
-	IP          netip.Addr  `json:"ip"`
-	Status      Status      `json:"status"`
-	Reason      string      `json:"reason,omitempty"`
-	LeafSHA256  string      `json:"leaf_sha256,omitempty"`
-	ChainSHA256 []string    `json:"chain_sha256,omitempty"` // as served, leaf first
-	TLSVersion  string      `json:"tls_version,omitempty"`
-	Cipher      string      `json:"cipher,omitempty"`
-	KeyExchange string      `json:"key_exchange,omitempty"`
-	Validation  *Validation `json:"validation,omitempty"`
-	HandshakeMS *int64      `json:"handshake_ms,omitempty"`
+	IP           netip.Addr  `json:"ip"`
+	Status       Status      `json:"status"`
+	Reason       string      `json:"reason,omitempty"`
+	LeafSHA256   string      `json:"leaf_sha256,omitempty"`
+	ChainSHA256  []string    `json:"chain_sha256,omitempty"` // as served, leaf first
+	ChainOmitted int         `json:"chain_omitted,omitempty"`
+	TLSVersion   string      `json:"tls_version,omitempty"`
+	Cipher       string      `json:"cipher,omitempty"`
+	KeyExchange  string      `json:"key_exchange,omitempty"`
+	Validation   *Validation `json:"validation,omitempty"`
+	HandshakeMS  *int64      `json:"handshake_ms,omitempty"`
 }
 
 // Checker runs checks. It is safe for concurrent use.
@@ -131,6 +133,9 @@ func (c *Checker) Check(ctx context.Context, req Request) (*Result, error) {
 	if !slices.Contains(allowedPorts, req.Port) {
 		return nil, fmt.Errorf("%w: %d", ErrPortNotAllowed, req.Port)
 	}
+	if len(req.RequestID) > maxRequestIDBytes {
+		return nil, fmt.Errorf("%w: request ID longer than %d bytes", ErrInvalidRequest, maxRequestIDBytes)
+	}
 	host, err := normalizeHost(req.Host)
 	if err != nil {
 		return nil, err
@@ -151,43 +156,21 @@ func (c *Checker) Check(ctx context.Context, req Request) (*Result, error) {
 	}
 
 	endpoints := make([]Endpoint, len(ips))
-	certificates := map[string]Certificate{}
+	chains := make([][]Certificate, len(ips))
 	for i, a := range attempts {
-		endpoints[i] = Endpoint{IP: ips[i], Status: a.status, Reason: a.reason}
-		if a.session == nil {
-			continue
-		}
-		endpoints[i].addSession(a.session)
-		endpoints[i].Validation = new(validate(a.session.chain, host, c.roots, started))
-		for j, cert := range a.session.chain {
-			certificates[endpoints[i].ChainSHA256[j]] = summarize(cert)
-		}
+		endpoints[i], chains[i] = c.describe(host, ips[i], a, started)
 	}
+	certificates, omitted := collectCertificates(endpoints, chains)
 	return &Result{
-		SchemaVersion: schemaVersion,
-		RequestID:     req.RequestID,
-		Target:        Target{Host: host, Port: req.Port, Protocol: req.Protocol},
-		Vantage:       c.vantage,
-		StartedAt:     started.UTC().Truncate(time.Second),
-		DurationMS:    time.Since(started).Milliseconds(),
-		DNS:           dns,
-		Endpoints:     endpoints,
-		Certificates:  certificates,
+		SchemaVersion:       schemaVersion,
+		RequestID:           req.RequestID,
+		Target:              Target{Host: host, Port: req.Port, Protocol: req.Protocol},
+		Vantage:             c.vantage,
+		StartedAt:           started.UTC().Truncate(time.Second),
+		DurationMS:          time.Since(started).Milliseconds(),
+		DNS:                 dns,
+		Endpoints:           endpoints,
+		Certificates:        certificates,
+		CertificatesOmitted: omitted,
 	}, nil
-}
-
-func (e *Endpoint) addSession(s *session) {
-	for _, cert := range s.chain {
-		e.ChainSHA256 = append(e.ChainSHA256, fingerprint(cert))
-	}
-	e.LeafSHA256 = e.ChainSHA256[0]
-	e.TLSVersion = strings.TrimPrefix(tls.VersionName(s.version), "TLS ")
-	e.Cipher = tls.CipherSuiteName(s.cipher)
-	switch {
-	case s.keyExchange != 0:
-		e.KeyExchange = strings.TrimPrefix(s.keyExchange.String(), "Curve")
-	case strings.HasPrefix(e.Cipher, "TLS_RSA_"):
-		e.KeyExchange = "RSA"
-	}
-	e.HandshakeMS = new(s.duration.Milliseconds())
 }

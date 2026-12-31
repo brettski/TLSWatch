@@ -4,6 +4,7 @@ package check
 
 import (
 	"encoding/binary"
+	"fmt"
 	"io"
 	"net"
 	"net/netip"
@@ -127,6 +128,11 @@ func TestResolve(t *testing.T) {
 		missing  = dnsReply{rcode: dnsmessage.RCodeNameError}
 		servfail = dnsReply{rcode: dnsmessage.RCodeServerFailure}
 	)
+	longPath := []dnsmessage.Resource{cname(host, "0.net.")}
+	for i := range maxCNAMEs {
+		longPath = append(longPath, cname(fmt.Sprintf("%d.net.", i), fmt.Sprintf("%d.net.", i+1)))
+	}
+	longPath = append(longPath, a(fmt.Sprintf("%d.net.", maxCNAMEs), "8.0.0.1"))
 	tests := []struct {
 		name       string
 		a, aaaa    dnsReply
@@ -167,6 +173,11 @@ func TestResolve(t *testing.T) {
 				cname(host, "loop.net."), cname("loop.net.", host),
 			}},
 			wantStatus: DNSNoAddresses, wantCNAMEs: []string{"loop.net", testHost},
+		},
+		{
+			name:       "CNAME path over the limit",
+			a:          dnsReply{answers: longPath},
+			wantStatus: DNSLookupFailed, wantFailed: []string{"A"},
 		},
 		{
 			name:       "long answer over TCP",
