@@ -89,7 +89,7 @@ All are Critical, except `cert_expiring_soon`.
 - **The missing certificate** is the leaf's `issuer` (organization and common name). If neither is there: "The server does not send the certificate that issued this one." Nothing is downloaded, and no download is offered.
 - **The cause of an untrusted chain** is decided from the full certificates, because the names in the result are shortened.
 - **Expired intermediate:** start at the leaf and follow each issuer to the served certificate with that subject, never visiting one twice. The one to name is the first that has expired, is not self-signed, and has no served replacement with the same subject that is in date. An expired certificate off this path did not break the trust, so it is ignored.
-- **Limits of `cert_expiring_soon`:** both must hold. Exactly 20% or exactly 30 days left is not reported.
+- **Limits of `cert_expiring_soon`:** both must hold. Exactly 20% or exactly 30 days left is not reported. Let's Encrypt recommends [renewing with a third of the lifetime left](https://letsencrypt.org/docs/integration-guide/), so a higher share would flag healthy sites. Without the 30 days, a 1-year certificate would be reported 80 days early.
 
 ### Certificates compared
 
