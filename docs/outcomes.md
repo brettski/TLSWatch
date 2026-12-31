@@ -41,7 +41,8 @@ The most severe finding sets it. If addresses were found and none is `ok`, the t
 | `leaf_differs`, and no address needs attention | The headline of its row below |
 | Otherwise | "All 4 addresses serve the same valid certificate." With one address: "The only address serves a valid certificate." |
 
-- **One kind of problem** means one Critical or Warning row below. `dns_partial` is not a kind, because it belongs to no address, so it is ignored when choosing the headline. An address matches one row for each code, the most specific one. The two rows for an incomplete chain have the same fix, so they are one kind: if both apply, the headline is that of the likely one.
+- **One kind of problem** means one Critical or Warning row below, with two exceptions: `dns_partial` and the incomplete chain. `dns_partial` is not a kind, because it belongs to no address, so it is ignored when choosing the headline. The two rows for an incomplete chain have the same fix, so they are one kind: if both apply, the entry takes its title and headline from the likely one.
+- **One row for each code:** an address matches the most specific row of a code. For `chain_untrusted`, it is the first that matches.
 - **Needs attention:** an address with at least one Critical or Warning finding. It counts once, however many it has. An address that failed or is not public counts, because visitors may be sent to it.
 
 **The line below the headline** adds facts, not fixes. It always includes those that apply:
@@ -51,7 +52,7 @@ The most severe finding sets it. If addresses were found and none is `ok`, the t
 | Some addresses are `not_tested`, and another is not | "2 more were not tested, because our IPv6 connection is down. The fault is ours, not the site's." The cause is the `reason`: `ipv6_unavailable` as shown, `time_limit` "the check ran out of time", `probe_error` "our checker had an error". With several causes: "because of a problem on our side" |
 | `addresses_skipped` is above 0 | "4 were skipped, because we check at most 16." This is no finding |
 | `dns.status` is `partial` | "The IPv6 lookup failed, so some addresses may be missing." |
-| One or more addresses need attention, and there is at least one other, all `ok` with the same leaf | "The other 3 serve the same valid certificate." With one other: "The other address serves a valid certificate." |
+| One or more addresses need attention, and there is at least one other. Leaving out those not tested, all the others are `ok` with the same leaf | "The other 3 serve the same valid certificate." With one other: "The other address serves a valid certificate." |
 | No address needs attention, at least one is `ok`, and all of those serve the same leaf | "It is valid until 20 March 2027.", then "Nothing to fix." if there is no `dns_partial` |
 | No address needs attention, and `leaf_differs` applies | "None of them expires soon.", then "Nothing to fix." if there is no `dns_partial` |
 
@@ -89,7 +90,7 @@ All are Critical, except `cert_expiring_soon`.
 - **The missing certificate** is the leaf's `issuer` (organization and common name). If neither is there: "The server does not send the certificate that issued this one." Nothing is downloaded, and no download is offered.
 - **The cause of an untrusted chain** is decided from the full certificates, because the names in the result are shortened.
 - **Expired intermediate:** start at the leaf and follow each issuer to the served certificate with that subject, never visiting one twice. The one to name is the first that has expired, is not self-signed, and has no served replacement with the same subject that is in date. An expired certificate off this path did not break the trust, so it is ignored.
-- **Limits of `cert_expiring_soon`:** both must hold. Exactly 20% or exactly 30 days left is not reported. Let's Encrypt recommends [renewing with a third of the lifetime left](https://letsencrypt.org/docs/integration-guide/), so a higher share would flag healthy sites. Without the 30 days, a 1-year certificate would be reported 80 days early.
+- **Limits of `cert_expiring_soon`:** both must hold. Exactly 20% or exactly 30 days left is not reported. Let's Encrypt recommends [renewing with a third of the lifetime left](https://letsencrypt.org/docs/integration-guide/), so a share of a third or more would flag healthy sites, and 20% leaves a margin. Without the 30-day limit, a 365-day certificate would be reported 73 days before it ends.
 
 ### Certificates compared
 
