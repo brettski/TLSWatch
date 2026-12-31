@@ -21,7 +21,7 @@ This file is public. Never describe a weakness here that is not fixed yet: tell 
 - **P6. Hostile bytes never cause a panic.** DNS messages, TLS records and certificates can hold missing, empty, huge or malformed fields.
 - **P7. Only the handshake.** Nothing is sent to the target after it, and no answer from the target chooses a new one to connect to.
 - **P8. The result has a size limit.** Everything in it that a server, a DNS answer or a caller chooses has a cap, and so does the whole ([Size limits](../../../docs/spec.md#result-format)). A cut is visible in the result, and the verdicts still use everything the server sent. A new field needs a cap too.
-- **P9. A crash stays with one address.** An unrecovered panic in any goroutine ends the process and every other visitor's check. Each goroutine that handles outside data recovers, logs, and reports `probe_error` or a failed lookup. This is the second line of defense, not a reason to relax P6.
+- **P9. A crash stays with one address.** An unrecovered panic in any goroutine ends the process and every other visitor's check. Each goroutine that handles outside data recovers, logs, and reports a fault of the probe, never of the site. This is the second line of defense, not a reason to relax P6.
 
 ## Web
 
@@ -48,8 +48,8 @@ An owner's decision in [`decisions.md`](../../../docs/decisions.md) is settled. 
 
 - **`InsecureSkipVerify` in the target handshake:** an invalid certificate must be readable. Trust is checked as a separate step ([why](../../../docs/architecture.md#probe)). Anywhere else it is a finding.
 - **TLS 1.0 in the target handshake:** old servers must be readable, and no data is sent. Anywhere else it is a finding.
-- **Insecure cipher suites and SHA-1 signatures (`tlssha1=1` in `go.mod`):** for the same old servers ([why](../../../docs/architecture.md#probe)).
-- **`ok` after a refused handshake:** the server only wanted a client certificate, and its own was read ([Result format](../../../docs/spec.md#result-format)).
+- **Insecure cipher suites and SHA-1 handshake signatures (`tlssha1=1` in `go.mod`), in the target handshake:** for the same old servers ([why](../../../docs/architecture.md#probe)). Anywhere else, certificate signatures included, it is a finding.
+- **`ok` after a refused handshake:** only if the server asked for a client certificate, its own was read, and it then closed the connection or sent an alert that fits ([Result format](../../../docs/spec.md#result-format)). Any other alert is a failure.
 - **Connections to Google's and Cloudflare's resolvers:** they test the probe's own IPv6. The addresses are constants, and no hostname is sent ([why](../../../docs/architecture.md#probe)).
 - **A failed address or DNS lookup is not an error:** it is a result, with HTTP 200 ([Rules](../../../docs/spec.md#probe-service)).
 - **Refused requests are stored**, with the visitor's IP address: for abuse analysis ([Request records](../../../docs/spec.md#request-records-and-contacts)).
