@@ -10,8 +10,8 @@ Steps 1 and 2 are complete. Step 3, the findings, is next. The checker page's de
 
 1. **Network test (passed 2026-12-28):** outbound IPv6 works from Cloud Run. See the [test record](ipv6-test.md).
 2. **Probe library (built 2026-12-30):** with a command-line wrapper. It must read expired, untrusted, wrong-name, TLS 1.0 and client-certificate-required servers in a local test set, and return each DNS status from a local resolver.
-3. **Findings:** evaluated from the certificates as served, not from the shortened lists in the result. Each rule passes one positive and one negative case, including an RSA and ECDSA pair. An older certificate is not reported when the only newer one is expired, not valid yet, untrusted or for another name.
-4. **Probe service:** deployed privately. The federated credentials binding is tested from a deployed preview. Unauthenticated calls and every blocked address range are refused. If the service sets a deadline on the context of `Check`, `Check` must return an error whenever that deadline cut the check short: today it can return a result if its own timers end first. Procedures to deploy, roll back and respond to alerts are written in `docs/runbooks/`, one file each.
+3. **Findings:** evaluated from the certificates as served, not from the shortened lists in the result. Each row of [Findings](outcomes.md#findings) passes one positive and one negative case, including an RSA and ECDSA pair. An older certificate is not reported when the only newer one is expired, not valid yet, untrusted or for another name.
+4. **Probe service:** deployed privately. The federated credentials binding is tested from a deployed preview. Unauthenticated calls and every blocked address range are refused. If the service sets a deadline on the context of `Check`, `Check` must return an error whenever that deadline cut the check short: today it can return a result if its own timers end first. Procedures to deploy, roll back and respond to alerts are written in `docs/runbooks/`, one file each. One more is a routine for updating the trusted roots (`x509roots/fallback`): they change only when the module is updated and the probe redeployed, and nothing announces a new version. With an old list, a site that uses a new root would wrongly show as untrusted.
 5. **Checker page:** built to [`visual-design.md`](visual-design.md), which the owner picked from clickable mockups. This can start before steps 2 to 4 are done. The page is accepted when a test host with one outdated address shows `older_cert_served` for that address only. Each request creates one D1 record, including when the probe call fails. A message sent with or without a check is stored once, and a refused one is not stored. Accessibility checks run in CI, in a real browser, on every state of the page:
    - **Keyboard:** Tab reaches every control with a visible focus ring, each one works, and focus is never lost, including during a check.
    - **Screen reader content:** the names, roles, headings and announcements that the browser passes on are as expected.
@@ -22,7 +22,7 @@ Steps 1 and 2 are complete. Step 3, the findings, is next. The checker page's de
 
 ## Open decisions
 
-- [ ] Write `docs/outcomes.md`: one table of every outcome of a check, with its exact message and fix, including each failure reason. Blocks step 3.
+- [ ] Define the fields of an entry in `findings`. They include the cause of `chain_untrusted`, and the name and end date of an expired intermediate, because the probe finds these in the full certificates. Each field needs a size limit. Blocks step 3.
 - [ ] Handle the start-up delay. Proposed: an instance accepts checks only after its own IPv4 and IPv6 connections work, and the checker keeps one instance warm. The delay was measured with Cloud NAT and may differ without it.
 - [ ] Set the retention period for request records and contacts (90 days proposed for request records).
 - [ ] Define `POST /api/check` and the endpoint for contact messages: request fields, response, and the status code and message for refused, limited and failed requests. A request id sent with a message comes from the browser, so it proves nothing. Blocks step 5.
@@ -38,6 +38,13 @@ Steps 1 and 2 are complete. Step 3, the findings, is next. The checker page's de
 - **Certificate Transparency monitoring.**
 - **About page:** rework the text. The current text is a draft.
 - **Start page:** update the Let's Encrypt sentence when their default lifetime changes again.
+- **One note when every address has its own certificate.** With three or more addresses that all serve different valid certificates, show one Information note, "Each address has its own certificate", instead of an "Older certificate" warning for all but the newest. Certificates that expire soon, have expired or have the wrong name are still flagged. Two addresses stay a warning, because either case is possible. Trade-off: a server that misses its own renewal goes unreported until its certificate expires soon. Revisit when testing shows how common different certificates across addresses are.
+- **Post-quantum alignment.** Report whether each address negotiates a hybrid key exchange (X25519MLKEM768), and which algorithms its certificate uses. Scope is not settled.
+  - A signature type that Go cannot verify would show as `trusted: false` on a valid certificate. It needs its own outcome, not "untrusted".
+  - [test.openquantumsafe.org](https://test.openquantumsafe.org) has one port for each pair of signature and key exchange, listed in its `/assignments.json`. It tests ML-DSA server keys and post-quantum key exchange. The ports can change, so it suits a manual test, not CI. The probe allows only port 443 and does not trust that site's own CA, so the test needs a throwaway branch.
+  - That CA signs with RSA. Testing an ML-DSA signature on the certificate itself needs one made with OpenSSL.
+- **TLS version testing.** Report which TLS versions each address accepts, with one handshake for each version.
+- **Mail server certificates.** Check the servers in a domain's MX records on port 25 with STARTTLS. With MTA-STS in enforce mode, an expired certificate blocks delivery. Google Cloud blocks outbound port 25 by default, so this needs another route.
 - **Later application:** two or more regions, ports other than 443 (except 25), and fixed probe addresses. Details are set when that work starts.
 
 Features the checker is already prepared for are listed under [Extension points](architecture.md#extension-points).

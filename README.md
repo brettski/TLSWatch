@@ -9,6 +9,7 @@ TLSWatch checks which TLS certificate every server behind a hostname actually se
 | Path | Content |
 | --- | --- |
 | [`docs/spec.md`](docs/spec.md) | Specification: what the checker does |
+| [`docs/outcomes.md`](docs/outcomes.md) | Every result of a check: when it applies, what the page says and the fix |
 | [`docs/architecture.md`](docs/architecture.md) | Architecture: how it is built |
 | [`docs/visual-design.md`](docs/visual-design.md) | Visual design: how the page looks |
 | [`docs/plan.md`](docs/plan.md) | Status, build order, open decisions and backlog |
