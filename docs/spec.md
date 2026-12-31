@@ -30,7 +30,7 @@ One synchronous call, `POST /v1/check`, runs a complete check of one hostname an
 3. Refuse any address that is not publicly routable (see [Abuse controls](#abuse-controls)).
 4. Connect to each address directly and complete one TLS handshake with the hostname as SNI. Use identical client settings for every address, so differences come from the server.
 5. Record the certificate chain first, then validate it as a separate step.
-6. Close the connection. No HTTP request is sent.
+6. Close the connection. No HTTP request is sent, so redirects are not followed.
 7. Evaluate the findings and return the result.
 
 **Rules**
@@ -154,6 +154,7 @@ The page answers one question first: do all addresses serve the same valid certi
 5. **Raw result:** the JSON, available to copy.
 6. **Contact form:** shown below the result, which never depends on it. It also has a page of its own, so it can be used without a check. It has one checkbox, unticked at first: be emailed when TLSWatch monitoring launches.
 
+- **Only the entered name is checked.** If at least one address is `ok`, a small line under the verdict says: "We checked shop.example.com only. Redirects are not followed, so check other names separately." For a name with two labels, such as `example.com`, it says "other names, such as www.example.com,". For a name that starts with `www.`, it suggests the name without it.
 - **Accessibility:** the page is built to WCAG 2.2 level AA. Keyboard focus is never lost: the Check button stays focusable during a check and ignores a second press, and Try again moves focus to it. The site does not claim full conformance, because no one has tested it with a screen reader.
 
 **Why the service exists** is explained on the start page in four short points:

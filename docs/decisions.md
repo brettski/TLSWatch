@@ -4,6 +4,15 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-31: Redirects are not followed, and the result says so
+
+**Type:** spec · **Decided by:** owner; when the line shows and which name it suggests by Claude, accepted on merge
+
+The probe reads the certificate and sends no HTTP request, so it never sees a redirect. A small line under the verdict says that only the entered name was checked.
+
+**Why:** a host that redirects needs a valid certificate of its own, because the browser checks it first. Following the redirect could hide that problem, and would let any site steer the probe to other hosts. Without the line, a visitor who checks `example.com` may assume that `www.example.com` is fine too.
+**Rejected:** following redirects.
+
 ### 2026-12-31: One table of every outcome of a check
 
 **Type:** spec · **Decided by:** owner; the exact wording by Claude, accepted on merge
