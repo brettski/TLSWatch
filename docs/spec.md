@@ -146,6 +146,7 @@ Findings come from one result alone. Rules that need history or an expected cert
 | Code | Condition | Severity |
 | --- | --- | --- |
 | `cert_expired` | Leaf is past its end date | Critical |
+| `cert_expiring_soon` | Leaf is in date, with under 20% of its lifetime and under 30 days left | Warning |
 | `cert_not_yet_valid` | Leaf start date is in the future | Critical |
 | `name_mismatch` | Leaf does not cover the hostname | Critical |
 | `chain_untrusted` | No path to a trusted root from the certificates served | Critical |
@@ -153,14 +154,26 @@ Findings come from one result alone. Rules that need history or an expected cert
 | `dns_no_addresses` | `dns.status` is `no_addresses` | Critical |
 | `dns_lookup_failed` | `dns.status` is `lookup_failed` | Warning |
 | `dns_partial` | `dns.status` is `partial` | Warning |
-| `endpoint_failed` | At least one address failed while another succeeded | Warning |
-| `older_cert_served` | Addresses serve leaves with the same key algorithm but different start dates | Warning |
-| `leaf_differs` | Addresses serve different leaves in any other way | Information |
+| `endpoint_failed` | At least one address failed, and another is `ok` | Warning |
+| `all_endpoints_failed` | At least one address failed, and none is `ok` | Critical |
+| `endpoint_blocked` | At least one address is `blocked` | Warning |
+| `older_cert_served` | Leaf starts earlier than a leaf of the same key type (RSA or ECDSA) on another address, and that newer leaf is trusted, in date and covers the hostname | Warning |
+| `leaf_differs` | Addresses serve different leaves in any other way, counting only leaves that are trusted, in date and cover the hostname | Information |
 
-- `older_cert_served` names the addresses holding the older certificate. The wording is "possible incomplete deployment", because the probe cannot see the cause.
-- `leaf_differs` is informational because some sites deliberately serve different certificates, such as an RSA and ECDSA pair.
-- `dns_lookup_failed` is a warning because the fault may be temporary, or not the site's. `dns_partial` names the lookup that failed, because some addresses may be missing from the result.
-- If no address was found, or every address fails, the page reports that the host could not be checked and gives the reason.
+- **Which addresses count:** a certificate read during a failed handshake still gets the findings on dates, name and trust. Only certificates from `ok` addresses are compared with each other, because a server whose handshake fails has not shown that its certificate works. An address that is `not_tested` gets no certificate finding.
+- `older_cert_served` names the addresses holding the older certificate. The page calls it an "older certificate" and does not guess why it is still there, because the probe cannot see the cause.
+- A certificate is compared only with a newer one that works, so the page never advises installing a certificate that is expired, not valid yet, untrusted or for another name.
+- An expired certificate, or one for another name, is never also `older_cert_served`. A certificate that is both expired and for another name gets both of those findings.
+- An older certificate that also expires soon gets both findings. The page shows both statuses on its line, but one entry with one fix, which counts as one kind of problem. The verdict gives the days left: "1 of 4 addresses serves an older certificate that expires in 9 days."
+- For `older_cert_served`, the fix is "Install the new certificate on this server." If the older certificate does not expire soon, "unless each server has its own on purpose" is added, because from outside that looks the same as a missed server.
+- For `cert_expired`, the fix is to install the new certificate if another address already serves a valid newer one, and to install a current certificate otherwise.
+- `leaf_differs` is informational because some sites deliberately serve different certificates, such as an RSA and ECDSA pair. Its addresses do not need attention. If nothing else is found, the verdict says that the addresses serve different valid certificates.
+- `dns_lookup_failed` is a warning because the fault may be temporary, or not the site's. `dns_partial` names the lookup that failed, because some addresses may be missing from the result. It belongs to no address, so it has its own entry, does not change the count of addresses, and is also named in the line below the verdict.
+- `endpoint_blocked` means that DNS gives an address that is not public, so visitors cannot reach it either.
+- For `chain_untrusted`, the page names the likely cause. A certificate whose issuer is itself is self-signed. A server that sends only its own certificate has an incomplete chain, stated as fact if another address with the same certificate is trusted, and as likely otherwise. Any other case says that no trusted authority was found.
+- For an incomplete chain, the page also names the missing certificate, which is the `issuer` of the server's own certificate (organization and common name), and says to install the full chain file from the certificate provider. In the likely case it adds that the name may be a private authority. The name is untrusted text. If both parts are missing, the page leaves it out. Nothing is downloaded, and no download is offered.
+- An address failed if its status is `connect_failed`, `timeout` or `tls_failed`.
+- If no address was found, or none is `ok`, the page never shows a pass. It reports that the host could not be checked and gives the reason. If none failed and at least one is `not_tested`, it says that the fault is ours.
 - TLS version and cipher produce no finding or grade.
 
 ## Public checker
@@ -168,17 +181,36 @@ Findings come from one result alone. Rules that need history or an expected cert
 The page answers one question first: do all addresses serve the same valid certificate?
 
 1. **Input:** one hostname field. A pasted URL is reduced to its hostname.
-2. **Verdict:** one sentence, such as "3 of 4 addresses serve the certificate issued on 20 December; 1 serves an older one."
-3. **Findings:** ordered by severity, each with the affected addresses.
-4. **Address table:** IP, status, short fingerprint, issuer (organization and common name), start and end dates, share of lifetime used, TLS version and cipher.
+2. **Verdict:** one sentence. If there is one kind of problem, it names it: "1 of 4 addresses serves an older certificate." If there are two or more kinds, it only counts: "5 of 15 addresses need attention." A smaller line below says how many addresses were not tested or were skipped.
+3. **Findings:** one entry for each kind of problem, worst first, with its addresses, what it means and the fix, stated once.
+4. **Address table:** one line for each address, even when several serve the same certificate: IP, status, short fingerprint, issuer (organization and common name), start and end dates, days left, total days of the certificate's lifetime, share of lifetime used, TLS version and cipher. Addresses with a problem come first. The status column shows every problem the address has, and each one links to its entry in the findings. An address in the findings links back to its line. A certificate read during a failed handshake is shown. An untested address shows none. If a certificate was left out to limit the size of the result, the line shows its fingerprint and "details left out".
 5. **Raw result:** the JSON, available to copy.
-6. **Contact form:** optional, shown below the result. The result never depends on it.
+6. **Contact form:** shown below the result, which never depends on it. It also has a page of its own, so it can be used without a check. It has one checkbox, unticked at first: be emailed when TLSWatch monitoring launches.
 
-An untested address is always shown as untested, and the verdict counts only addresses that were checked. The page states the region and time of the check.
+- **One kind of problem** means one fix. A self-signed certificate and an incomplete chain are two kinds. So are older certificates that expire soon and older ones that do not. If certificates in one entry expire on different days, the verdict uses the earliest.
+- **Needs attention:** an address with at least one critical or warning finding. It counts once, however many problems it has, and is listed under each of them. An address that failed or is not public counts, because visitors may be sent to it.
+- **Not counted:** untested and skipped addresses. An untested address is always shown as untested.
+- **Fixes** are as short as possible: "Install a certificate that includes www.example.com." They do not assume a web service, because a proxy or load balancer may serve the certificate, and do not say to reload or to check again.
+- **Accessibility:** the page is built to WCAG 2.2 level AA. Keyboard focus is never lost: the Check button stays focusable during a check and ignores a second press, and Try again moves focus to it. The site does not claim full conformance, because no one has tested it with a screen reader.
+
+**Why the service exists** is explained on the start page in four short points:
+
+1. **One name, many servers.** A hostname often points to several servers. Each one needs its own copy of the certificate.
+2. **A renewal can miss one.** Your browser reaches one server at a time, so an old certificate can stay hidden until it expires.
+3. **Renewals come more often.** From 10 February 2027, new Let's Encrypt certificates last [64 days by default](https://letsencrypt.org/2026/10/07/64-day-certs), down from 90. Each renewal has to reach every server.
+4. **We check each address.** You get one answer, and any address that differs. Servers that share an address are checked as one.
+
+The link to the source is on the page. The third point reads correctly before and after that date, and needs an update when the default changes again.
+
+**Footer,** on every page: About, Contact, What we store (the privacy statement), Terms of use, Why we contacted your server (see [Abuse controls](#abuse-controls)) and Source code. The start page has no other links to About and Contact.
+
+**About** describes the service only, not who runs it: why it exists, what a check does and does not do, and a link to the source code. It names the limits: at most 16 addresses, servers that share an address are checked as one, and one region.
+
+The page states the region and time of the check. How the page looks is in [`visual-design.md`](visual-design.md).
 
 ## Request records and contacts
 
-One record is stored for each request. The probe stores nothing. Storage is described in [Architecture](architecture.md#storage).
+One record is stored for each request to check a hostname. Contact messages follow their own rules, at the end of this section. The probe stores nothing. Storage is described in [Architecture](architecture.md#storage).
 
 | Field | Content |
 | --- | --- |
@@ -191,11 +223,14 @@ One record is stored for each request. The probe stores nothing. Storage is desc
 | Delete-after date (proposed) | Drives automatic deletion |
 
 - **A failed check still leaves a record.** A failed write never blocks the visitor.
-- **Correlation:** the edge creates one request id for each request. It appears in the request record, the probe call, the probe logs, the result and any contact record. A cached answer also stores the id of the original check.
+- **Correlation:** the edge creates one request id for each request. It appears in the request record, the probe call, the probe logs, the result and the record of any message sent from that result. A cached answer also stores the id of the original check.
 - **Refused requests:** every request that reaches the edge code is recorded, including refused ones, to support troubleshooting and abuse analysis.
 - **Retention:** records are deleted automatically past their date. The proposed period is 90 days.
 - **Privacy:** IP addresses and contact details can be personal data under laws such as the GDPR. The page needs a privacy statement that covers what is stored, why and for how long, including how long deleted rows [stay recoverable](architecture.md#storage).
-- **Contacts:** stored with the request id, the time and the visitor's consent. Proposed fields are email, name (optional) and a message (optional).
+- **Contacts:** stored with the time, the request id if the message was sent from a result, and whether the visitor asked for the launch email. Sending the form is the request to be contacted, so there is no separate box to agree to storage. A note beside the button says what is stored and links to the privacy statement. Proposed fields are email, name (optional) and a message (optional).
+  - **Visitor IP:** not stored with the message. It is used only to count messages for the limit, and is dropped when that limit's period ends.
+  - **Sent means stored.** The page says that a message was sent only after it is saved. If saving fails, it says that it was not sent.
+  - **A refused message** leaves nothing stored except the count for the limit.
 
 ## Abuse controls
 
@@ -213,7 +248,9 @@ The checker connects to hosts chosen by strangers. How these rules are enforced 
 - Require a bot check for each check.
 - Limit checks per visitor IP and per target hostname, and cache each result for 60 seconds.
 - Apply a daily total.
+- Require a new bot check for each message sent with the contact form, with or without a check before it. Limit messages per visitor IP and per day in total, separately from checks.
 - If the bot check or a limit cannot be verified, refuse the check, record the request, and show "try again later".
+- A message over a limit, or whose bot check or limit cannot be verified, is refused. The page says that it was not sent and why, and keeps what the visitor typed.
 
 **Visitor access:** no sign-up or email address is needed to run a check. People on a shared network share one IP allowance, so it should be generous.
 

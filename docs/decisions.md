@@ -57,6 +57,53 @@ The `code-reviewer` agent reviews each change that affects behavior, and only re
 **Why:** the author of a change does not see its own mistakes. A reviewer without the author's context does not share its assumptions.
 **Rejected:** the reviewer fixing what it finds; reviewing a change with the rules that same change edits; starting at the `xhigh` effort level, unless `high` misses planted bugs.
 
+### 2026-12-31: About page, and footer links to it and to Contact
+
+**Type:** spec · **Decided by:** owner
+
+Every page links to About and Contact in the footer only. About describes the service, not who runs it. Its text is a draft.
+
+**Why:** the start page keeps one job, running a check. About also tells server owners who find our checks in their logs what the service is.
+**Rejected:** links in the body of the start page.
+
+### 2026-12-31: Open the contact form without a check
+
+**Type:** spec · **Decided by:** owner, including no IP address with a message; the bot check, the limits and the sending states by Claude, accepted on merge
+
+The contact form also has its own page. Each message needs its own bot check and has its own limits. The visitor's IP address is not stored with it, and a refused message is not stored.
+
+**Why:** someone with a question should not have to run a check first. Without a check, nothing else stops automated messages.
+
+### 2026-12-31: Say on the start page that renewals come more often
+
+**Type:** spec · **Decided by:** owner; the wording by Claude, accepted on merge
+
+The start page gives shorter certificate lifetimes as a reason for the service, with a link to [Let's Encrypt's announcement](https://letsencrypt.org/2026/10/07/64-day-certs).
+
+**Why:** shorter lifetimes mean more renewals, and each one has to reach every server.
+**Rejected:** a figure for how much more often, because it depends on when each site renews.
+
+### 2026-12-31: Show the total days of each certificate
+
+**Type:** spec · **Decided by:** owner; the wording by Claude, accepted on merge
+
+Each address line gives the days left out of the certificate's total days, beside the percent used: "69 of 90 days left".
+
+**Why:** the days left and the percent did not say how long the certificate lasts, which is a more useful reference.
+
+### 2026-12-31: Close the gaps found in the page rules
+
+**Type:** spec · **Decided by:** owner, on Claude's proposals; the look of "Not public" and of information findings, how certificates from failed handshakes count, and the place of a partly failed DNS lookup, by Claude, accepted on merge
+
+- A host with no readable address never shows a pass. If at least one address failed, that is critical. If none failed and some were not tested, the fault is ours.
+- One kind of problem means one fix.
+- A certificate is older only if the newer one is trusted, in date and covers the hostname.
+- Different valid certificates are information: a green band, and no address needs attention.
+- "Refused", "TLS failed" and "Not public" are statuses of their own, beside "No answer". "TLS failed" means that the handshake failed or timed out, even if the certificate was read.
+- A certificate from a failed handshake gets the findings on dates, name and trust, but is not compared with others. An untested address gets no certificate finding.
+
+**Why:** the old rule could advise installing a broken certificate over a good one. A server that answers but fails TLS needs a different fix from one that does not answer.
+
 ### 2026-12-31: Which attempt is reported after a retry
 
 **Type:** spec · **Decided by:** Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
@@ -111,6 +158,32 @@ A panic is recovered for each address and each lookup, logged, and reported as `
 Each certificate has a `signature_algorithm`. An unrecognised signature or key algorithm is given as its object identifier.
 
 **Why:** signatures with SHA-384, SHA-512 and post-quantum algorithms will become more common, and the result did not show them. Fingerprints stay SHA-256: they identify a certificate and do not depend on its signature.
+
+### 2026-12-30: Flag an older certificate that also expires soon
+
+**Type:** spec · **Decided by:** owner
+
+A certificate with under 20% of its lifetime and under 30 days left is reported as expiring soon. If it is also older than the one on another address, its line shows both statuses, with one entry and one fix. If an older certificate does not expire soon, the fix adds "unless each server has its own on purpose". The lifetime bar is amber only when a certificate expires soon.
+
+**Why:** an older certificate close to its end needs action now, while two healthy certificates with different dates may be deliberate. From outside, that looks the same as a missed server.
+**Rejected:** treating a different issuer or list of names as deliberate, because both can change in a normal renewal.
+
+### 2026-12-30: Check accessibility automatically
+
+**Type:** process · **Decided by:** owner
+
+Automated keyboard, screen reader content, zoom and WCAG checks are built with the page and run in CI. There is no manual test, and the site does not claim full WCAG conformance. The Check button stays focusable during a check.
+
+**Why:** the owner has no way to test with a keyboard and screen reader by hand, and checks in CI also catch later changes. They cannot show how a real screen reader reads the page. Disabling the button made keyboard users lose their place.
+**Rejected:** a manual keyboard and screen reader pass before the release.
+
+### 2026-12-30: Expired and wrong-name certificates are never "older"
+
+**Type:** spec · **Decided by:** owner
+
+Expired and wrong name are separate conditions, and a certificate can have both. Neither is also reported as an older certificate. If another address already serves a valid newer certificate, the fix for an expired one is to install that.
+
+**Why:** a certificate for another name is not an earlier version of the right one, and "expired" already covers the more serious problem.
 
 ### 2026-12-30: Certificate subject and issuer as objects
 
@@ -180,6 +253,65 @@ Probe tests map public addresses to local servers. The `tlswatch-go` skill is up
 
 **Why:** the address rules and port 443 stay in force in every test.
 **Rejected:** replacing the vetting in tests, the skill's earlier rule.
+
+### 2026-12-29: Show several problems at once
+
+**Type:** spec · **Decided by:** owner; the links from the findings back to the table, the icon-only blocks and the color of "No answer" by Claude, accepted with the mockup
+
+Each part of the result has one job. The verdict says how bad it is: it names a single kind of problem, and only counts addresses when there are several kinds. The findings say what to fix, one entry for each kind. The table says which server, shows every problem an address has, and links to the findings.
+
+**Why:** the verdict could tell only one story, so a host with an older certificate, a wrong name and a server that does not answer was confusing.
+**Rejected:** fixes in the table lines, because the same fix would repeat on every line.
+
+### 2026-12-29: Keep fixes short and general
+
+**Type:** spec · **Decided by:** owner
+
+A fix says what to install or check, and nothing more. It does not mention a web service, reloading or checking again. "Older certificate" replaces the wording "possible incomplete deployment".
+
+**Why:** a proxy may serve the certificate instead of a web service, and fewer words are easier to act on.
+
+### 2026-12-29: Name the missing certificate in an incomplete chain
+
+**Type:** spec · **Decided by:** owner; naming it only when a server sends just its own certificate by Claude, accepted on merge
+
+The page names the certificate that a server fails to send and how to fix it. The name is the `issuer` already in the result, so the probe does not change.
+
+**Why:** "not trusted" alone does not say what to install. When a server sends more than its own certificate, the cause may be something else, such as an expired intermediate, and the name could be wrong.
+**Rejected:** fetching the missing certificate or offering it for download, because its address comes from the certificate, so strangers would choose what the probe requests; a summary of the certificates found, because each address line already shows the main details and the raw result has the rest.
+
+### 2026-12-29: Page design: verdict band, one line per address
+
+**Type:** spec · **Decided by:** owner; the detailed values by Claude, accepted on merge
+
+The owner picked "Signal" from clickable mockups: the verdict fills a colored band, above one table with a line for each address. The lifetime bar in each line is scaled to its own certificate. [`visual-design.md`](visual-design.md) holds the colors, type, spacing and components.
+
+**Why:** a line for each address is easier to read, even when several serve the same certificate.
+**Rejected:** "Certificates", picked first and then dropped, because it showed a certificate once with its addresses below, and for its green; the same look with one line per address; "Timeline", whose shared time axis does not suit 1-year certificates beside short ones.
+
+### 2026-12-29: Name the likely cause of an untrusted certificate
+
+**Type:** spec · **Decided by:** Claude, accepted on merge
+
+The page tells a self-signed certificate from an incomplete chain, using the certificates in the result. The finding stays `chain_untrusted`.
+
+**Why:** the two need different fixes, and "not trusted" alone does not say what to do.
+
+### 2026-12-29: Launch email checkbox on the contact form
+
+**Type:** feature · **Decided by:** owner; unticked at first by Claude, accepted on merge
+
+A visitor can ask to be emailed when TLSWatch monitoring launches.
+
+**Why:** the owner wants an email list for the launch.
+
+### 2026-12-29: No checkbox for storing contact details
+
+**Type:** spec · **Decided by:** owner; the note beside the button by Claude, accepted on merge
+
+Sending the contact form is enough. A note beside the button says what is stored. The spec had asked for stored consent.
+
+**Why:** the owner said it does not need to be required, and an optional box would have no effect, because sending the form stores the details.
 
 ### 2026-12-29: Design review commands
 
