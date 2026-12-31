@@ -545,21 +545,21 @@ func TestCheckTellsRefusalFromFailure(t *testing.T) {
 
 func TestConnectFailure(t *testing.T) {
 	tests := []struct {
-		err        error
+		err        error // as the dialer returns it: the failed system call matters
 		wantStatus Status
 		wantReason string
 	}{
-		{syscall.ECONNRESET, StatusConnectFailed, "connection_reset"},
-		{syscall.EHOSTUNREACH, StatusConnectFailed, "unreachable"},
-		{syscall.ENETUNREACH, StatusConnectFailed, "unreachable"},
-		{syscall.EACCES, StatusConnectFailed, "unreachable"}, // ICMPv6 "administratively prohibited"
-		{syscall.ETIMEDOUT, StatusTimeout, "connect_timeout"},
+		{os.NewSyscallError("connect", syscall.ECONNRESET), StatusConnectFailed, "connection_reset"},
+		{os.NewSyscallError("connect", syscall.EHOSTUNREACH), StatusConnectFailed, "unreachable"},
+		{os.NewSyscallError("connect", syscall.ENETUNREACH), StatusConnectFailed, "unreachable"},
+		{os.NewSyscallError("connect", syscall.EACCES), StatusConnectFailed, "unreachable"}, // ICMPv6 "administratively prohibited"
+		{os.NewSyscallError("connect", syscall.ETIMEDOUT), StatusTimeout, "connect_timeout"},
 		// A fault of the probe must not be blamed on the site.
 		{os.NewSyscallError("socket", syscall.EMFILE), StatusNotTested, "probe_error"},
-		{syscall.ENOBUFS, StatusNotTested, "probe_error"},
-		{syscall.ENOMEM, StatusNotTested, "probe_error"},
-		{syscall.EPERM, StatusNotTested, "probe_error"},
-		{syscall.EADDRNOTAVAIL, StatusNotTested, "probe_error"},
+		{os.NewSyscallError("connect", syscall.ENOBUFS), StatusNotTested, "probe_error"},
+		{os.NewSyscallError("connect", syscall.ENOMEM), StatusNotTested, "probe_error"},
+		{os.NewSyscallError("connect", syscall.EPERM), StatusNotTested, "probe_error"},
+		{os.NewSyscallError("connect", syscall.EADDRNOTAVAIL), StatusNotTested, "probe_error"},
 		{errors.New("not from the network"), StatusNotTested, "probe_error"},
 	}
 	for _, tt := range tests {

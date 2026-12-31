@@ -21,6 +21,14 @@ The `code-reviewer` agent reviews each change that affects behavior, and only re
 **Why:** the author of a change does not see its own mistakes. A reviewer without the author's context does not share its assumptions.
 **Rejected:** the reviewer fixing what it finds; reviewing a change with the rules that same change edits; starting at the `xhigh` effort level, unless `high` misses planted bugs.
 
+### 2026-12-31: Which attempt is reported after a retry
+
+**Type:** spec · **Decided by:** Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
+
+If both attempts or neither read a certificate, the retry is reported, unless it ended as `not_tested`. The code did this already, but the spec did not say it. The third review also found that no test protected this rule, a late address that answers in time, or the difference between a failed `connect` and a failed `socket` call. Those tests are added.
+
+**Why:** the later attempt is the newer evidence, and `not_tested` says nothing about the address.
+
 ### 2026-12-31: Fixes from the recheck
 
 **Type:** fix · **Decided by:** Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))

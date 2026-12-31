@@ -39,7 +39,7 @@ One synchronous call, `POST /v1/check`, runs a complete check of one hostname an
 - **Old servers must be readable.** The probe accepts TLS 1.0 and later. The result is the version negotiated, not a list of versions accepted.
 - **No session resumption.** Each check must receive the certificate again.
 - **Limits:** 3 seconds for DNS, 5 to connect, 5 for the handshake, 15 in total, with 8 addresses in parallel. An address that the total limit cuts off is `not_tested`.
-- **One retry after a timeout:** an address that timed out is tried once more, after every address had its first attempt and within the total limit. Other failures are not retried. If only one attempt read a certificate, that attempt is reported.
+- **One retry after a timeout:** an address that timed out is tried once more, after every address had its first attempt and within the total limit. Other failures are not retried. If only one attempt read a certificate, that attempt is reported. Otherwise the retry is reported, unless it ended as `not_tested`.
 - **Which addresses are skipped:** above 16 addresses, IPv4 and IPv6 are selected in turn, so that neither crowds out the other.
 - **Trust does not depend on the leaf's dates.** An expired leaf from a trusted issuer is `trusted` but not `in_date`. Every other certificate must be valid at the time of the check: an expired intermediate makes the chain untrusted, even if it expired after the leaf.
 - **One failure does not fail the check.** Each address carries its own status.
