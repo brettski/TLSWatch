@@ -4,6 +4,14 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-31: Reserved names get their own error code
+
+**Type:** spec · **Decided by:** owner
+
+A reserved name, such as `nas.local`, is rejected with `reserved_hostname`, and any other name that cannot be checked with `invalid_hostname`.
+
+**Why:** the page has a different message for each, but could not tell them apart.
+
 ### 2026-12-31: The findings are built
 
 **Type:** feature · **Decided by:** owner (build step 3); the points below by Claude, accepted on merge
@@ -14,7 +22,7 @@ Each result now has `findings` and `ruleset_version`. All rules are in `probe/in
 - Certificates are judged at the time in `started_at`, which is cut to the second. Before, the two could disagree in a certificate's last second.
 - A host that sends the leaf twice counts as sending only the leaf.
 - Only an `ok` address can show that a chain is complete elsewhere, as for every other comparison.
-- A certificate date that JSON cannot hold is moved to the nearest one that it can. Before, that certificate was left out of the result. `TestCheckEncodesExtremeDates` covers it.
+- A certificate date that JSON cannot hold is moved to the nearest one that it can. Before, that certificate was left out of the result. `TestCheckEncodesCertificateDates` covers it.
 
 **Why:** a result without its findings would look like a pass.
 

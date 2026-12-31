@@ -5,6 +5,7 @@ package check
 import (
 	"crypto/tls"
 	"encoding/json"
+	"fmt"
 	"net/netip"
 	"strings"
 	"time"
@@ -21,6 +22,40 @@ const (
 	maxListedNames       = 100
 	maxTextRunes         = 256
 )
+
+// newResult describes what the attempts found and evaluates it. It fails if a
+// fault of the probe prevents the findings.
+func (c *Checker) newResult(req Request, host string, started time.Time, dns DNS, ips []netip.Addr, attempts []attempt) (*Result, error) {
+	// The findings must agree with the time that the result reports. started
+	// keeps its monotonic clock, which measures the duration.
+	now := started.UTC().Truncate(time.Second)
+	endpoints := make([]Endpoint, len(ips))
+	chains := make([][]Certificate, len(ips))
+	observations := make([]observation, len(ips))
+	for i, a := range attempts {
+		d := c.describe(host, ips[i], a, now)
+		endpoints[i], chains[i], observations[i] = d.endpoint, d.chain, d.observation
+	}
+	certificates, omitted := collectCertificates(endpoints, chains)
+	findings, err := evaluate(host, dns, observations, now)
+	if err != nil {
+		return nil, fmt.Errorf("evaluating the findings for %s: %w", host, err)
+	}
+	return &Result{
+		SchemaVersion:       schemaVersion,
+		RequestID:           req.RequestID,
+		Target:              Target{Hostname: host, Port: req.Port, Protocol: req.Protocol},
+		Vantage:             c.vantage,
+		StartedAt:           now,
+		DurationMS:          time.Since(started).Milliseconds(),
+		DNS:                 dns,
+		Endpoints:           endpoints,
+		Certificates:        certificates,
+		CertificatesOmitted: omitted,
+		RulesetVersion:      rulesetVersion,
+		Findings:            findings,
+	}, nil
+}
 
 // described is an observation with the certificates that its chain lists.
 type described struct {

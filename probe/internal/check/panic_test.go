@@ -64,10 +64,11 @@ func TestCheckSurvivesPanic(t *testing.T) {
 
 	// Without its findings, a result would claim that nothing is wrong.
 	t.Run("while evaluating the findings", func(t *testing.T) {
-		// Ok without a certificate, which describe never returns.
-		broken := []observation{{endpoint: Endpoint{Status: StatusOK}}}
-		if got, err := evaluate(testHost, DNS{Status: DNSOK}, broken, time.Now()); err == nil {
-			t.Errorf("evaluate = %v, want an error", got)
+		// Ok without a certificate, which tryAddress never returns.
+		broken := []attempt{{status: StatusOK}}
+		ips := []netip.Addr{netip.MustParseAddr("8.0.0.1")}
+		if got, err := new(Checker).newResult(Request{}, testHost, time.Now(), DNS{Status: DNSOK}, ips, broken); err == nil {
+			t.Errorf("newResult = %+v, want an error", got)
 		}
 	})
 }

@@ -126,8 +126,8 @@ func New(region, version string) (*Checker, error) {
 
 // Check resolves the host and checks every address. A failed lookup or address
 // is part of the result. Check returns an error only for a request it rejects,
-// which wraps [ErrInvalidHostname], [ErrPortNotAllowed] or [ErrInvalidRequest],
-// if ctx ends first, or if a fault of the probe prevents the findings.
+// which wraps [ErrInvalidHostname], [ErrReservedHostname], [ErrPortNotAllowed] or
+// [ErrInvalidRequest], if ctx ends first, or if a fault of the probe prevents the findings.
 func (c *Checker) Check(ctx context.Context, req Request) (*Result, error) {
 	if req.Protocol != protocolTLS {
 		return nil, fmt.Errorf("%w: unknown protocol %q", ErrInvalidRequest, req.Protocol)
@@ -144,9 +144,6 @@ func (c *Checker) Check(ctx context.Context, req Request) (*Result, error) {
 	}
 
 	started := time.Now()
-	// The findings must agree with the time that the result reports. started
-	// keeps its monotonic clock, which measures the duration.
-	now := started.UTC().Truncate(time.Second)
 	checkCtx, cancel := context.WithTimeout(ctx, totalLimit)
 	defer cancel()
 
@@ -160,30 +157,5 @@ func (c *Checker) Check(ctx context.Context, req Request) (*Result, error) {
 		return nil, err
 	}
 
-	endpoints := make([]Endpoint, len(ips))
-	chains := make([][]Certificate, len(ips))
-	observations := make([]observation, len(ips))
-	for i, a := range attempts {
-		d := c.describe(host, ips[i], a, now)
-		endpoints[i], chains[i], observations[i] = d.endpoint, d.chain, d.observation
-	}
-	certificates, omitted := collectCertificates(endpoints, chains)
-	findings, err := evaluate(host, dns, observations, now)
-	if err != nil {
-		return nil, fmt.Errorf("evaluating the findings for %s: %w", host, err)
-	}
-	return &Result{
-		SchemaVersion:       schemaVersion,
-		RequestID:           req.RequestID,
-		Target:              Target{Hostname: host, Port: req.Port, Protocol: req.Protocol},
-		Vantage:             c.vantage,
-		StartedAt:           now,
-		DurationMS:          time.Since(started).Milliseconds(),
-		DNS:                 dns,
-		Endpoints:           endpoints,
-		Certificates:        certificates,
-		CertificatesOmitted: omitted,
-		RulesetVersion:      rulesetVersion,
-		Findings:            findings,
-	}, nil
+	return c.newResult(req, host, started, dns, ips, attempts)
 }

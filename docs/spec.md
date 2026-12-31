@@ -123,7 +123,7 @@ The example is illustrative and lists only the leaf certificate.
   | `no_addresses` | The name exists, and both lookups were answered without an address |
   | `lookup_failed` | No address was found, and at least one lookup timed out or returned an error, even if the other answered NXDOMAIN. Trying again may work |
 
-- **Rejected requests:** the body is `{"error": "<code>", "request_id": "<id>"}`. The codes are `invalid_request` (malformed body, unknown protocol or a `request_id` that is too long), `invalid_hostname` and `port_not_allowed`.
+- **Rejected requests:** the body is `{"error": "<code>", "request_id": "<id>"}`. The codes are `invalid_request` (malformed body, unknown protocol or a `request_id` that is too long), `invalid_hostname`, `reserved_hostname` (see [Hostnames](#hostnames)) and `port_not_allowed`.
 - **Endpoint status:** `ok`, `connect_failed`, `timeout`, `tls_failed`, `blocked` or `not_tested`. `ok` means a certificate was read, not that it is valid. It includes a host that ends the handshake because it requires a client certificate: it asked for one, then closed the connection or sent an alert that fits, such as `bad_certificate` or `handshake_failure`.
 - **Failed handshake after the certificate:** the status is `tls_failed`, `timeout` or, if the total limit cut it off, `not_tested`. The certificate fields are filled in if the certificate was read.
 - **Reason codes:** every status except `ok` has a `reason`.
