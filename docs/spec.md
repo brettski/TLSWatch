@@ -195,10 +195,10 @@ The page answers one question first: do all addresses serve the same valid certi
 
 **Why the service exists** is explained on the start page in four short points:
 
-1. **One name, many servers.** A hostname often points to several servers. Each one holds its own copy of the certificate.
+1. **One name, many servers.** A hostname often points to several servers. Each one needs its own copy of the certificate.
 2. **A renewal can miss one.** Your browser reaches one server at a time, so an old certificate can stay hidden until it expires.
 3. **Renewals come more often.** From 10 February 2027, new Let's Encrypt certificates last [64 days by default](https://letsencrypt.org/2026/10/07/64-day-certs), down from 90. Each renewal has to reach every server.
-4. **We ask them all.** You get one answer, and the address of any server that differs.
+4. **We check each address.** You get one answer, and any address that differs. Servers that share an address are checked as one.
 
 The link to the source is on the page. The third point reads correctly before and after that date, and needs an update when the default changes again.
 

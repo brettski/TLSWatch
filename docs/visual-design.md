@@ -108,7 +108,7 @@ An information finding, such as different valid certificates, comes last under i
 
 | State | What shows |
 | --- | --- |
-| Start | A question as the heading, a larger form, and why the service exists, in a neutral band: four short points in four columns, two below 1100 px and one below 640 px |
+| Start | A question as the heading, a larger form, and why the service exists, in a neutral band: four short points in four columns, two below 1100 px and one below 640 px. The link is white and underlined |
 | Checking | The hostname, a moving bar, what is happening, and the seconds so far. The Check button turns gray and reads "Checking…", but keeps focus |
 | Mistyped hostname | A message under the field that says what to type |
 | Host could not be checked | The reason as the verdict, the next step, then the lookups or addresses |

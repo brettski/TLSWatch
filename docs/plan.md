@@ -36,6 +36,7 @@ Steps 1 and 2 are complete. Step 3, the findings, is next. The checker page's de
 ## Backlog
 
 - **Certificate Transparency monitoring.**
+- **Start page:** update the Let's Encrypt sentence when their default lifetime changes again.
 - **Later application:** two or more regions, ports other than 443 (except 25), and fixed probe addresses. Details are set when that work starts.
 
 Features the checker is already prepared for are listed under [Extension points](architecture.md#extension-points).
