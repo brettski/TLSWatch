@@ -105,7 +105,7 @@ A change to the reviewer or `tlswatch-security` also reruns the planted-bug test
 - Branch from the latest `main`, keep to one subject, and merge through a pull request within a day or two. Merged branches are deleted.
 - Before opening a pull request, check the open ones. If one is open and it is unclear where a change belongs, ask the owner before writing it.
 - Split larger work into steps that each leave `main` working. Merge unfinished features unreachable, not half-working.
-- CI must pass before a merge. The vulnerability scans are not required: fix a failure, or take it to the owner, before the merge. If `main` breaks, fixing or reverting it comes first.
+- CI must pass before a merge. GitHub allows a merge when only a vulnerability scan (`govulncheck`, `npm-audit`) fails, so check them yourself: fix what they found, or ask the owner whether to merge anyway. If `main` breaks, fixing or reverting it comes first.
 - Report any open branch or pull request older than two days.
 
 ## Pull request checklist
