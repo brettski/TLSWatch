@@ -68,8 +68,8 @@ func TestCheckLimitsResultSize(t *testing.T) {
 		}
 		// The leaf, 50 extra certificates and the intermediate, which comes last:
 		// trust depends on a certificate that is not listed.
-		if len(e.ChainSHA256) != 20 || e.ChainOmitted != 32 {
-			t.Errorf("%v lists %d certificates and omits %d, want 20 and 32", e.IP, len(e.ChainSHA256), e.ChainOmitted)
+		if len(e.ChainSHA256) != 10 || e.ChainOmitted != 42 {
+			t.Errorf("%v lists %d certificates and omits %d, want 10 and 42", e.IP, len(e.ChainSHA256), e.ChainOmitted)
 		}
 		if _, ok := result.Certificates[e.LeafSHA256]; !ok {
 			t.Errorf("%v: leaf missing from the certificates", e.IP)
@@ -273,7 +273,7 @@ func TestCheckResultFormat(t *testing.T) {
       "chain_sha256": [
         "%s"%s
       ],
-      "chain_omitted": 2,
+      "chain_omitted": 12,
       "tls_version": "1.2",
       "cipher": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
       "key_exchange": "X25519",
@@ -294,7 +294,7 @@ func TestCheckResultFormat(t *testing.T) {
 %s
   },
   "certificates_omitted": 0
-}`, leafSum, leafSum, strings.Repeat(",\n        \""+rootSum+"\"", 19), strings.Join(entries, ",\n"))
+}`, leafSum, leafSum, strings.Repeat(",\n        \""+rootSum+"\"", 9), strings.Join(entries, ",\n"))
 		if string(got) != want {
 			t.Errorf("result = %s\nwant %s", got, want)
 		}

@@ -17,7 +17,7 @@ const (
 	// maxCertificatesBytes leaves the rest for the endpoints and the DNS path,
 	// which have fixed limits of their own.
 	maxCertificatesBytes = 128 << 10
-	maxListedChain       = 20
+	maxListedChain       = 10
 	maxListedNames       = 100
 	maxTextRunes         = 256
 )

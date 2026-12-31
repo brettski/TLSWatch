@@ -106,7 +106,7 @@ The example is illustrative and lists only the leaf certificate.
   | Limit | Shown by |
   | --- | --- |
   | 100 names for each certificate | `names_omitted` in the certificate |
-  | 20 certificates for each address | `chain_omitted` in the endpoint |
+  | 10 certificates for each address | `chain_omitted` in the endpoint |
   | 128 KiB for all entries in `certificates`, leaves first | `certificates_omitted` in the result. A fingerprint without an entry belongs to an omitted certificate |
   | 256 characters for each text from a certificate | `…` as the last character |
   | 16 CNAME records in a row | The lookup counts as failed |

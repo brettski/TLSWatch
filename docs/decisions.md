@@ -17,12 +17,12 @@ Entries dated before 2026-12-29 were added afterwards, from the design, pull req
 
 ### 2026-12-31: Limit the size of a result
 
-**Type:** fix · **Decided by:** owner; the numbers by Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
+**Type:** fix · **Decided by:** owner; the last two limits by Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
 
-A result is at most 256 KiB, with limits on names, certificates, text length and CNAME records. The result shows what was left out, and the verdicts still use everything the server sent.
+At most 256 KiB for a result, 100 names for each certificate, 10 certificates for each address, 16 CNAME records in a row and 128 bytes for `request_id`. Claude added 128 KiB for all `certificates` entries and 256 characters for each text. The result shows what was left out, and the verdicts still use everything the server sent.
 
 **Why:** 16 addresses with large certificates produced a result of 1.5 MB, which could inflate storage or exceed the row size D1 allows. `TestCheckLimitsResultSize` catches it.
-**Rejected:** failing an address whose chain is long but readable.
+**Rejected:** 20 certificates for each address, more than any normal site needs; failing an address whose chain is long but readable.
 
 ### 2026-12-31: A crash in one address does not stop the probe
 
