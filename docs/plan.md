@@ -26,7 +26,8 @@ Steps 1 and 2 are complete. Step 3, the findings, is next. The checker page's de
 - [ ] Handle the start-up delay. Proposed: an instance accepts checks only after its own IPv4 and IPv6 connections work, and the checker keeps one instance warm. The delay was measured with Cloud NAT and may differ without it.
 - [ ] Set the retention period for request records and contacts (90 days proposed for request records).
 - [ ] Define `POST /api/check`: request fields, response, and the status code and message for refused, limited and failed requests. Blocks step 5.
-- [ ] Set the numbers for the per-visitor and per-hostname limits, the daily total and the instance cap. Blocks step 6.
+- [ ] Set the numbers for the per-visitor and per-hostname limits, the limits on messages, the daily totals and the instance cap. Blocks step 6.
+- [ ] Decide where the contact page is linked from. Blocks step 5.
 - [ ] Confirm the request record and contact fields marked proposed. Blocks step 5.
 - [ ] Settle the launch email list: launch email only (proposed) or product news too; whether an address is confirmed by an emailed link before it is added (proposed), which needs a service that sends email; and how people unsubscribe. Blocks step 6.
 - [ ] Define how a merge to `main` is deployed to Cloud Run and Cloudflare, and how it is rolled back. Blocks step 4.

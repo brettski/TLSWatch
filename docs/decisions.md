@@ -48,6 +48,14 @@ The `code-reviewer` agent reviews each change that affects behavior, and only re
 **Why:** the author of a change does not see its own mistakes. A reviewer without the author's context does not share its assumptions.
 **Rejected:** the reviewer fixing what it finds; reviewing a change with the rules that same change edits; starting at the `xhigh` effort level, unless `high` misses planted bugs.
 
+### 2026-12-31: Open the contact form without a check
+
+**Type:** spec · **Decided by:** owner; the bot check, the limits and the "not sent" state by Claude, accepted on merge
+
+The contact form also has its own page. Each message needs its own bot check and has its own limits.
+
+**Why:** someone with a question should not have to run a check first. Without a check, nothing else stops automated messages.
+
 ### 2026-12-31: Say on the start page that renewals come more often
 
 **Type:** spec · **Decided by:** owner; the wording by Claude, accepted on merge

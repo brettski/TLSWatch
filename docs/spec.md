@@ -185,7 +185,7 @@ The page answers one question first: do all addresses serve the same valid certi
 3. **Findings:** one entry for each kind of problem, worst first, with its addresses, what it means and the fix, stated once.
 4. **Address table:** one line for each address, even when several serve the same certificate: IP, status, short fingerprint, issuer (organization and common name), start and end dates, days left, total days of the certificate's lifetime, share of lifetime used, TLS version and cipher. Addresses with a problem come first. The status column shows every problem the address has, and each one links to its entry in the findings. An address in the findings links back to its line. A certificate read during a failed handshake is shown. An untested address shows none. If a certificate was left out to limit the size of the result, the line shows its fingerprint and "details left out".
 5. **Raw result:** the JSON, available to copy.
-6. **Contact form:** optional, shown below the result. The result never depends on it. It has one checkbox, unticked at first: be emailed when TLSWatch monitoring launches.
+6. **Contact form:** shown below the result, which never depends on it. It also has a page of its own, so it can be used without a check. It has one checkbox, unticked at first: be emailed when TLSWatch monitoring launches.
 
 - **One kind of problem** means one fix. A self-signed certificate and an incomplete chain are two kinds. So are older certificates that expire soon and older ones that do not. If certificates in one entry expire on different days, the verdict uses the earliest.
 - **Needs attention:** an address with at least one critical or warning finding. It counts once, however many problems it has, and is listed under each of them. An address that failed or is not public counts, because visitors may be sent to it.
@@ -219,11 +219,11 @@ One record is stored for each request. The probe stores nothing. Storage is desc
 | Delete-after date (proposed) | Drives automatic deletion |
 
 - **A failed check still leaves a record.** A failed write never blocks the visitor.
-- **Correlation:** the edge creates one request id for each request. It appears in the request record, the probe call, the probe logs, the result and any contact record. A cached answer also stores the id of the original check.
+- **Correlation:** the edge creates one request id for each request. It appears in the request record, the probe call, the probe logs, the result and the record of any message sent from that result. A cached answer also stores the id of the original check.
 - **Refused requests:** every request that reaches the edge code is recorded, including refused ones, to support troubleshooting and abuse analysis.
 - **Retention:** records are deleted automatically past their date. The proposed period is 90 days.
 - **Privacy:** IP addresses and contact details can be personal data under laws such as the GDPR. The page needs a privacy statement that covers what is stored, why and for how long, including how long deleted rows [stay recoverable](architecture.md#storage).
-- **Contacts:** stored with the request id, the time and whether the visitor asked for the launch email. Sending the form is the request to be contacted, so there is no separate box to agree to storage. A note beside the button says what is stored and links to the privacy statement. Proposed fields are email, name (optional) and a message (optional).
+- **Contacts:** stored with the time, the request id if the message was sent from a result, and whether the visitor asked for the launch email. Sending the form is the request to be contacted, so there is no separate box to agree to storage. A note beside the button says what is stored and links to the privacy statement. Proposed fields are email, name (optional) and a message (optional).
 
 ## Abuse controls
 
@@ -241,7 +241,9 @@ The checker connects to hosts chosen by strangers. How these rules are enforced 
 - Require a bot check for each check.
 - Limit checks per visitor IP and per target hostname, and cache each result for 60 seconds.
 - Apply a daily total.
+- Require a new bot check for each message sent with the contact form, with or without a check before it. Limit messages per visitor IP and per day in total, separately from checks.
 - If the bot check or a limit cannot be verified, refuse the check, record the request, and show "try again later".
+- A message is refused for the same reasons, and is then not stored. The page says that it was not sent and why, and keeps what the visitor typed.
 
 **Visitor access:** no sign-up or email address is needed to run a check. People on a shared network share one IP allowance, so it should be generous.
 

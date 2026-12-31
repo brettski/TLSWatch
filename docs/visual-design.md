@@ -102,7 +102,7 @@ An information finding, such as different valid certificates, comes last under i
 | Not tested | Dash in a dashed circle | `soft` |
 | Valid | Check in a circle | `good` |
 
-**Contact form.** Email, name, message, the launch checkbox, then Send with a note beside it on what is stored.
+**Contact form.** Email, name, message, the launch checkbox, then Send with a note beside it on what is stored. Below a result, the text beside the form begins "Ask about this result". On the contact page it begins "Ask a question", and the heading is the page's title.
 
 ## States
 
@@ -112,6 +112,8 @@ An information finding, such as different valid certificates, comes last under i
 | Checking | The hostname, a moving bar, what is happening, and the seconds so far. The Check button turns gray and reads "Checking…", but keeps focus |
 | Mistyped hostname | A message under the field that says what to type |
 | Host could not be checked | The reason as the verdict, the next step, then the lookups or addresses |
+| Contact page | The small hostname form in the header, then the contact form. No band |
+| Message not sent | Above Send, in `bad`: that it was not sent, why, and what to do. What was typed stays |
 | Check refused, or our own failure | A neutral band, what happened, and Try again |
 
 The checking bar stands still under `prefers-reduced-motion`. Buttons change color on hover, shrink slightly when pressed, and show a 3 px focus ring.
