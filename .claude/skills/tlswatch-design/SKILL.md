@@ -7,7 +7,7 @@ description: TLSWatch's own rules for how the page looks and works. Use with the
 
 Load `interface-design` as well: it covers the craft, and this file covers what TLSWatch needs. Order of precedence: `docs/spec.md`, `docs/outcomes.md`, `docs/visual-design.md` once it exists, this file, then `interface-design`. Code structure is in `tlswatch-web`.
 
-**Who it is for:** someone who has just renewed a certificate, or been told that a site shows a warning. They want to know whether every server has the right certificate and, if not, which one does not.
+**Who it is for:** someone who has just renewed a certificate, or been told that a site shows a warning. They want to know whether every host has the right certificate and, if not, which one does not.
 
 ## Where this differs from `interface-design`
 
@@ -24,7 +24,7 @@ Load `interface-design` as well: it covers the craft, and this file covers what 
 - **Status is never shown by color alone.** Pair it with a word, and an icon where it helps.
 - **Failed, untested and blocked look different.** An untested address must never look like a failure or a pass.
 - **The odd one out is easy to find.** When one address differs, the eye should land on it without reading every row.
-- **Every state is designed:** empty form, checking, all good, a problem found, some addresses untested, host could not be checked, request refused, and our own failure. A check can take many seconds, so the checking state says what is happening.
+- **Every state is designed:** empty form, checking, all good, a problem found, some addresses untested, hostname could not be checked, request refused, and our own failure. A check can take many seconds, so the checking state says what is happening.
 - **Errors say what happened and what to do next**, in plain words, without blame or codes alone.
 - **Plain words.** A visitor who does not know TLS understands the verdict. Technical detail sits below it.
 - **Real content sets the layout.** Test with a long hostname, full IPv6 addresses, 16 addresses and a long issuer name. Nothing is cut off without a way to read it.

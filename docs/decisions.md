@@ -4,6 +4,52 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-31: Say "host", not "server"
+
+**Type:** spec · **Decided by:** owner; the exceptions by Claude, accepted on merge
+
+Every text on the page, and every document that describes what is checked, says "host" for whatever answers at an address. The checked name is a "hostname". The rule is in [`outcomes.md`](outcomes.md#problem-list-and-address-table). "Server" stays in:
+
+- established terms: "name server", "mail server" and "server certificate";
+- the footer link "Why we contacted your server", because "your host" can be read as the hosting company;
+- our own servers, code, tests, the `tlswatch-security` skill and earlier entries in this log.
+
+**Why:** "server" may be wrong. Every server is a host, but not every host is a server: a proxy, load balancer, firewall or other device can serve the certificate.
+
+### 2026-12-31: Show the names on a certificate for the wrong name
+
+**Type:** spec · **Decided by:** owner; the limits of 8 and 3 names, and how long names break, by Claude, accepted on merge
+
+For "Wrong name" only, a second row under the address lists the names on its certificate. A short list shows in full. A long one shows 3 names, and the rest on request: "Show all 60 names", or "Show 100 of 140 names" if the probe left some out.
+
+**Why:** the names show which certificate was installed by mistake. Up to 100 names would break the table, and someone using a screen reader would have to go through them all. The label says what opens, not how many names the certificate has.
+**Rejected:** the names in a table column; always showing the full list.
+
+### 2026-12-31: Keep the 100 names closest to the hostname
+
+**Type:** spec · **Decided by:** owner; the definition of "closest" by Claude, accepted on merge
+
+If a certificate has more than 100 names, the result keeps the 100 closest instead of the first 100: names that cover the hostname, then those with the most labels equal to its own, counted from the end. Every list of names uses this order. The probe changes in build step 3.
+
+**Why:** the name that the visitor meant, or a wildcard that covers the hostname, could be among those left out.
+**Rejected:** the first 100; measuring how similar the spelling is, which is harder to predict and test.
+
+### 2026-12-31: The redirect line moves to the outcomes
+
+**Type:** spec · **Decided by:** Claude, accepted on merge
+
+[`outcomes.md`](outcomes.md#only-this-name-was-checked) now holds the wording of "Redirects are not followed" and when it shows. A name without `www.` is suggested only if at least two labels remain.
+
+**Why:** `outcomes.md` is the one place for messages. For `www.com`, the old rule suggested `com`, which cannot be checked.
+
+### 2026-12-31: Order of the facts below the headline
+
+**Type:** spec · **Decided by:** Claude, accepted on merge
+
+Facts about the site come first, then addresses that were not tested or were skipped, then a failed lookup.
+
+**Why:** the order was not defined, and "2 more were not tested" reads correctly only after the others are mentioned.
+
 ### 2026-12-31: Redirects are not followed, and the result says so
 
 **Type:** spec · **Decided by:** owner; when the line shows and which name it suggests by Claude, accepted on merge

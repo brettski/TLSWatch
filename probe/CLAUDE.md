@@ -17,7 +17,7 @@ Run from `probe/`.
 - Resolve a hostname once, refuse non-public addresses, then dial the vetted IP. Never pass the hostname to the dialer: a second lookup allows DNS rebinding.
 - `InsecureSkipVerify` is intentional in the handshake. Record the chain first, then validate trust, hostname and dates as separate steps.
 - Set the minimum TLS version to 1.0 explicitly, and disable session resumption.
-- Use identical client settings for every address, so that differences come from the server.
+- Use identical client settings for every address, so that differences come from the host.
 - If the probe itself has no working IPv6 connection, report IPv6 addresses as `not_tested`, never as unreachable.
 - One address failing must not fail the check. Start goroutines that touch remote input through `orOnPanic`.
 - Treat certificate fields as untrusted text, in logs too.

@@ -31,9 +31,9 @@ Routes 1 and 2 need no authentication code in the probe. Route 3 does, so it is 
 
 ## Probe
 
-- **Language:** the probe is written in Go, version 1.26 or later, whose standard library exposes the [negotiated version, cipher and key exchange](https://pkg.go.dev/crypto/tls). In a local comparison on 2026-12-23 (Go 1.27.5, Node.js 26.15.1), only Go returned the chain exactly as served and allowed trust to be checked separately from expiry. Go could not read a server limited to DHE key exchange, or a certificate with a negative serial number.
+- **Language:** the probe is written in Go, version 1.26 or later, whose standard library exposes the [negotiated version, cipher and key exchange](https://pkg.go.dev/crypto/tls). In a local comparison on 2026-12-23 (Go 1.27.5, Node.js 26.15.1), only Go returned the chain exactly as served and allowed trust to be checked separately from expiry. Go could not read a host limited to DHE key exchange, or a certificate with a negative serial number.
 - **Verification is separate from the handshake.** The handshake skips verification, so that an invalid certificate can still be read. The probe then checks trust, hostname and dates itself.
-- **Minimum TLS version:** Go accepts [TLS 1.2 or later by default](https://pkg.go.dev/crypto/tls), so the probe lowers its minimum to TLS 1.0. It also offers the cipher suites Go considers insecure, and `go.mod` allows SHA-1 handshake signatures (`tlssha1=1`), which some old servers need.
+- **Minimum TLS version:** Go accepts [TLS 1.2 or later by default](https://pkg.go.dev/crypto/tls), so the probe lowers its minimum to TLS 1.0. It also offers the cipher suites Go considers insecure, and `go.mod` allows SHA-1 handshake signatures (`tlssha1=1`), which some old hosts need.
 - **Trusted roots:** Mozilla's roots, compiled in from the Go project's [`x509roots`](https://pkg.go.dev/golang.org/x/crypto/x509roots/fallback/bundle) module. `root_bundle` is that module's date. An update of the module updates the roots.
 - **DNS:** Go's `net` package reports a missing name and a name without addresses as the same error, so the probe must read the DNS response itself. It asks the resolvers in `/etc/resolv.conf` over UDP, then TCP for a long answer, and parses with the Go project's [`dnsmessage`](https://pkg.go.dev/golang.org/x/net/dns/dnsmessage) package.
 - **Own IPv6 connectivity:** in each check with IPv6 addresses, the probe also opens a TCP connection to two public resolvers, Google's and Cloudflare's. If neither answers and no IPv6 address of the site does, the failed ones become `not_tested`. No hostname is sent.
@@ -42,7 +42,7 @@ Routes 1 and 2 need no authentication code in the probe. Route 3 does, so it is 
 
 **Known limits**
 
-- One handshake sees one certificate. Several servers behind one IP address may differ, and a single check can miss that.
+- One handshake sees one certificate. Several hosts behind one IP address may differ, and a single check can miss that.
 - One region sees one view of DNS and anycast networks. A second region would reduce this limit.
 
 ## Web code
@@ -73,12 +73,12 @@ Target safety is enforced in the probe, and volume is limited at the edge.
 
 - **DNS rebinding:** the probe connects to the address it vetted and never resolves the name a second time.
 - **Server-side limits:** the port allowlist, address cap and time limits are enforced on the server.
-- **A crash stays with one address:** the probe recovers a panic in each address and each lookup, logs it with the host and address, and reports `probe_error` or a failed lookup. Otherwise one hostile server could end every check in progress. Fuzz tests cover the DNS and certificate parsing.
+- **A crash stays with one address:** the probe recovers a panic in each address and each lookup, logs it with the hostname and address, and reports `probe_error` or a failed lookup. Otherwise one malicious host could end every check in progress. Fuzz tests cover the DNS and certificate parsing.
 - **Certificate fields** are untrusted text, in the page and in logs.
 - **Bot check:** Cloudflare Turnstile. Tokens [last 5 minutes, are single-use and must be validated on the server](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/).
 - **Counters:** the Workers rate limiter is [approximate, counts per location, and is not recommended with IP addresses as keys](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/). The per-IP limits and daily totals, for checks and for messages, therefore need a strict counter, such as a Durable Object.
 - **Cost ceiling:** the daily total and a Cloud Run instance cap.
-- **Scanning rules:** Google directs [authorised scanning to a dedicated IP](https://docs.cloud.google.com/run/docs/configuring/static-outbound-ip) and warns that it may throttle or suspend a workload that scans from the shared address pool. The checker has no dedicated address. One host, one port and one handshake per address limit the exposure, but whether Google treats this as scanning is not known (see [Open decisions](plan.md#open-decisions)).
+- **Scanning rules:** Google directs [authorised scanning to a dedicated IP](https://docs.cloud.google.com/run/docs/configuring/static-outbound-ip) and warns that it may throttle or suspend a workload that scans from the shared address pool. The checker has no dedicated address. One hostname, one port and one handshake per address limit the exposure, but whether Google treats this as scanning is not known (see [Open decisions](plan.md#open-decisions)).
 
 ## Extension points
 
@@ -90,7 +90,7 @@ These are constraints on the checker's design, so that later features extend the
 | History | Versioned, storable result | Storage, outside the probe |
 | More regions | `vantage.region` in every result | Same image, subnet and NAT address per region |
 | Other ports | `port` field and allowlist | Wider allowlist for authenticated callers |
-| Several servers behind one IP | One entry per address | Repeated handshakes per address |
+| Several hosts behind one IP | One entry per address | Repeated handshakes per address |
 | TLS version testing | Optional result fields allowed | One handshake per version tested |
 | Post-quantum alignment | `key_exchange`, `key_algorithm` and `signature_algorithm` recorded | Rules and display |
 | STARTTLS services | `protocol` field | STARTTLS handshakes |
