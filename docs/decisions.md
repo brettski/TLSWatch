@@ -24,12 +24,21 @@ If a chain is not trusted because an intermediate has expired, the page gives it
 
 **Type:** spec · **Decided by:** owner; the grouping of the reasons by Claude, accepted on merge
 
-- Each failure reason has its own message and fix, in six groups.
+- Each failure reason has its own message and fix, in seven groups. Where our own limits can be the cause, the message says so.
 - "Check that the private key matches the certificate" is said only if the server sent a certificate.
 - Addresses above the limit of 16 are named in the line below the headline, not as a finding.
 - A URL pasted with another port is still checked on 443, and the page says so. A cached result shows its age.
 
 **Why:** "no answer" gave the same advice to a server that is down and one with a wrong TLS setting.
+
+### 2026-12-31: Two exceptions to the page rules
+
+**Type:** spec · **Decided by:** Claude, accepted on merge
+
+- "Keep fixes short and general" (2026-12-29) says that a fix does not mention checking again. A failed DNS lookup is the exception, because checking again is the fix.
+- "Close the gaps found in the page rules" (2026-12-31) says that the fault is ours if no address failed and some were not tested. If the others are not public, the band is amber and the page names both causes.
+
+**Why:** a failed lookup may be temporary, and an address that is not public is a fault in the site's DNS.
 
 ### 2026-12-31: The full backlog is in `plan.md`
 

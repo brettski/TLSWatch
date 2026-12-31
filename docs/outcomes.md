@@ -19,14 +19,13 @@ A **valid** certificate below is trusted, in date and covers the hostname.
 
 ## Band color
 
-The most severe finding sets it.
+The most severe finding sets it. If addresses were found and none is `ok`, the table in [No address could be checked](#no-address-could-be-checked) sets it instead.
 
 | Result | Band |
 | --- | --- |
 | A Critical finding | Red |
 | Otherwise, a Warning finding | Amber |
 | Otherwise, at least one address is `ok` | Green |
-| No finding, and no address is `ok` | Neutral, because the fault is ours |
 | The check did not run | Neutral |
 
 ## Headline
@@ -39,28 +38,30 @@ The most severe finding sets it.
 | No address is `ok` | See [No address could be checked](#no-address-could-be-checked). This wins over a count, however many kinds of problem there are |
 | Two or more kinds of problem | "5 of 15 addresses need attention." |
 | One kind of problem | The headline of its row below |
-| Only `leaf_differs` | The headline of its row below |
-| No address needs attention | "All 4 addresses serve the same valid certificate." With one address: "The only address serves a valid certificate." |
+| `leaf_differs`, and no address needs attention | The headline of its row below |
+| Otherwise | "All 4 addresses serve the same valid certificate." With one address: "The only address serves a valid certificate." |
 
-- **One kind of problem** means one fix, so each row below with a fix of its own is a kind. `dns_partial` is not a kind, because it belongs to no address.
+- **One kind of problem** means one Critical or Warning row below. `dns_partial` is not a kind, because it belongs to no address, so it is ignored when choosing the headline.
 - **Needs attention:** an address with at least one Critical or Warning finding. It counts once, however many it has. An address that failed or is not public counts, because visitors may be sent to it.
 
 **The line below the headline** adds facts, not fixes. It always includes those that apply:
 
 | When | Text |
 | --- | --- |
-| Some addresses are `not_tested`, and another is `ok` or failed | "2 more were not tested, because our IPv6 connection is down. The fault is ours, not the site's." The cause is the `reason`: `ipv6_unavailable` as shown, `time_limit` "the check ran out of time", `probe_error` "our checker had an error". With several causes: "because of a problem on our side" |
+| Some addresses are `not_tested`, and another is not | "2 more were not tested, because our IPv6 connection is down. The fault is ours, not the site's." The cause is the `reason`: `ipv6_unavailable` as shown, `time_limit` "the check ran out of time", `probe_error` "our checker had an error". With several causes: "because of a problem on our side" |
 | `addresses_skipped` is above 0 | "4 were skipped, because we check at most 16." This is no finding |
 | `dns.status` is `partial` | "The IPv6 lookup failed, so some addresses may be missing." |
-| No finding | "It is valid until 20 March 2027. Nothing to fix." |
-| Only `leaf_differs` | "None of them expires soon. Nothing to fix." |
+| One or more addresses need attention, and all the others are `ok` with the same leaf | "The other 3 serve the same valid certificate." With one other: "The other address serves a valid certificate." |
+| No address needs attention, and all serve the same leaf | "It is valid until 20 March 2027.", then "Nothing to fix." if there is no `dns_partial` |
+| No address needs attention, and `leaf_differs` applies | "None of them expires soon.", then "Nothing to fix." if there is no `dns_partial` |
 
 ## Problem list and address table
 
 - **One entry for each kind,** with its addresses, what it means and the fix, stated once. An address with several problems is in each of their entries.
-- **Order:** Critical, then Warning, then Information. Within a severity, the order of the rows in [Certificates](#certificates), [Certificates compared](#certificates-compared), [Addresses](#addresses) and [DNS](#dns), except that `all_endpoints_failed` comes first.
+- **Order:** `all_endpoints_failed`, the Critical rows of [Certificates](#certificates), `older_cert_served`, `cert_expiring_soon`, `endpoint_failed`, `endpoint_blocked`, `dns_partial`, `leaf_differs`. Within one code, the order of its rows.
 - **Address table:** a line shows every status that applies, in the same order. Without any, it shows "Valid" or "Not tested".
 - **Fixes** are as short as possible. They do not assume a web service, because a proxy or load balancer may serve the certificate, and do not say to reload or to check again, unless checking again is the fix. "This server" becomes "these servers" when an entry has several addresses.
+- **Different certificates in one entry:** what it means is given once for each certificate. A headline that gives days uses the earliest.
 
 Text from a certificate, such as a name, is untrusted. A part that is missing is left out.
 
@@ -73,21 +74,21 @@ All are Critical, except `cert_expiring_soon`.
 | Code, entry title | When | Status | Headline | What it means | Fix |
 | --- | --- | --- | --- | --- | --- |
 | `cert_expired`, "Expired" | The leaf is past its end date | Expired | `<count>` serves an expired certificate. | It expired 4 days ago, on 6 January 2027. Browsers show visitors a security warning. | Install a current certificate. |
-| `cert_expired`, "Expired", replaced elsewhere | As above, and an `ok` address serves a valid certificate that starts later | Expired | As above | As above, then: The other addresses serve a new, valid certificate. | Install the new certificate on this server. |
+| `cert_expired`, "Expired", replaced elsewhere | As above, and an `ok` address serves a valid certificate that starts later | Expired | As above | As above, then: Another address serves a new, valid certificate. | Install the new certificate on this server. |
 | `cert_not_yet_valid`, "Not valid yet" | The leaf's start date is in the future | Not valid yet | `<count>` serves a certificate that is not valid yet. | It starts on 12 January 2027. Until then, browsers show visitors a security warning. | Install a certificate that is already valid. |
 | `name_mismatch`, "Wrong name" | The leaf does not cover the hostname | Wrong name | `<count>` serves a certificate for a different name. | It covers www.example.com and example.com, not billing.example.com. Browsers show visitors a security warning. | Install a certificate that includes billing.example.com. |
 | `chain_untrusted`, "Self-signed certificate" | Untrusted, and the leaf's issuer is itself | Not trusted | `<count>` serves a self-signed certificate. | No certificate authority vouches for it. Browsers show visitors a security warning. | Install a certificate from a certificate authority. |
 | `chain_untrusted`, "Incomplete chain" | Untrusted, the server sends only the leaf, and another address with the same leaf is trusted | Not trusted | `<count>` serves an incomplete chain. | The server does not send "Example CA R3". Some browsers, and many apps and scripts, refuse to connect. | Install the full chain file from your certificate provider (often named fullchain.pem). |
 | `chain_untrusted`, "Likely incomplete chain" | Untrusted, the server sends only the leaf, and no address with it is trusted | Not trusted | `<count>` serves a certificate that is not trusted. | The missing certificate is likely "Example CA R3". If that is a private authority, only devices set up to trust it will connect. | As above |
 | `chain_untrusted`, "Expired intermediate" | Untrusted, and a certificate on the leaf's path has expired (see below) | Not trusted | `<count>` serves a chain with an expired certificate. | The intermediate certificate "Example CA R3" expired on 6 January 2027. | Install the current full chain file. |
-| `chain_untrusted`, "Not trusted" | Untrusted, any other case | Not trusted | `<count>` serves a certificate that is not trusted. | No trusted authority was found. Browsers show visitors a security warning. | Install the current full chain file. |
+| `chain_untrusted`, "Not trusted" | Untrusted, any other case | Not trusted | `<count>` serves a certificate that is not trusted. | We could not link it to a public authority that is trusted for websites. If it is from a private authority, only devices set up to trust it will connect. | Install a server certificate from a public certificate authority, with its full chain file. |
 | `cert_expiring_soon`, "Expires soon" (Warning) | The leaf is in date, with under 20% of its lifetime and under 30 days left | Expires soon | `<count>` serves a certificate that expires soon. | It is still valid for 26 days, until 5 February 2027. | Renew the certificate. |
 
 - **Several apply:** each condition is separate. A certificate that is expired and for the wrong name gets both findings. `chain_untrusted` has one cause, the first row that matches.
-- **Different dates in one entry:** the text gives the earliest.
-- **The missing certificate** is the leaf's `issuer` (organization and common name). Nothing is downloaded, and no download is offered.
+- **Names in "Wrong name":** the first three, then "and 12 more". A certificate without names: "It lists no hostname."
+- **The missing certificate** is the leaf's `issuer` (organization and common name). If neither is there: "The server does not send the certificate that issued this one." Nothing is downloaded, and no download is offered.
 - **The cause of an untrusted chain** is decided from the full certificates, because the names in the result are shortened.
-- **Expired intermediate:** start at the leaf and follow each issuer to the served certificate with that subject. The one to name is the first that has expired, is not self-signed, and has no served replacement with the same subject that is in date. An expired certificate off this path did not break the trust, so it is ignored.
+- **Expired intermediate:** start at the leaf and follow each issuer to the served certificate with that subject, never visiting one twice. The one to name is the first that has expired, is not self-signed, and has no served replacement with the same subject that is in date. An expired certificate off this path did not break the trust, so it is ignored.
 - **Limits of `cert_expiring_soon`:** both must hold. Exactly 20% or exactly 30 days left is not reported.
 
 ### Certificates compared
@@ -116,7 +117,8 @@ A failed address is `endpoint_failed` (Warning) if another address is `ok`, and 
 | "No TLS on port 443" | `not_tls` | TLS failed | `<count>` does not complete a secure connection. | Port 443 answers, but not with TLS. | Turn on TLS for port 443. |
 | "Unreadable certificate" | `certificate_unreadable`, `chain_too_large` | TLS failed | As above | The server sends a certificate that we could not read. | Replace the certificate or chain file. |
 | "TLS failed after the certificate" | `alert_<name>` or `handshake_error`, and a certificate was read | TLS failed | As above | The server sends its certificate, but the secure connection then fails. | Check that the private key matches the certificate. |
-| "TLS failed" | `handshake_timeout`, `connection_closed`, or any other `tls_failed` | TLS failed | As above | The server accepts the connection on port 443, but does not complete the TLS handshake. | Check the server's TLS settings. |
+| "TLS failed, cause unknown" | `handshake_error`, and no certificate was read | TLS failed | As above | We could not complete the TLS handshake. The cause can be the server, or a limit of our checker, such as a very large key. | Check the server's TLS settings and the size of its key. |
+| "TLS failed" | `handshake_timeout`, `connection_closed`, or `alert_<name>` without a certificate | TLS failed | As above | The server accepts the connection on port 443, but does not complete the TLS handshake. | Check the server's TLS settings. |
 
 `connection_reset` is a reset while connecting. A reset during the handshake is `connection_closed`.
 
@@ -127,13 +129,13 @@ A failed address is `endpoint_failed` (Warning) if another address is `ok`, and 
 
 ### No address could be checked
 
-These headlines apply when addresses were found and none is `ok`. The page never shows a pass. The entries for the addresses, and for any certificate read, still follow.
+These headlines apply when addresses were found and none is `ok`. The page never shows a pass, and this band color wins over the general rule. The entries for the addresses, and for any certificate read, still follow.
 
 | When, first match | Headline | Band |
 | --- | --- | --- |
-| Every failed address has the status "No answer" | down.example.com could not be checked, because no address answered. | Red |
-| Every failed address has the status "Refused" | down.example.com could not be checked, because every connection was refused. | Red |
-| Every failed address has the status "TLS failed" | down.example.com could not be checked, because no secure connection could be completed. | Red |
+| At least one failed, and all that failed have the status "No answer" | down.example.com could not be checked, because no address answered. | Red |
+| The same, with "Refused" | down.example.com could not be checked, because every connection was refused. | Red |
+| The same, with "TLS failed" | down.example.com could not be checked, because no secure connection could be completed. | Red |
 | Addresses failed in different ways | down.example.com could not be checked, because every connection failed. | Red |
 | None failed, and every address is `blocked` | vpn.example.com could not be checked, because it has no public address. | Amber |
 | None failed, some are `blocked` and some `not_tested` | vpn.example.com could not be checked. Some addresses are not public, and we could not test the others. | Amber |
@@ -175,4 +177,4 @@ Two messages do not stop a check:
 
 ## When checking again can help
 
-Before anything is fixed, a new check can give a different answer for `dns_lookup_failed`, `dns_partial`, a name that was just added, "No answer", `handshake_timeout`, `connection_closed` and `not_tested`. For every other finding, it cannot. A repeat within 60 seconds shows the cached result.
+Before anything is fixed, a new check can give a different answer for `dns_lookup_failed`, `dns_partial`, a name that was just added, "No answer", `handshake_timeout`, `connection_closed` and `not_tested`. `cert_not_yet_valid` ends by itself on the start date. For every other finding, it cannot. A repeat within 60 seconds shows the cached result.

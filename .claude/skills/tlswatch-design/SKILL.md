@@ -5,7 +5,7 @@ description: TLSWatch's own rules for how the page looks and works. Use with the
 
 # TLSWatch design rules
 
-Load `interface-design` as well: it covers the craft, and this file covers what TLSWatch needs. Order of precedence: `docs/spec.md`, `docs/visual-design.md` once it exists, this file, then `interface-design`. Code structure is in `tlswatch-web`.
+Load `interface-design` as well: it covers the craft, and this file covers what TLSWatch needs. Order of precedence: `docs/spec.md`, `docs/outcomes.md`, `docs/visual-design.md` once it exists, this file, then `interface-design`. Code structure is in `tlswatch-web`.
 
 **Who it is for:** someone who has just renewed a certificate, or been told that a site shows a warning. They want to know whether every server has the right certificate and, if not, which one does not.
 

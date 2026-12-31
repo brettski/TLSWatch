@@ -60,7 +60,7 @@ One retry, inside the 15-second limit for the check.
 
 ## Spec check
 
-Run it on the sections a change touches, and on all of `spec.md` and `architecture.md` before each build step starts or when asked. Together they are complete when they state:
+Run it on the sections a change touches, and on all of `spec.md`, `outcomes.md` and `architecture.md` before each build step starts or when asked. Together they are complete when they state:
 
 - inputs, outputs and their formats, including every error case;
 - limits, with actual numbers;
@@ -112,7 +112,7 @@ A change to the reviewer or `tlswatch-security` also reruns the planted-bug test
 ## Pull request checklist
 
 - [ ] `docs/decisions.md` has an entry for each decision, feature and fix in the diff.
-- [ ] `docs/spec.md` and `docs/architecture.md` match the change, and settled items have left "Open decisions" in `docs/plan.md`.
+- [ ] `docs/spec.md`, `docs/outcomes.md` and `docs/architecture.md` match the change, and settled items have left "Open decisions" in `docs/plan.md`.
 - [ ] A finished build step is marked in `docs/plan.md`, and its status is current.
 - [ ] A new rule for Claude is in the `CLAUDE.md` of the directory it applies to, and in the root file only if every request needs it.
 - [ ] The change was reviewed (see [Independent review](#independent-review)), or is of a kind that skips it.

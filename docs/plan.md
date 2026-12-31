@@ -22,7 +22,7 @@ Steps 1 and 2 are complete. Step 3, the findings, is next. The checker page's de
 
 ## Open decisions
 
-- [ ] Decide how the result gives the cause of `chain_untrusted`, and the name and end date of an expired intermediate. The probe finds them in the full certificates, and the result has no field for them. Blocks step 3.
+- [ ] Define the fields of an entry in `findings`. They include the cause of `chain_untrusted`, and the name and end date of an expired intermediate, because the probe finds these in the full certificates. Each field needs a size limit. Blocks step 3.
 - [ ] Handle the start-up delay. Proposed: an instance accepts checks only after its own IPv4 and IPv6 connections work, and the checker keeps one instance warm. The delay was measured with Cloud NAT and may differ without it.
 - [ ] Set the retention period for request records and contacts (90 days proposed for request records).
 - [ ] Define `POST /api/check` and the endpoint for contact messages: request fields, response, and the status code and message for refused, limited and failed requests. A request id sent with a message comes from the browser, so it proves nothing. Blocks step 5.
