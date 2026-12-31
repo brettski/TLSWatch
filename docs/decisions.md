@@ -31,6 +31,23 @@ The first `npm audit` run failed on four denial-of-service advisories in `ws` 8.
 **Why:** `wrangler` has no fixed release yet. `ws` is used only for local development and is not deployed.
 **Rejected:** `npm audit fix --force`, which downgrades `wrangler` to 3.107.3.
 
+### 2026-12-31: Refuse a check when the bot check or a limit cannot be verified
+
+**Type:** spec · **Decided by:** owner, on Claude's proposal
+
+The request is recorded, and the visitor sees "try again later".
+
+**Why:** if it were allowed, an outage of either control would open the probe to unlimited use.
+
+### 2026-12-31: Independent review before the owner's
+
+**Type:** process · **Decided by:** owner; the wording by Claude, accepted on merge
+
+The `code-reviewer` agent reviews each change that affects behavior, and only reports. Medium findings and higher block unless the owner accepts them. The `tlswatch-security` skill holds the security rules, for the author and the reviewer. The `pm` skill says when a review runs. The reviewer has no editing tools (owner): it breaks code for its experiments through Bash, in its own worktree.
+
+**Why:** the author of a change does not see its own mistakes. A reviewer without the author's context does not share its assumptions.
+**Rejected:** the reviewer fixing what it finds; reviewing a change with the rules that same change edits; starting at the `xhigh` effort level, unless `high` misses planted bugs.
+
 ### 2026-12-29: Design review commands
 
 **Type:** tooling · **Decided by:** owner; the order of use by Claude, accepted on merge ([PR 27](https://github.com/brettski/tlswatch/pull/27))
