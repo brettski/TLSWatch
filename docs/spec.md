@@ -28,7 +28,7 @@ One synchronous call, `POST /v1/check`, runs a complete check of one hostname an
 1. Normalise the hostname to lower case without a trailing dot, and reject IP addresses, single-label names and reserved names (see [Hostnames](#hostnames)). A rejected request gets HTTP 400 and no result (see [Result format](#result-format)).
 2. Resolve A and AAAA records and keep the CNAME path. Check at most 16 addresses, and report any that were skipped.
 3. Refuse any address that is not publicly routable (see [Abuse controls](#abuse-controls)).
-4. Connect to each address directly and complete one TLS handshake with the hostname as SNI. Use identical client settings for every address, so differences come from the server.
+4. Connect to each address directly and complete one TLS handshake with the hostname as SNI. Use identical client settings for every address, so differences come from the host.
 5. Record the certificate chain first, then validate it as a separate step.
 6. Close the connection. No HTTP request is sent, so redirects are not followed.
 7. Evaluate the findings and return the result.
@@ -36,7 +36,7 @@ One synchronous call, `POST /v1/check`, runs a complete check of one hostname an
 **Rules**
 
 - **Invalid certificates must be readable.** Trust, hostname and dates are checked after the certificate is recorded, against a versioned root bundle.
-- **Old servers must be readable.** The probe accepts TLS 1.0 and later. The result is the version negotiated, not a list of versions accepted.
+- **Old hosts must be readable.** The probe accepts TLS 1.0 and later. The result is the version negotiated, not a list of versions accepted.
 - **No session resumption.** Each check must receive the certificate again.
 - **Limits:** 3 seconds for DNS, 5 to connect, 5 for the handshake, 15 in total, with 8 addresses in parallel. An address that the total limit cuts off is `not_tested`.
 - **One retry after a timeout:** an address that timed out is tried once more, after every address had its first attempt and within the total limit. Other failures are not retried. If only one attempt read a certificate, that attempt is reported. Otherwise the retry is reported, unless it ended as `not_tested`.
@@ -45,7 +45,7 @@ One synchronous call, `POST /v1/check`, runs a complete check of one hostname an
 - **One failure does not fail the check.** Each address carries its own status.
 - **A DNS failure is a result, not a probe error.** With no address to test, the probe makes no connection and returns HTTP 200 with an empty `endpoints` list. If only the A or only the AAAA lookup fails, it checks the addresses it found.
 - **IPv6 may be untestable.** If the probe's own IPv6 connectivity is down, it reports AAAA addresses as `not_tested`, because the fault is not the site's.
-- **Unreadable servers:** a server limited to DHE key exchange, a certificate with a negative serial number, an RSA key over 8192 bits or a type of key the probe does not know is reported as `tls_failed` with the reason and no certificate.
+- **Unreadable hosts:** a host limited to DHE key exchange, a certificate with a negative serial number, an RSA key over 8192 bits or a type of key the probe does not know is reported as `tls_failed` with the reason and no certificate.
 
 ### Hostnames
 
@@ -101,7 +101,7 @@ The example is illustrative and lists only the leaf certificate.
 - **Certificate names:** `subject` and `issuer` hold `common_name`, `organization` and `country`, each left out if the certificate does not have it. The object can be empty: some certificates have no subject and list their hostnames in `names` only.
 - **Certificate algorithms:** `key_algorithm` is the certificate's own key. `signature_algorithm` is how the issuer signed it, key type first, such as `ECDSA-SHA384` or `RSA-SHA256`. An algorithm the probe does not recognise is given as its object identifier, such as `1.2.840.10045.4.3.99`.
 - **Fingerprints** are always SHA-256 of the whole certificate, whatever hash its signature uses.
-- **Size limits:** a server chooses what it sends, so the result is limited to 256 KiB of compact JSON. The verdicts always use everything the server sent, and each cut is visible in the result.
+- **Size limits:** a host chooses what it sends, so the result is limited to 256 KiB of compact JSON. The verdicts always use everything the host sent, and each cut is visible in the result.
 
   | Limit | Shown by |
   | --- | --- |
@@ -123,7 +123,7 @@ The example is illustrative and lists only the leaf certificate.
   | `lookup_failed` | No address was found, and at least one lookup timed out or returned an error, even if the other answered NXDOMAIN. Trying again may work |
 
 - **Rejected requests:** the body is `{"error": "<code>", "request_id": "<id>"}`. The codes are `invalid_request` (malformed body, unknown protocol or a `request_id` that is too long), `invalid_host` and `port_not_allowed`.
-- **Endpoint status:** `ok`, `connect_failed`, `timeout`, `tls_failed`, `blocked` or `not_tested`. `ok` means a certificate was read, not that it is valid. It includes a server that ends the handshake because it requires a client certificate: it asked for one, then closed the connection or sent an alert that fits, such as `bad_certificate` or `handshake_failure`.
+- **Endpoint status:** `ok`, `connect_failed`, `timeout`, `tls_failed`, `blocked` or `not_tested`. `ok` means a certificate was read, not that it is valid. It includes a host that ends the handshake because it requires a client certificate: it asked for one, then closed the connection or sent an alert that fits, such as `bad_certificate` or `handshake_failure`.
 - **Failed handshake after the certificate:** the status is `tls_failed`, `timeout` or, if the total limit cut it off, `not_tested`. The certificate fields are filled in if the certificate was read.
 - **Reason codes:** every status except `ok` has a `reason`.
 
@@ -131,7 +131,7 @@ The example is illustrative and lists only the leaf certificate.
   | --- | --- |
   | `connect_failed` | `connection_refused`, `connection_reset`, `unreachable` (any other rejection by the network or a firewall) |
   | `timeout` | `connect_timeout`, `handshake_timeout` |
-  | `tls_failed` | `alert_<name>` (the server's TLS alert in lower case, such as `alert_handshake_failure`, or its number if it has no name), `not_tls`, `connection_closed`, `certificate_unreadable`, `chain_too_large`, `handshake_error` |
+  | `tls_failed` | `alert_<name>` (the host's TLS alert in lower case, such as `alert_handshake_failure`, or its number if it has no name), `not_tls`, `connection_closed`, `certificate_unreadable`, `chain_too_large`, `handshake_error` |
   | `blocked` | `address_not_public` |
   | `not_tested` | `ipv6_unavailable`, `time_limit`, `probe_error` (a fault in the probe itself, including a crash while it checked this address) |
 
@@ -172,16 +172,16 @@ The page answers one question first: do all addresses serve the same valid certi
 
 **Why the service exists** is explained on the start page in four short points:
 
-1. **One name, many servers.** A hostname often points to several servers. Each one needs its own copy of the certificate.
-2. **A renewal can miss one.** Your browser reaches one server at a time, so an old certificate can stay hidden until it expires.
-3. **Renewals come more often.** From 10 February 2027, new Let's Encrypt certificates last [64 days by default](https://letsencrypt.org/2026/10/07/64-day-certs), down from 90. Each renewal has to reach every server.
-4. **We check each address.** You get one answer, and any address that differs. Servers that share an address are checked as one.
+1. **One name, many hosts.** A hostname often points to several hosts. Each one needs its own copy of the certificate.
+2. **A renewal can miss one.** Your browser reaches one host at a time, so an old certificate can stay hidden until it expires.
+3. **Renewals come more often.** From 10 February 2027, new Let's Encrypt certificates last [64 days by default](https://letsencrypt.org/2026/10/07/64-day-certs), down from 90. Each renewal has to reach every host.
+4. **We check each address.** You get one answer, and any address that differs. Hosts that share an address are checked as one.
 
 The link to the source is on the page. The third point reads correctly before and after that date, and needs an update when the default changes again.
 
 **Footer,** on every page: About, Contact, What we store (the privacy statement), Terms of use, Why we contacted your server (see [Abuse controls](#abuse-controls)) and Source code. The start page has no other links to About and Contact.
 
-**About** describes the service only, not who runs it: why it exists, what a check does and does not do, and a link to the source code. It names the limits: at most 16 addresses, servers that share an address are checked as one, and one region.
+**About** describes the service only, not who runs it: why it exists, what a check does and does not do, and a link to the source code. It names the limits: at most 16 addresses, hosts that share an address are checked as one, and one region.
 
 The page states the region and time of the check. How the page looks is in [`visual-design.md`](visual-design.md).
 

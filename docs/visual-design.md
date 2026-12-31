@@ -2,7 +2,7 @@
 
 How the checker page looks: colors, type, spacing and components. What the page shows is in [`spec.md`](spec.md#public-checker), and its messages are in [`outcomes.md`](outcomes.md). The rules behind it, such as contrast and accessibility, are in the [`tlswatch-design` skill](../.claude/skills/tlswatch-design/SKILL.md).
 
-![The result page for one outdated server, with made-up data](images/checker-outdated-server.png)
+![The result page for one outdated host, with made-up data](images/checker-outdated-host.png)
 
 **Idea:** the answer fills a colored band with one large sentence. Below it the page is plain black on white, and every address has its own line.
 
@@ -120,7 +120,7 @@ An information finding, such as different valid certificates, comes last under i
 | Start | A question as the heading, a larger form, and why the service exists, in a neutral band: four short points in four columns, two below 1100 px and one below 640 px. The link is white and underlined |
 | Checking | The hostname, a moving bar, what is happening, and the seconds so far. The Check button turns gray and reads "Checking…", but keeps focus |
 | Mistyped hostname | A message under the field that says what to type |
-| Host could not be checked | The reason as the verdict, the next step, then the lookups or addresses |
+| Hostname could not be checked | The reason as the verdict, the next step, then the lookups or addresses |
 | About, What we store, Terms of use, Why we contacted your server | The small hostname form in the header, the title at the size of a verdict, then each part under a line: its heading on the left, the text on the right. No band |
 | Contact page | The small hostname form in the header, then the contact form. No band |
 | Message not sent | Above Send, in `bad`: that it was not sent, why, and what to do. What was typed stays |

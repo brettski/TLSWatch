@@ -4,13 +4,17 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
-### 2026-12-31: Fixes say "this host"
+### 2026-12-31: Say "host", not "server"
 
-**Type:** spec · **Decided by:** owner
+**Type:** spec · **Decided by:** owner; the exceptions by Claude, accepted on merge
 
-"Install the new certificate on this server" becomes "on this host", or "on these hosts" for several addresses.
+Every text on the page, and every document that describes what is checked, says "host" for whatever answers at an address. The checked name is a "hostname". The rule is in [`outcomes.md`](outcomes.md#problem-list-and-address-table). "Server" stays in:
 
-**Why:** not recorded.
+- established terms: "name server", "mail server" and "server certificate";
+- the footer link "Why we contacted your server", because "your host" can be read as the hosting company;
+- our own servers, code, tests, the `tlswatch-security` skill and earlier entries in this log.
+
+**Why:** "server" may be wrong. Every server is a host, but not every host is a server: a proxy, load balancer, firewall or other device can serve the certificate.
 
 ### 2026-12-31: Show the names on a certificate for the wrong name
 

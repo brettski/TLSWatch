@@ -10,7 +10,7 @@ How a check runs and the format of its result are in [`spec.md`](spec.md). Icons
 2. **DNS:** no address found? One DNS finding, then stop.
 3. **Each address:** failed (`connect_failed`, `timeout` or `tls_failed`), `blocked`, `not_tested` or `ok`.
 4. **Each certificate read,** including one from a failed handshake: dates, name and trust. A `not_tested` address gets no certificate finding.
-5. **Certificates compared** with each other: only those from `ok` addresses, because a server whose handshake fails has not shown that its certificate works.
+5. **Certificates compared** with each other: only those from `ok` addresses, because a host whose handshake fails has not shown that its certificate works.
 6. **Headline and band color.**
 
 Findings come from one result alone. Rules that need history or an expected certificate belong outside the probe. TLS version and cipher produce no finding or grade.
@@ -74,6 +74,8 @@ If at least one address is `ok`, a small line in the band says: "We checked shop
 - **Fixes** are as short as possible. They do not assume a web service, because a proxy or load balancer may serve the certificate, and do not say to reload or to check again, unless checking again is the fix. "This host" becomes "these hosts" when an entry has several addresses.
 - **Different certificates in one entry:** what it means is given once for each certificate. A headline that gives days uses the earliest.
 
+**Words:** a "host" is whatever answers at an address: a server, proxy, load balancer, firewall or other device. Every text on the page says "host", not "server", except in "name server", "server certificate" and "Why we contacted your server". The checked name is always a "hostname", never a "host".
+
 Text from a certificate, such as a name, is untrusted. A part that is missing is left out.
 
 ### Names on the certificate
@@ -102,15 +104,15 @@ All are Critical, except `cert_expiring_soon`.
 | `cert_not_yet_valid`, "Not valid yet" | The leaf's start date is in the future | Not valid yet | `<count>` serves a certificate that is not valid yet. | It starts on 12 January 2027. Until then, browsers show visitors a security warning. | Install a certificate that is already valid. |
 | `name_mismatch`, "Wrong name" | The leaf does not cover the hostname | Wrong name | `<count>` serves a certificate for a different name. | It covers www.example.com and example.com, not billing.example.com. Browsers show visitors a security warning. | Install a certificate that includes billing.example.com. |
 | `chain_untrusted`, "Self-signed certificate" | Untrusted, and the leaf's issuer is itself | Not trusted | `<count>` serves a self-signed certificate. | No certificate authority vouches for it. Browsers show visitors a security warning. | Install a certificate from a certificate authority. |
-| `chain_untrusted`, "Incomplete chain" | Untrusted, the server sends only the leaf, and another address with the same leaf is trusted | Not trusted | `<count>` serves an incomplete chain. | The server does not send "Example CA R3". Some browsers, and many apps and scripts, refuse to connect. | Install the full chain file from your certificate provider (often named fullchain.pem). |
-| `chain_untrusted`, "Likely incomplete chain" | Untrusted, the server sends only the leaf, and no address with it is trusted | Not trusted | `<count>` serves a certificate that is not trusted. | The missing certificate is likely "Example CA R3". If that is a private authority, only devices set up to trust it will connect. | As above |
+| `chain_untrusted`, "Incomplete chain" | Untrusted, the host sends only the leaf, and another address with the same leaf is trusted | Not trusted | `<count>` serves an incomplete chain. | The host does not send "Example CA R3". Some browsers, and many apps and scripts, refuse to connect. | Install the full chain file from your certificate provider (often named fullchain.pem). |
+| `chain_untrusted`, "Likely incomplete chain" | Untrusted, the host sends only the leaf, and no address with it is trusted | Not trusted | `<count>` serves a certificate that is not trusted. | The missing certificate is likely "Example CA R3". If that is a private authority, only devices set up to trust it will connect. | As above |
 | `chain_untrusted`, "Expired intermediate" | Untrusted, and a certificate on the leaf's path has expired (see below) | Not trusted | `<count>` serves a chain with an expired certificate. | The intermediate certificate "Example CA R3" expired on 6 January 2027. | Install the current full chain file. |
 | `chain_untrusted`, "Not trusted" | Untrusted, any other case | Not trusted | `<count>` serves a certificate that is not trusted. | We could not link it to a public authority that is trusted for websites. If it is from a private authority, only devices set up to trust it will connect. | Install a server certificate from a public certificate authority, with its full chain file. |
 | `cert_expiring_soon`, "Expires soon" (Warning) | The leaf is in date, with under 20% of its lifetime and under 30 days left | Expires soon | `<count>` serves a certificate that expires soon. | It is still valid for 26 days, until 5 February 2027. | Renew the certificate. |
 
 - **Several apply:** each condition is separate. A certificate that is expired and for the wrong name gets both findings. `chain_untrusted` has one cause, the first row that matches.
 - **Names in "Wrong name":** the three [closest to the hostname](spec.md#order-of-names), then "and 12 more", which counts every other name on the certificate. The address table lists them too (see [Names on the certificate](#names-on-the-certificate)). A certificate without names: "It lists no hostname."
-- **The missing certificate** is the leaf's `issuer` (organization and common name). If neither is there: "The server does not send the certificate that issued this one." Nothing is downloaded, and no download is offered.
+- **The missing certificate** is the leaf's `issuer` (organization and common name). If neither is there: "The host does not send the certificate that issued this one." Nothing is downloaded, and no download is offered.
 - **The cause of an untrusted chain** is decided from the full certificates, because the names in the result are shortened.
 - **Expired intermediate:** start at the leaf and follow each issuer to the served certificate with that subject, never visiting one twice. The one to name is the first that has expired, is not self-signed, and has no served replacement with the same subject that is in date. An expired certificate off this path did not break the trust, so it is ignored.
 - **Limits of `cert_expiring_soon`:** both must hold. Exactly 20% or exactly 30 days left is not reported. Let's Encrypt recommends [renewing with a third of the lifetime left](https://letsencrypt.org/docs/integration-guide/), so a share of a third or more would flag healthy sites, and 20% leaves a margin. Without the 30-day limit, a 365-day certificate would be reported 73 days before it ends.
@@ -119,14 +121,14 @@ All are Critical, except `cert_expiring_soon`.
 
 | Code, entry title | When | Severity | Status | Headline | What it means | Fix |
 | --- | --- | --- | --- | --- | --- | --- |
-| `older_cert_served`, "Older certificate" | The leaf starts earlier, by any amount, than a valid leaf of the same key type (RSA or ECDSA, whatever the size) on another address | Warning | Older certificate | `<count>` serves an older certificate. | It was issued on 2 December 2026, the new one on 20 December 2026. | Install the new certificate on this host, unless each server has its own on purpose. |
+| `older_cert_served`, "Older certificate" | The leaf starts earlier, by any amount, than a valid leaf of the same key type (RSA or ECDSA, whatever the size) on another address | Warning | Older certificate | `<count>` serves an older certificate. | It was issued on 2 December 2026, the new one on 20 December 2026. | Install the new certificate on this host, unless each host has its own on purpose. |
 | `older_cert_served` with `cert_expiring_soon`, "Older certificate, expires soon" | Both apply to the same address | Warning | Older certificate, and Expires soon | `<count>` serves an older certificate that expires in 9 days. | It was issued on 21 October 2026, the new one on 20 December 2026. It expires on 19 January 2027. | Install the new certificate on this host. |
 | `leaf_differs`, "Different certificates" | `ok` addresses serve two or more different valid leaves, leaving out those that are `older_cert_served` | Information | Valid | The 4 addresses serve 2 different valid certificates. | Some sites do this on purpose, such as an RSA and ECDSA pair, to support older devices. | None |
 
 - An expired certificate, or one for another name, is never also `older_cert_served`: "expired" covers the more serious problem, and a certificate for another name is not an earlier version of the right one.
 - The newer certificate must be valid, so the page never advises installing a broken one.
 - The issuer and the list of names play no part, because both can change in a normal renewal.
-- "Unless each server has its own on purpose" is there because, from outside, that looks the same as a missed server. The page does not guess why an older certificate is still served.
+- "Unless each host has its own on purpose" is there because, from outside, that looks the same as a missed host. The page does not guess why an older certificate is still served.
 - An older certificate that expires soon is one entry and one kind of problem, because one fix solves both. If some older certificates expire soon and others do not, they are two kinds. The headline gives the days left of the earliest.
 - `leaf_differs` appears under "Good to know". Its addresses do not need attention.
 
@@ -136,13 +138,13 @@ A failed address is `endpoint_failed` (Warning) if another address is `ok`, and 
 
 | Entry title | `reason` | Status | Headline | What it means | Fix |
 | --- | --- | --- | --- | --- | --- |
-| "No answer" | `connect_timeout`, `unreachable` | No answer | `<count>` does not answer. | No connection on port 443. Visitors sent there may see the site fail. | Check the server and its firewall, or remove its address from DNS. |
-| "Refused" | `connection_refused`, `connection_reset` | Refused | `<count>` refuses the connection. | The server refuses connections on port 443. | Check that something is listening on port 443. |
+| "No answer" | `connect_timeout`, `unreachable` | No answer | `<count>` does not answer. | No connection on port 443. Visitors sent there may see the site fail. | Check the host and its firewall, or remove its address from DNS. |
+| "Refused" | `connection_refused`, `connection_reset` | Refused | `<count>` refuses the connection. | The host refuses connections on port 443. | Check that something is listening on port 443. |
 | "No TLS on port 443" | `not_tls` | TLS failed | `<count>` does not complete a secure connection. | Port 443 answers, but not with TLS. | Turn on TLS for port 443. |
-| "Unreadable certificate" | `certificate_unreadable`, `chain_too_large` | TLS failed | As above | The server sends a certificate that we could not read, or more than 100 KiB of certificates, which is our limit. | Replace the certificate or chain file. |
-| "TLS failed after the certificate" | `alert_<name>` or `handshake_error`, and a certificate was read | TLS failed | As above | The server sends its certificate, but the secure connection then fails. | Check that the private key matches the certificate. |
-| "TLS failed, cause unknown" | `handshake_error`, and no certificate was read | TLS failed | As above | We could not complete the TLS handshake. The cause can be the server, or a limit of our checker, such as a very large key. | Check the server's TLS settings and the size of its key. |
-| "TLS failed" | `handshake_timeout`, `connection_closed`, or `alert_<name>` without a certificate | TLS failed | As above | The server accepts the connection on port 443, but does not complete the TLS handshake. | Check the server's TLS settings. |
+| "Unreadable certificate" | `certificate_unreadable`, `chain_too_large` | TLS failed | As above | The host sends a certificate that we could not read, or more than 100 KiB of certificates, which is our limit. | Replace the certificate or chain file. |
+| "TLS failed after the certificate" | `alert_<name>` or `handshake_error`, and a certificate was read | TLS failed | As above | The host sends its certificate, but the secure connection then fails. | Check that the private key matches the certificate. |
+| "TLS failed, cause unknown" | `handshake_error`, and no certificate was read | TLS failed | As above | We could not complete the TLS handshake. The cause can be the host, or a limit of our checker, such as a very large key. | Check the host's TLS settings and the size of its key. |
+| "TLS failed" | `handshake_timeout`, `connection_closed`, or `alert_<name>` without a certificate | TLS failed | As above | The host accepts the connection on port 443, but does not complete the TLS handshake. | Check the host's TLS settings. |
 
 `connection_reset` is a reset while connecting. A reset during the handshake is `connection_closed`.
 
@@ -171,7 +173,7 @@ If any address is `not_tested` and none failed, the page offers Try again.
 
 | Code, entry title | When | Severity | Headline | What it means | Fix |
 | --- | --- | --- | --- | --- | --- |
-| `dns_name_not_found`, "Name not found" | `dns.status` is `name_not_found` | Critical | shpo.example.com could not be checked, because the name does not exist. | DNS has no record of it, so there is no server to connect to. | Check the spelling. If the name is new, wait a few minutes. |
+| `dns_name_not_found`, "Name not found" | `dns.status` is `name_not_found` | Critical | shpo.example.com could not be checked, because the name does not exist. | DNS has no record of it, so there is no host to connect to. | Check the spelling. If the name is new, wait a few minutes. |
 | `dns_no_addresses`, "No address" | `no_addresses` | Critical | www.example.com could not be checked, because the name has no address. | The name exists in DNS, but has no A or AAAA record. | Add an A or AAAA record. |
 | `dns_lookup_failed`, "DNS lookup failed" | `lookup_failed` | Warning | www.example.com could not be checked, because DNS did not answer. | The fault may be temporary, or not the site's. | Check again. If it repeats, check the domain's name servers. |
 | `dns_partial`, "DNS lookup partly failed" | `partial` | Warning | None of its own: see [Headline](#headline) | The IPv6 lookup failed, so some addresses may be missing. | As above |
@@ -191,7 +193,7 @@ There is no result and no finding. The status codes and the response belong to `
 | Over the daily total | This check did not run. The checker has reached its limit for today. Try again tomorrow. | Band |
 | The bot check failed | This check did not run. We could not confirm that you are a person. Try again. | Band |
 | The bot check or a limit could not be verified | This check did not run. The fault is ours, not your site's. Try again later. | Band |
-| The hostname has opted out | This check did not run. The owner of this host asked us not to check it. | Band |
+| The hostname has opted out | This check did not run. The owner of this hostname asked us not to check it. | Band |
 | The probe did not answer, or rejected our own call (`invalid_request`, `port_not_allowed`) | This check did not run. The fault is ours, not your site's. Try again in a minute. | Band |
 
 Two messages do not stop a check:

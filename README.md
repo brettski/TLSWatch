@@ -1,6 +1,6 @@
 # TLSWatch
 
-TLSWatch checks which TLS certificate every server behind a hostname actually serves. A renewed certificate can be missing from one address while the others are correct; TLSWatch checks each address separately and reports the differences.
+TLSWatch checks which TLS certificate every host behind a hostname actually serves. A renewed certificate can be missing from one address while the others are correct; TLSWatch checks each address separately and reports the differences.
 
 **Status:** early development, not usable yet. See the [plan](docs/plan.md#status).
 
