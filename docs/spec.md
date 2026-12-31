@@ -193,6 +193,15 @@ The page answers one question first: do all addresses serve the same valid certi
 - **Fixes** are as short as possible: "Install a certificate that includes www.example.com." They do not assume a web service, because a proxy or load balancer may serve the certificate, and do not say to reload or to check again.
 - **Accessibility:** the page is built to WCAG 2.2 level AA. Keyboard focus is never lost: the Check button stays focusable during a check and ignores a second press, and Try again moves focus to it. The site does not claim full conformance, because no one has tested it with a screen reader.
 
+**Why the service exists** is explained on the start page in four short points:
+
+1. **One name, many servers.** A hostname often points to several servers. Each one holds its own copy of the certificate.
+2. **A renewal can miss one.** Your browser reaches one server at a time, so an old certificate can stay hidden until it expires.
+3. **Renewals come more often.** From 10 February 2027, new Let's Encrypt certificates last [64 days by default](https://letsencrypt.org/2026/10/07/64-day-certs), down from 90. Each renewal has to reach every server.
+4. **We ask them all.** You get one answer, and the address of any server that differs.
+
+The link to the source is on the page. The third point reads correctly before and after that date, and needs an update when the default changes again.
+
 The page states the region and time of the check. How the page looks is in [`visual-design.md`](visual-design.md).
 
 ## Request records and contacts

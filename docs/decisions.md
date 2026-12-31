@@ -48,6 +48,15 @@ The `code-reviewer` agent reviews each change that affects behavior, and only re
 **Why:** the author of a change does not see its own mistakes. A reviewer without the author's context does not share its assumptions.
 **Rejected:** the reviewer fixing what it finds; reviewing a change with the rules that same change edits; starting at the `xhigh` effort level, unless `high` misses planted bugs.
 
+### 2026-12-31: Say on the start page that renewals come more often
+
+**Type:** spec · **Decided by:** owner; the wording by Claude, accepted on merge
+
+The start page gives shorter certificate lifetimes as a reason for the service, with a link to [Let's Encrypt's announcement](https://letsencrypt.org/2026/10/07/64-day-certs).
+
+**Why:** shorter lifetimes mean more renewals, and each one has to reach every server.
+**Rejected:** a figure for how much more often, because it depends on when each site renews.
+
 ### 2026-12-31: Show the total days of each certificate
 
 **Type:** spec · **Decided by:** owner; the wording by Claude, accepted on merge
