@@ -175,6 +175,7 @@ The checker connects to hosts chosen by strangers. How these rules are enforced 
 - Require a bot check for each check.
 - Limit checks per visitor IP and per target hostname, and cache each result for 60 seconds.
 - Apply a daily total.
+- If the bot check or a limit cannot be verified, refuse the check, record the request, and show "try again later".
 
 **Visitor access:** no sign-up or email address is needed to run a check. People on a shared network share one IP allowance, so it should be generous.
 
