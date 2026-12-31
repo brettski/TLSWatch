@@ -105,7 +105,7 @@ The example is illustrative and lists only the leaf certificate.
 
   | Limit | Shown by |
   | --- | --- |
-  | 100 names for each certificate | `names_omitted` in the certificate |
+  | 100 names for each certificate, the [closest to the hostname](#order-of-names) | `names_omitted` in the certificate |
   | 10 certificates for each address | `chain_omitted` in the endpoint |
   | 128 KiB for all entries in `certificates`, leaves first | `certificates_omitted` in the result. A fingerprint without an entry belongs to an omitted certificate |
   | 256 characters for each text from a certificate | `…` as the last character |
@@ -139,6 +139,16 @@ The example is illustrative and lists only the leaf certificate.
 - **Storage fit:** each entry in `endpoints` becomes a check result row, and each entry in `certificates` a certificate row.
 - **Key exchange:** recorded because the handshake already reveals it. It is not shown in the checker.
 
+### Order of names
+
+The `names` of each certificate are listed closest to the checked hostname first, and the first 100 in this order are kept.
+
+1. Compare a DNS name with the hostname label by label, from the last label, ignoring upper and lower case. Stop at the first difference, or when either name has no labels left.
+2. The number of equal labels decides: more is closer. A `*` equals any one label.
+3. Names with the same number keep their order in the certificate. IP addresses come after all DNS names, in their order in the certificate.
+
+For `billing.example.com`, a certificate with `shop.example.net`, `example.com`, `*.example.com`, `www.example.com` and `192.0.2.1` lists `*.example.com` (3), `example.com` (2), `www.example.com` (2), `shop.example.net` (0), `192.0.2.1`. A name that covers the hostname is therefore always first.
+
 ## Findings
 
 The findings, with their conditions, severities, messages and fixes, are in [`outcomes.md`](outcomes.md).
@@ -151,10 +161,11 @@ The page answers one question first: do all addresses serve the same valid certi
 2. **Verdict:** one sentence, with a smaller line below. It names a single kind of problem and only counts addresses if there are several (see [Headline](outcomes.md#headline)).
 3. **Findings:** one entry for each kind of problem, worst first (see [Problem list](outcomes.md#problem-list-and-address-table)).
 4. **Address table:** one line for each address, even when several serve the same certificate: IP, status, short fingerprint, issuer (organization and common name), start and end dates, days left, total days of the certificate's lifetime, share of lifetime used, TLS version and cipher. Addresses with a problem come first. The status column shows every problem the address has, and each one links to its entry in the findings. An address in the findings links back to its line. A certificate read during a failed handshake is shown. An untested address shows none. If a certificate was left out to limit the size of the result, the line shows its fingerprint and "details left out".
+   - **Names:** under the line of an address with the status "Wrong name", and only there, a second row lists the names on its certificate, closest to the hostname first. Up to 8 names show in full. With more, it shows the closest 3 and a control that opens the list: "Show all 60 names", or "Show 100 of 140 names" if `names_omitted` is above 0. An opened list then ends with "40 more are not listed, because we keep 100 names of each certificate." Without any name, there is no second row.
 5. **Raw result:** the JSON, available to copy.
 6. **Contact form:** shown below the result, which never depends on it. It also has a page of its own, so it can be used without a check. It has one checkbox, unticked at first: be emailed when TLSWatch monitoring launches.
 
-- **Only the entered name is checked.** If at least one address is `ok`, a small line under the verdict says: "We checked shop.example.com only. Redirects are not followed, so check other names separately." For a name with two labels, such as `example.com`, it says "other names, such as www.example.com,". For a name that starts with `www.`, it suggests the name without it.
+- **Only the entered name is checked.** Redirects are not followed, and a small line under the verdict says so (see [Only this name was checked](outcomes.md#only-this-name-was-checked)).
 - **Accessibility:** the page is built to WCAG 2.2 level AA. Keyboard focus is never lost: the Check button stays focusable during a check and ignores a second press, and Try again moves focus to it. The site does not claim full conformance, because no one has tested it with a screen reader.
 
 **Why the service exists** is explained on the start page in four short points:

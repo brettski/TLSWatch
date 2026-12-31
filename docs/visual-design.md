@@ -61,7 +61,7 @@ Large text is tightened by 0.012 to 0.025 em. Dates and numbers in the table use
 
 ## Components
 
-**Verdict band.** The hostname, one large sentence, and one or two plain sentences. Then one block per address: a problem address is a black block, a good one an outlined check, an untested one a dashed outline. A black block also shows its IP, unless there are two or more kinds of problem. The blocks are hidden from screen readers, because the table says the same. Last, at 14 px, the line that says only this name was checked.
+**Verdict band.** The hostname, one large sentence, then the facts that apply in plain sentences, if any. Then one block per address: a problem address is a black block, a good one an outlined check, an untested one a dashed outline. A black block also shows its IP, unless there are two or more kinds of problem. The blocks are hidden from screen readers, because the table says the same. Last, at 14 px, the line that says only this name was checked.
 
 **Finding.** Under the heading "What to fix", or "What to fix, worst first" if there are several. On the left, the status icon, a short title, the severity word, the number of addresses and the addresses. On the right, what it means and, in bold, the fix. The verdict's detail is not repeated. An older certificate that expires soon is one entry, titled "Older certificate, expires soon".
 
@@ -80,6 +80,13 @@ An information finding, such as different valid certificates, comes last under i
 | Lifetime | Days left of the total and percent used, the bar, start and end dates |
 | Certificate | Issuer and short fingerprint, then what is wrong with it, if anything. Also shown when the handshake failed, if a certificate was read |
 | Connection | TLS version and cipher |
+
+**Names on the certificate.** For "Wrong name", a second row under the address's line, from the Status column to the right edge, at 14 px. It has the same tint and no line above it. On a phone, it is the last part of the block. It starts with "Names on this certificate:" in bold, or "Names on this certificate include:" if the list is folded, then the names with commas between them. Which names show, and when the list is folded, is in the [spec](spec.md#public-checker).
+
+![A certificate with 60 names, folded, with made-up data](images/checker-certificate-names.png)
+
+- **Folded list:** a native `<details>`. Its control has an arrow and underlined text, and reads "Hide names" when open. While it is closed, screen readers skip the names. The names are a list and take no focus, so one press of Tab leaves an open list.
+- **Long names:** a name that does not fit on the line starts a new one. If it is still too long, it breaks after a dot. Only a part between dots that is over 30 characters may break inside. The same applies to names in a finding.
 
 **Days.** "69 of 90 days left", then "24% used". A certificate that expired or has not started shows the total beside the percent: "Expired 4 days ago", then "100% of 90 days", or "Starts in 2 days", then "0% of 90 days". Days are rounded up. If both parts do not fit on one line, the second wraps below the first.
 

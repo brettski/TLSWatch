@@ -45,7 +45,7 @@ The most severe finding sets it. If addresses were found and none is `ok`, the t
 - **One row for each code:** an address matches the most specific row of a code. For `chain_untrusted`, it is the first that matches.
 - **Needs attention:** an address with at least one Critical or Warning finding. It counts once, however many it has. An address that failed or is not public counts, because visitors may be sent to it.
 
-**The line below the headline** adds facts, not fixes. It always includes those that apply:
+**The line below the headline** adds facts, not fixes, and is left out if none applies. It always includes those that apply:
 
 | When | Text |
 | --- | --- |
@@ -55,6 +55,16 @@ The most severe finding sets it. If addresses were found and none is `ok`, the t
 | One or more addresses need attention. Leaving out those not tested, there is at least one other, and all the others are `ok` with the same leaf | "The other 3 serve the same valid certificate." With one other: "The other address serves a valid certificate." |
 | No address needs attention, at least one is `ok`, and all of those serve the same leaf | "It is valid until 20 March 2027.", then "Nothing to fix." if there is no `dns_partial` |
 | No address needs attention, and `leaf_differs` applies | "None of them expires soon.", then "Nothing to fix." if there is no `dns_partial` |
+
+### Only this name was checked
+
+If at least one address is `ok`, a small line in the band says: "We checked shop.example.com only. Redirects are not followed, so check other names separately." It can suggest one name:
+
+| The checked name | The line says |
+| --- | --- |
+| Has two labels, such as `example.com` | "check other names, such as www.example.com, separately." |
+| Starts with `www.`, and at least two labels follow, such as `www.example.com` | "check other names, such as example.com, separately." |
+| Any other, such as `shop.example.com` or `www.com` | "check other names separately." |
 
 ## Problem list and address table
 
@@ -86,7 +96,7 @@ All are Critical, except `cert_expiring_soon`.
 | `cert_expiring_soon`, "Expires soon" (Warning) | The leaf is in date, with under 20% of its lifetime and under 30 days left | Expires soon | `<count>` serves a certificate that expires soon. | It is still valid for 26 days, until 5 February 2027. | Renew the certificate. |
 
 - **Several apply:** each condition is separate. A certificate that is expired and for the wrong name gets both findings. `chain_untrusted` has one cause, the first row that matches.
-- **Names in "Wrong name":** the first three, then "and 12 more". A certificate without names: "It lists no hostname."
+- **Names in "Wrong name":** the three [closest to the hostname](spec.md#order-of-names), then "and 12 more", which counts every other name on the certificate. All names in the result are under the address's line in the table (see [Result page](spec.md#public-checker)). A certificate without names: "It lists no hostname."
 - **The missing certificate** is the leaf's `issuer` (organization and common name). If neither is there: "The server does not send the certificate that issued this one." Nothing is downloaded, and no download is offered.
 - **The cause of an untrusted chain** is decided from the full certificates, because the names in the result are shortened.
 - **Expired intermediate:** start at the leaf and follow each issuer to the served certificate with that subject, never visiting one twice. The one to name is the first that has expired, is not self-signed, and has no served replacement with the same subject that is in date. An expired certificate off this path did not break the trust, so it is ignored.
