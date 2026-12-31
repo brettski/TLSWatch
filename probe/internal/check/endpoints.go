@@ -1,0 +1,147 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
+package check
+
+import (
+	"context"
+	"net/netip"
+	"sync"
+)
+
+// timeoutRetries is how often an address that timed out is tried again.
+const timeoutRetries = 1
+
+// ipv6References are public resolvers that accept TCP connections on port 443.
+// One of them must answer before an unreachable IPv6 address counts as a fault
+// of the site.
+var ipv6References = []netip.AddrPort{
+	netip.MustParseAddrPort("[2001:4860:4860::8888]:443"), // Google
+	netip.MustParseAddrPort("[2606:4700:4700::1111]:443"), // Cloudflare
+}
+
+// tryAll checks every address and returns the outcomes in the same order. One
+// address failing does not affect the others.
+func tryAll(ctx context.Context, dial dialFunc, host string, addrs []netip.AddrPort) []attempt {
+	results := make([]attempt, len(addrs))
+	var allowed []int
+	var hasIPv6 bool
+	for i, addr := range addrs {
+		if !isPublic(addr.Addr()) {
+			results[i] = attempt{status: StatusBlocked, reason: "address_not_public"}
+			continue
+		}
+		allowed = append(allowed, i)
+		hasIPv6 = hasIPv6 || addr.Addr().Is6()
+	}
+
+	ipv6Ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	var ipv6Up <-chan bool
+	if hasIPv6 {
+		ipv6Up = testIPv6(ipv6Ctx, dial)
+	}
+
+	try := func(i int) attempt {
+		return orOnPanic(attempt{status: StatusNotTested, reason: "probe_error"}, func() attempt {
+			return tryAddress(ctx, dial, host, addrs[i])
+		}, "host", host, "address", addrs[i])
+	}
+	tryEach(allowed, func(i int) { results[i] = try(i) })
+
+	if hasIPv6 {
+		markUntestableIPv6(results, addrs, ipv6Up)
+	}
+
+	// Retry only after every address had its first attempt, so that a retry
+	// never takes time from an address that was not tried yet.
+	for range timeoutRetries {
+		var timedOut []int
+		for _, i := range allowed {
+			if results[i].status == StatusTimeout {
+				timedOut = append(timedOut, i)
+			}
+		}
+		tryEach(timedOut, func(i int) {
+			again := try(i)
+			// If only one attempt read a certificate, it says more. Otherwise
+			// the retry counts, unless it did not finish.
+			hadCert, hasCert := results[i].session != nil, again.session != nil
+			if hasCert != hadCert {
+				if hasCert {
+					results[i] = again
+				}
+				return
+			}
+			if again.status != StatusNotTested {
+				results[i] = again
+			}
+		})
+	}
+	return results
+}
+
+// tryEach calls try for each index, at most maxParallel at a time.
+func tryEach(indexes []int, try func(i int)) {
+	slots := make(chan struct{}, maxParallel)
+	var wg sync.WaitGroup
+	for _, i := range indexes {
+		slots <- struct{}{}
+		wg.Go(func() {
+			defer func() { <-slots }()
+			try(i)
+		})
+	}
+	wg.Wait()
+}
+
+// markUntestableIPv6 changes failed IPv6 addresses to not tested if the probe
+// has no working IPv6 connection of its own.
+func markUntestableIPv6(results []attempt, addrs []netip.AddrPort, ipv6Up <-chan bool) {
+	var unreached []int
+	for i, addr := range addrs {
+		if !addr.Addr().Is6() || results[i].status == StatusBlocked {
+			continue
+		}
+		if results[i].reached {
+			return // one answer proves that IPv6 works
+		}
+		unreached = append(unreached, i)
+	}
+	if len(unreached) == 0 || <-ipv6Up {
+		return
+	}
+	for _, i := range unreached {
+		results[i] = attempt{status: StatusNotTested, reason: "ipv6_unavailable"}
+	}
+}
+
+// testIPv6 reports whether any reference address accepts a connection. The
+// channel is buffered, so the result may be ignored.
+func testIPv6(ctx context.Context, dial dialFunc) <-chan bool {
+	up := make(chan bool, 1)
+	go func() {
+		ctx, cancel := context.WithTimeout(ctx, connectLimit)
+		defer cancel()
+		answered := make(chan bool, len(ipv6References))
+		for _, addr := range ipv6References {
+			go func() {
+				answered <- orOnPanic(false, func() bool {
+					conn, err := dial(ctx, addr)
+					if err != nil {
+						return false
+					}
+					conn.Close()
+					return true
+				}, "address", addr)
+			}()
+		}
+		for range ipv6References {
+			if <-answered {
+				up <- true
+				return
+			}
+		}
+		up <- false
+	}()
+	return up
+}

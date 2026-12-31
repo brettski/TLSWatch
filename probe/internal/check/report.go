@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
+package check
+
+import (
+	"crypto/tls"
+	"encoding/json"
+	"net/netip"
+	"strings"
+	"time"
+)
+
+// A server chooses what it sends, so these limits keep the result small enough
+// to store. The whole result stays under maxResultBytes as compact JSON.
+const (
+	maxResultBytes = 256 << 10
+	// maxCertificatesBytes leaves the rest for the endpoints and the DNS path,
+	// which have fixed limits of their own.
+	maxCertificatesBytes = 128 << 10
+	maxListedChain       = 10
+	maxListedNames       = 100
+	maxTextRunes         = 256
+)
+
+// described pairs an endpoint with the certificates that its chain lists.
+type described struct {
+	endpoint Endpoint
+	chain    []Certificate
+}
+
+// describe turns the outcome for one address into its part of the result.
+func (c *Checker) describe(host string, ip netip.Addr, a attempt, now time.Time) (Endpoint, []Certificate) {
+	failed := described{endpoint: Endpoint{IP: ip, Status: StatusNotTested, Reason: "probe_error"}}
+	d := orOnPanic(failed, func() described {
+		d := described{endpoint: Endpoint{IP: ip, Status: a.status, Reason: a.reason}}
+		if a.session == nil {
+			return d
+		}
+		d.endpoint.addSession(a.session)
+		// The whole chain counts here, not only the part that is listed.
+		d.endpoint.Validation = new(validate(a.session.chain, host, c.roots, now))
+		for _, cert := range a.session.chain[:len(d.endpoint.ChainSHA256)] {
+			d.chain = append(d.chain, summarize(cert))
+		}
+		return d
+	}, "host", host, "ip", ip)
+	return d.endpoint, d.chain
+}
+
+func (e *Endpoint) addSession(s *session) {
+	listed := s.chain[:min(len(s.chain), maxListedChain)]
+	e.ChainOmitted = len(s.chain) - len(listed)
+	for _, cert := range listed {
+		e.ChainSHA256 = append(e.ChainSHA256, fingerprint(cert))
+	}
+	e.LeafSHA256 = e.ChainSHA256[0]
+	e.TLSVersion = strings.TrimPrefix(tls.VersionName(s.version), "TLS ")
+	e.Cipher = tls.CipherSuiteName(s.cipher)
+	switch {
+	case s.keyExchange != 0:
+		e.KeyExchange = strings.TrimPrefix(s.keyExchange.String(), "Curve")
+	case strings.HasPrefix(e.Cipher, "TLS_RSA_"):
+		e.KeyExchange = "RSA"
+	}
+	e.HandshakeMS = new(s.duration.Milliseconds())
+}
+
+// collectCertificates lists each certificate once, up to maxCertificatesBytes,
+// and counts the ones left out. Leaves go first, because the findings and the
+// page depend on them.
+func collectCertificates(endpoints []Endpoint, chains [][]Certificate) (certificates map[string]Certificate, omitted int) {
+	certificates = map[string]Certificate{}
+	seen := map[string]bool{}
+	var size int
+	for position := range maxListedChain {
+		for i, chain := range chains {
+			if position >= len(chain) {
+				continue
+			}
+			sum := endpoints[i].ChainSHA256[position]
+			if seen[sum] {
+				continue
+			}
+			seen[sum] = true
+			entry, err := json.Marshal(map[string]Certificate{sum: chain[position]})
+			if err != nil || size+len(entry) > maxCertificatesBytes {
+				omitted++
+				continue
+			}
+			size += len(entry)
+			certificates[sum] = chain[position]
+		}
+	}
+	return certificates, omitted
+}

@@ -7,7 +7,9 @@ For any Go work, load the `go` and `tlswatch-go` skills. `tlswatch-go` wins wher
 Run from `probe/`.
 
 - `go test -race ./...`; one test: `go test ./cmd/probe -run TestRoutes`
+- Fuzz after changing DNS or certificate parsing: `go test -run '^$' -fuzz FuzzCertificate -fuzztime 2m ./internal/check` (also `FuzzDNSResponse`)
 - `go vet ./...`, `gofmt -d .`, `go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...`
+- `go run ./cmd/check <hostname>`: one check, as JSON
 - `go run ./cmd/probe`
 
 ## Rules that are easy to break
@@ -17,7 +19,7 @@ Run from `probe/`.
 - Set the minimum TLS version to 1.0 explicitly, and disable session resumption.
 - Use identical client settings for every address, so that differences come from the server.
 - If the probe itself has no working IPv6 connection, report IPv6 addresses as `not_tested`, never as unreachable.
-- One address failing must not fail the check.
+- One address failing must not fail the check. Start goroutines that touch remote input through `orOnPanic`.
 - Treat certificate fields as untrusted text, in logs too.
 - Avoid URL paths ending in `z`, such as `/healthz`: Cloud Run reserves some of them.
 - The probe must not depend on who called it, and stores nothing.

@@ -95,7 +95,7 @@ An information finding, such as different valid certificates, comes last under i
 | Expires soon | Exclamation mark in a triangle | `warn-text` |
 | No answer: timed out or unreachable | Cross in a circle | `warn-text`, or `bad` if no address is `ok` |
 | Refused: the server refused or reset the connection | Cross in a circle | As above |
-| TLS failed: it answered, but no certificate was read | Cross in a circle | As above |
+| TLS failed: it answered, but the TLS handshake failed. The line still shows the certificate if one was read | Cross in a circle | As above |
 | Not public: `blocked` in the result | Slash in a circle | `warn-text` |
 | Not tested | Dash in a dashed circle | `soft` |
 | Valid | Check in a circle | `good` |
