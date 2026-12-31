@@ -48,9 +48,18 @@ The `code-reviewer` agent reviews each change that affects behavior, and only re
 **Why:** the author of a change does not see its own mistakes. A reviewer without the author's context does not share its assumptions.
 **Rejected:** the reviewer fixing what it finds; reviewing a change with the rules that same change edits; starting at the `xhigh` effort level, unless `high` misses planted bugs.
 
+### 2026-12-31: About page, and footer links to it and to Contact
+
+**Type:** spec · **Decided by:** owner
+
+Every page links to About and Contact in the footer only. About describes the service, not who runs it. Its text is a draft.
+
+**Why:** the start page keeps one job, running a check. About also tells server owners who find our checks in their logs what the service is.
+**Rejected:** links in the body of the start page.
+
 ### 2026-12-31: Open the contact form without a check
 
-**Type:** spec · **Decided by:** owner; the bot check, the limits, what is stored and the sending states by Claude, accepted on merge
+**Type:** spec · **Decided by:** owner, including no IP address with a message; the bot check, the limits and the sending states by Claude, accepted on merge
 
 The contact form also has its own page. Each message needs its own bot check and has its own limits. The visitor's IP address is not stored with it, and a refused message is not stored.
 

@@ -202,6 +202,10 @@ The page answers one question first: do all addresses serve the same valid certi
 
 The link to the source is on the page. The third point reads correctly before and after that date, and needs an update when the default changes again.
 
+**Footer,** on every page: About, Contact, What we store (the privacy statement), Why we contacted your server (see [Abuse controls](#abuse-controls)) and Source code. The start page has no other links to About and Contact.
+
+**About** describes the service only, not who runs it: why it exists, what a check does and does not do, and a link to the source code. It names the limits: at most 16 addresses, servers that share an address are checked as one, and one region.
+
 The page states the region and time of the check. How the page looks is in [`visual-design.md`](visual-design.md).
 
 ## Request records and contacts

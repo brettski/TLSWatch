@@ -18,7 +18,7 @@ Steps 1 and 2 are complete. Step 3, the findings, is next. The checker page's de
    - **Zoom:** at 200% and 400%, nothing is cut off and the page does not scroll sideways.
    - **WCAG scan:** an automated scan for level A and AA, contrast included, finds nothing.
    - **Turnstile:** the bot check is tested on the deployed page, by keyboard and at each zoom level, because it is not in the mockup.
-6. **Public release:** rate limits, the daily totals, automatic deletion, the privacy statement, the terms of use and the opt-out are verified first.
+6. **Public release:** rate limits, the daily totals, automatic deletion, the privacy statement, the terms of use and the opt-out are verified first. The privacy statement says that a message sent from a result links to the record of that check, which includes the visitor's IP address. A message sent without a check stores no IP address.
 
 ## Open decisions
 
@@ -27,7 +27,6 @@ Steps 1 and 2 are complete. Step 3, the findings, is next. The checker page's de
 - [ ] Set the retention period for request records and contacts (90 days proposed for request records).
 - [ ] Define `POST /api/check` and the endpoint for contact messages: request fields, response, and the status code and message for refused, limited and failed requests. A request id sent with a message comes from the browser, so it proves nothing. Blocks step 5.
 - [ ] Set the numbers for the per-visitor and per-hostname limits, the limits on messages and their length, the daily totals and the instance cap. Blocks step 6.
-- [ ] Decide where the contact page is linked from. Blocks step 5.
 - [ ] Confirm the request record and contact fields marked proposed. Blocks step 5.
 - [ ] Settle the launch email list: launch email only (proposed) or product news too; whether an address is confirmed by an emailed link before it is added (proposed), which needs a service that sends email; and how people unsubscribe. Blocks step 6.
 - [ ] Define how a merge to `main` is deployed to Cloud Run and Cloudflare, and how it is rolled back. Blocks step 4.
@@ -37,6 +36,7 @@ Steps 1 and 2 are complete. Step 3, the findings, is next. The checker page's de
 ## Backlog
 
 - **Certificate Transparency monitoring.**
+- **About page:** rework the text. The current text is a draft.
 - **Start page:** update the Let's Encrypt sentence when their default lifetime changes again.
 - **Later application:** two or more regions, ports other than 443 (except 25), and fixed probe addresses. Details are set when that work starts.
 
