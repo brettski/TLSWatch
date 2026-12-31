@@ -141,13 +141,15 @@ The example is illustrative and lists only the leaf certificate.
 
 ### Order of names
 
-The `names` of each certificate are listed closest to the checked hostname first, and the first 100 in this order are kept.
+The `names` of each certificate are listed closest to the checked hostname first, and the first 100 in this order are kept. They are sorted before any text is shortened:
 
-1. Compare a DNS name with the hostname label by label, from the last label, ignoring upper and lower case. Stop at the first difference, or when either name has no labels left.
-2. The number of equal labels decides: more is closer. A `*` equals any one label.
-3. Names with the same number keep their order in the certificate. IP addresses come after all DNS names, in their order in the certificate.
+1. DNS names that cover the hostname, by the same rule as `name_match`.
+2. The other DNS names, by the number of labels equal to the hostname's: more is closer. Labels are compared from the last one, ignoring upper and lower case, up to the first difference or the end of either name. A `*` is compared as plain text.
+3. IP addresses.
 
-For `billing.example.com`, a certificate with `shop.example.net`, `example.com`, `*.example.com`, `www.example.com` and `192.0.2.1` lists `*.example.com` (3), `example.com` (2), `www.example.com` (2), `shop.example.net` (0), `192.0.2.1`. A name that covers the hostname is therefore always first.
+Names that are equal under these rules keep their order in the certificate.
+
+For `billing.example.com`, a certificate with `192.0.2.1`, `shop.example.net`, `www.example.com`, `example.com`, `a.billing.example.com` and `billing.example.com` lists `billing.example.com` (covers it), `a.billing.example.com` (3 labels), `www.example.com` (2), `example.com` (2), `shop.example.net` (0), `192.0.2.1`.
 
 ## Findings
 
@@ -161,7 +163,7 @@ The page answers one question first: do all addresses serve the same valid certi
 2. **Verdict:** one sentence, with a smaller line below. It names a single kind of problem and only counts addresses if there are several (see [Headline](outcomes.md#headline)).
 3. **Findings:** one entry for each kind of problem, worst first (see [Problem list](outcomes.md#problem-list-and-address-table)).
 4. **Address table:** one line for each address, even when several serve the same certificate: IP, status, short fingerprint, issuer (organization and common name), start and end dates, days left, total days of the certificate's lifetime, share of lifetime used, TLS version and cipher. Addresses with a problem come first. The status column shows every problem the address has, and each one links to its entry in the findings. An address in the findings links back to its line. A certificate read during a failed handshake is shown. An untested address shows none. If a certificate was left out to limit the size of the result, the line shows its fingerprint and "details left out".
-   - **Names:** under the line of an address with the status "Wrong name", and only there, a second row lists the names on its certificate, closest to the hostname first. Up to 8 names show in full. With more, it shows the closest 3 and a control that opens the list: "Show all 60 names", or "Show 100 of 140 names" if `names_omitted` is above 0. An opened list then ends with "40 more are not listed, because we keep 100 names of each certificate." Without any name, there is no second row.
+   - **Names:** under the line of an address with the status "Wrong name", and only there, a second row lists the names on its certificate, in the [order of names](#order-of-names). A long list opens on request (see [Names on the certificate](outcomes.md#names-on-the-certificate)).
 5. **Raw result:** the JSON, available to copy.
 6. **Contact form:** shown below the result, which never depends on it. It also has a page of its own, so it can be used without a check. It has one checkbox, unticked at first: be emailed when TLSWatch monitoring launches.
 

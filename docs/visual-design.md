@@ -81,12 +81,12 @@ An information finding, such as different valid certificates, comes last under i
 | Certificate | Issuer and short fingerprint, then what is wrong with it, if anything. Also shown when the handshake failed, if a certificate was read |
 | Connection | TLS version and cipher |
 
-**Names on the certificate.** For "Wrong name", a second row under the address's line, from the Status column to the right edge, at 14 px. It has the same tint and no line above it. On a phone, it is the last part of the block. It starts with "Names on this certificate:" in bold, or "Names on this certificate include:" if the list is folded, then the names with commas between them. Which names show, and when the list is folded, is in the [spec](spec.md#public-checker).
+**Names on the certificate.** For "Wrong name", a second row under the address's line, from the Status column to the right edge, at 14 px. It has the same tint and no line above it. Below 1000 px, it is the last part of the block. The first words are bold, and commas separate the names. The texts, and when the list is folded, are in [`outcomes.md`](outcomes.md#names-on-the-certificate).
 
 ![A certificate with 60 names, folded, with made-up data](images/checker-certificate-names.png)
 
-- **Folded list:** a native `<details>`. Its control has an arrow and underlined text, and reads "Hide names" when open. While it is closed, screen readers skip the names. The names are a list and take no focus, so one press of Tab leaves an open list.
-- **Long names:** a name that does not fit on the line starts a new one. If it is still too long, it breaks after a dot. Only a part between dots that is over 30 characters may break inside. The same applies to names in a finding.
+- **Folded list:** a native `<details>`. Its control has an arrow and underlined text, and is 44 px tall. While it is closed, screen readers skip the names. The names are a list and take no focus, so one press of Tab leaves an open list.
+- **Long names:** a name that does not fit on the line starts a new one. If it is still too long, it breaks after a dot. Only a part between dots that is over 20 characters may break inside. The same applies to names in a finding.
 
 **Days.** "69 of 90 days left", then "24% used". A certificate that expired or has not started shows the total beside the percent: "Expired 4 days ago", then "100% of 90 days", or "Starts in 2 days", then "0% of 90 days". Days are rounded up. If both parts do not fit on one line, the second wraps below the first.
 

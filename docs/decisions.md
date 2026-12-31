@@ -17,18 +17,26 @@ For "Wrong name" only, a second row under the address lists the names on its cer
 
 **Type:** spec · **Decided by:** owner; the definition of "closest" by Claude, accepted on merge
 
-If a certificate has more than 100 names, the result keeps those with the most labels equal to the hostname's, counted from the end, instead of the first 100. Every list of names uses this order. The probe changes in build step 3.
+If a certificate has more than 100 names, the result keeps the 100 closest instead of the first 100: names that cover the hostname, then those with the most labels equal to its own, counted from the end. Every list of names uses this order. The probe changes in build step 3.
 
 **Why:** the name that the visitor meant, or a wildcard that covers the hostname, could be among those left out.
 **Rejected:** the first 100; measuring how similar the spelling is, which is harder to predict and test.
 
 ### 2026-12-31: The redirect line moves to the outcomes
 
-**Type:** spec · **Decided by:** owner; the limit on suggestions by Claude, accepted on merge
+**Type:** spec · **Decided by:** Claude, accepted on merge
 
 [`outcomes.md`](outcomes.md#only-this-name-was-checked) now holds the wording of "Redirects are not followed" and when it shows. A name without `www.` is suggested only if at least two labels remain.
 
 **Why:** `outcomes.md` is the one place for messages. For `www.com`, the old rule suggested `com`, which cannot be checked.
+
+### 2026-12-31: Order of the facts below the headline
+
+**Type:** spec · **Decided by:** Claude, accepted on merge
+
+Facts about the site come first, then addresses that were not tested or were skipped, then a failed lookup.
+
+**Why:** the order was not defined, and "2 more were not tested" reads correctly only after the others are mentioned.
 
 ### 2026-12-31: Redirects are not followed, and the result says so
 
