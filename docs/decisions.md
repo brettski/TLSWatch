@@ -4,6 +4,14 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-31: Fixes say "this host"
+
+**Type:** spec · **Decided by:** owner
+
+"Install the new certificate on this server" becomes "on this host", or "on these hosts" for several addresses.
+
+**Why:** not recorded.
+
 ### 2026-12-31: Show the names on a certificate for the wrong name
 
 **Type:** spec · **Decided by:** owner; the limits of 8 and 3 names, and how long names break, by Claude, accepted on merge

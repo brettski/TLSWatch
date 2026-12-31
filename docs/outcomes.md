@@ -71,7 +71,7 @@ If at least one address is `ok`, a small line in the band says: "We checked shop
 - **One entry for each kind,** with its addresses, what it means and the fix, stated once. An address with several problems is in each of their entries.
 - **Order:** `all_endpoints_failed`, the Critical rows of [Certificates](#certificates), `older_cert_served`, `cert_expiring_soon`, `endpoint_failed`, `endpoint_blocked`, `dns_partial`, `leaf_differs`. Within one code, the order of its rows.
 - **Address table:** a line shows every status that applies, in the same order. Without any, it shows "Valid" or "Not tested".
-- **Fixes** are as short as possible. They do not assume a web service, because a proxy or load balancer may serve the certificate, and do not say to reload or to check again, unless checking again is the fix. "This server" becomes "these servers" when an entry has several addresses.
+- **Fixes** are as short as possible. They do not assume a web service, because a proxy or load balancer may serve the certificate, and do not say to reload or to check again, unless checking again is the fix. "This host" becomes "these hosts" when an entry has several addresses.
 - **Different certificates in one entry:** what it means is given once for each certificate. A headline that gives days uses the earliest.
 
 Text from a certificate, such as a name, is untrusted. A part that is missing is left out.
@@ -98,7 +98,7 @@ All are Critical, except `cert_expiring_soon`.
 | Code, entry title | When | Status | Headline | What it means | Fix |
 | --- | --- | --- | --- | --- | --- |
 | `cert_expired`, "Expired" | The leaf is past its end date | Expired | `<count>` serves an expired certificate. | It expired 4 days ago, on 6 January 2027. Browsers show visitors a security warning. | Install a current certificate. |
-| `cert_expired`, "Expired", replaced elsewhere | As above, and an `ok` address serves a valid certificate that starts later | Expired | As above | As above, then: Another address serves a new, valid certificate. | Install the new certificate on this server. |
+| `cert_expired`, "Expired", replaced elsewhere | As above, and an `ok` address serves a valid certificate that starts later | Expired | As above | As above, then: Another address serves a new, valid certificate. | Install the new certificate on this host. |
 | `cert_not_yet_valid`, "Not valid yet" | The leaf's start date is in the future | Not valid yet | `<count>` serves a certificate that is not valid yet. | It starts on 12 January 2027. Until then, browsers show visitors a security warning. | Install a certificate that is already valid. |
 | `name_mismatch`, "Wrong name" | The leaf does not cover the hostname | Wrong name | `<count>` serves a certificate for a different name. | It covers www.example.com and example.com, not billing.example.com. Browsers show visitors a security warning. | Install a certificate that includes billing.example.com. |
 | `chain_untrusted`, "Self-signed certificate" | Untrusted, and the leaf's issuer is itself | Not trusted | `<count>` serves a self-signed certificate. | No certificate authority vouches for it. Browsers show visitors a security warning. | Install a certificate from a certificate authority. |
@@ -119,8 +119,8 @@ All are Critical, except `cert_expiring_soon`.
 
 | Code, entry title | When | Severity | Status | Headline | What it means | Fix |
 | --- | --- | --- | --- | --- | --- | --- |
-| `older_cert_served`, "Older certificate" | The leaf starts earlier, by any amount, than a valid leaf of the same key type (RSA or ECDSA, whatever the size) on another address | Warning | Older certificate | `<count>` serves an older certificate. | It was issued on 2 December 2026, the new one on 20 December 2026. | Install the new certificate on this server, unless each server has its own on purpose. |
-| `older_cert_served` with `cert_expiring_soon`, "Older certificate, expires soon" | Both apply to the same address | Warning | Older certificate, and Expires soon | `<count>` serves an older certificate that expires in 9 days. | It was issued on 21 October 2026, the new one on 20 December 2026. It expires on 19 January 2027. | Install the new certificate on this server. |
+| `older_cert_served`, "Older certificate" | The leaf starts earlier, by any amount, than a valid leaf of the same key type (RSA or ECDSA, whatever the size) on another address | Warning | Older certificate | `<count>` serves an older certificate. | It was issued on 2 December 2026, the new one on 20 December 2026. | Install the new certificate on this host, unless each server has its own on purpose. |
+| `older_cert_served` with `cert_expiring_soon`, "Older certificate, expires soon" | Both apply to the same address | Warning | Older certificate, and Expires soon | `<count>` serves an older certificate that expires in 9 days. | It was issued on 21 October 2026, the new one on 20 December 2026. It expires on 19 January 2027. | Install the new certificate on this host. |
 | `leaf_differs`, "Different certificates" | `ok` addresses serve two or more different valid leaves, leaving out those that are `older_cert_served` | Information | Valid | The 4 addresses serve 2 different valid certificates. | Some sites do this on purpose, such as an RSA and ECDSA pair, to support older devices. | None |
 
 - An expired certificate, or one for another name, is never also `older_cert_served`: "expired" covers the more serious problem, and a certificate for another name is not an earlier version of the right one.
