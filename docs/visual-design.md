@@ -18,11 +18,11 @@ One light theme. Color means status and nothing else.
 | `edge` | `#737c84` | Input borders |
 | `paper` | `#ffffff` | Page background |
 | `wash` | `#f3f5f6` | Contact section, raw result |
-| `good` | `#0a6b41` | Band when there is no warning or critical finding, "Valid" |
+| `good` | `#0a6b41` | Band when at least one address is `ok` and there is no warning or critical finding, "Valid" |
 | `warn` | `#ffc02e`, always with `ink` text | Band for a warning, warning label |
 | `warn-text` | `#7a4b00`, bar `#a86400`, row `#fff3d1` | Warning statuses and their icons in the findings |
 | `bad` | `#b3231b`, row `#fbe6e4` | Band for a critical finding, critical statuses and their icons in the findings |
-| `neutral` | `#3d4750` | Band while checking, when the check did not run, and on the start page |
+| `neutral` | `#3d4750` | Band while checking, when the check did not run or no address was tested because of our own fault, and on the start page |
 | `focus` | `#1457d9` | Focus ring outside the band. Inside it, the ring takes the text color |
 
 Text on `good`, `bad` and `neutral` is white.
@@ -93,8 +93,8 @@ An information finding, such as different valid certificates, comes last under i
 | Not trusted | Exclamation mark in an octagon | `bad` |
 | Older certificate | Exclamation mark in a triangle | `warn-text` |
 | Expires soon | Exclamation mark in a triangle | `warn-text` |
-| No answer | Cross in a circle | `warn-text`, or `bad` if every address failed |
-| Refused: the server turned the connection away | Cross in a circle | As above |
+| No answer: timed out or unreachable | Cross in a circle | `warn-text`, or `bad` if no address is `ok` |
+| Refused: the server refused or reset the connection | Cross in a circle | As above |
 | TLS failed: it answered, but no certificate was read | Cross in a circle | As above |
 | Not public: `blocked` in the result | Slash in a circle | `warn-text` |
 | Not tested | Dash in a dashed circle | `soft` |

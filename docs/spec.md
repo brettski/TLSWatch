@@ -116,7 +116,8 @@ Findings come from one result alone. Rules that need history or an expected cert
 | `dns_no_addresses` | `dns.status` is `no_addresses` | Critical |
 | `dns_lookup_failed` | `dns.status` is `lookup_failed` | Warning |
 | `dns_partial` | `dns.status` is `partial` | Warning |
-| `endpoint_failed` | At least one address failed while another succeeded | Warning |
+| `endpoint_failed` | At least one address failed, and another is `ok` | Warning |
+| `all_endpoints_failed` | At least one address failed, and none is `ok` | Critical |
 | `endpoint_blocked` | At least one address is `blocked` | Warning |
 | `older_cert_served` | Leaf starts earlier than a leaf of the same key type (RSA or ECDSA) on another address, and that newer leaf is trusted, in date and covers the hostname | Warning |
 | `leaf_differs` | Addresses serve different leaves in any other way, counting only leaves that are trusted, in date and cover the hostname | Information |
@@ -132,7 +133,8 @@ Findings come from one result alone. Rules that need history or an expected cert
 - `endpoint_blocked` means that DNS gives an address that is not public, so visitors cannot reach it either.
 - For `chain_untrusted`, the page names the likely cause. A certificate whose issuer is itself is self-signed. A server that sends only its own certificate has an incomplete chain, stated as fact if another address with the same certificate is trusted, and as likely otherwise. Any other case says that no trusted authority was found.
 - For an incomplete chain, the page also names the missing certificate, which is the `issuer` of the server's own certificate, and says to install the full chain file from the certificate provider. In the likely case it adds that the name may be a private authority. The name is untrusted text. If it is empty, the page leaves it out. Nothing is downloaded, and no download is offered.
-- If no address was found, or every address fails, the page reports that the host could not be checked and gives the reason. If no address could be tested because of our own fault, the page says that the fault is ours, and shows no pass or failure.
+- An address failed if its status is `connect_failed`, `timeout` or `tls_failed`.
+- If no address was found, or none is `ok`, the page never shows a pass. It reports that the host could not be checked and gives the reason. If none failed and at least one is `not_tested`, it says that the fault is ours.
 - TLS version and cipher produce no finding or grade.
 
 ## Public checker

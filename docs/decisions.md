@@ -25,6 +25,8 @@ The `code-reviewer` agent reviews each change that affects behavior, and only re
 
 **Type:** spec · **Decided by:** owner, on Claude's proposals; the look of "Not public" and of information findings, and the place of a partly failed DNS lookup, by Claude, accepted on merge
 
+- A host with no readable address never shows a pass. If at least one address failed, that is critical. If none failed and some were not tested, the fault is ours.
+- One kind of problem means one fix.
 - A certificate is older only if the newer one is trusted, in date and covers the hostname.
 - Different valid certificates are information: a green band, and no address needs attention.
 - "Refused", "TLS failed" and "Not public" are statuses of their own, beside "No answer".
