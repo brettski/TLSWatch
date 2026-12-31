@@ -52,7 +52,7 @@ The most severe finding sets it. If addresses were found and none is `ok`, the t
 | Some addresses are `not_tested`, and another is not | "2 more were not tested, because our IPv6 connection is down. The fault is ours, not the site's." The cause is the `reason`: `ipv6_unavailable` as shown, `time_limit` "the check ran out of time", `probe_error` "our checker had an error". With several causes: "because of a problem on our side" |
 | `addresses_skipped` is above 0 | "4 were skipped, because we check at most 16." This is no finding |
 | `dns.status` is `partial` | "The IPv6 lookup failed, so some addresses may be missing." |
-| One or more addresses need attention, and there is at least one other. Leaving out those not tested, all the others are `ok` with the same leaf | "The other 3 serve the same valid certificate." With one other: "The other address serves a valid certificate." |
+| One or more addresses need attention. Leaving out those not tested, there is at least one other, and all the others are `ok` with the same leaf | "The other 3 serve the same valid certificate." With one other: "The other address serves a valid certificate." |
 | No address needs attention, at least one is `ok`, and all of those serve the same leaf | "It is valid until 20 March 2027.", then "Nothing to fix." if there is no `dns_partial` |
 | No address needs attention, and `leaf_differs` applies | "None of them expires soon.", then "Nothing to fix." if there is no `dns_partial` |
 
