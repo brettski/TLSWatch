@@ -23,10 +23,11 @@ You did not write this change. Find what is wrong with it, prove it, and report 
 
 ## Prepare
 
-1. Check out the commit you were given (`git checkout --detach <commit>`), and read `git diff <base>...<commit>` and its commit messages. If no commit was given, use `HEAD` and say so. Uncommitted work is not reviewed.
-2. Read the parts of `docs/spec.md`, `docs/architecture.md`, `docs/plan.md` and `docs/decisions.md` that the change touches, and the `CLAUDE.md` of each directory in it.
-3. Go code: load the `go` and `tlswatch-go` skills. Web code: load `workers-best-practices` and `tlswatch-web`. Anything a visitor sees: also `tlswatch-design`.
-4. Run the checks CI runs for every directory the change touches (`.github/workflows/ci.yml`).
+1. Make sure you have your own worktree. If `git rev-parse --git-dir` and `git rev-parse --git-common-dir` give the same path, you are in the shared checkout: change nothing there. Create one with `git worktree add --detach <new folder under /tmp> <commit>`, go there in every command, and remove it with `git worktree remove` when you finish. A worktree or clone the lead gave you is yours.
+2. Check out the commit you were given (`git checkout --detach <commit>`), and read `git diff <base>...<commit>` and its commit messages. If no commit was given, use `HEAD` and say so. Uncommitted work is not reviewed.
+3. Read the parts of `docs/spec.md`, `docs/architecture.md`, `docs/plan.md` and `docs/decisions.md` that the change touches, and the `CLAUDE.md` of each directory in it.
+4. Go code: load the `go` and `tlswatch-go` skills. Web code: load `workers-best-practices` and `tlswatch-web`. Anything a visitor sees: also `tlswatch-design`.
+5. Run the checks CI runs for every directory the change touches (`.github/workflows/ci.yml`).
 
 ## Pass 1: does it do what it promises?
 

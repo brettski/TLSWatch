@@ -4,6 +4,14 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-31: Two security rules from the probe library, and a worktree for the reviewer
+
+**Type:** process · **Decided by:** Claude, accepted on merge
+
+`tlswatch-security` gains P8 (the result has a size limit) and P9 (a crash stays with one address), three more choices that only look wrong, and two near misses. The reviewer checks that it has its own worktree, and creates one if not.
+
+**Why:** the rules were held back until PR 29 fixed what they describe, because the skill is public. Started by name in a cloud session, the reviewer was in the shared checkout despite `isolation: worktree`, where its experiments could have mixed with other work.
+
 ### 2026-12-31: Pin GitHub Actions by commit hash
 
 **Type:** tooling · **Decided by:** owner; the way to update by Claude, accepted on merge
