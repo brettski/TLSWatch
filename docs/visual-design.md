@@ -104,7 +104,7 @@ An information finding, such as different valid certificates, comes last under i
 
 **Contact form.** Email, name, message, the launch checkbox, then Send with a note beside it on what is stored. Below a result, the text beside the form begins "Ask about this result". On the contact page it begins "Ask a question", and the heading is the page's title.
 
-**Footer.** One line on what the checker does, then the links, in `soft` at 14 px.
+**Footer.** One line on what the checker does, then the links, in `soft` at 14 px. They are text links, so the 44 px height for controls does not apply, but each is at least 24 px tall.
 
 ## States
 
@@ -114,7 +114,7 @@ An information finding, such as different valid certificates, comes last under i
 | Checking | The hostname, a moving bar, what is happening, and the seconds so far. The Check button turns gray and reads "Checking…", but keeps focus |
 | Mistyped hostname | A message under the field that says what to type |
 | Host could not be checked | The reason as the verdict, the next step, then the lookups or addresses |
-| About page | The small hostname form in the header, the title at the size of a verdict, then each part under a line: its heading on the left, the text on the right. No band |
+| About, What we store, Terms of use, Why we contacted your server | The small hostname form in the header, the title at the size of a verdict, then each part under a line: its heading on the left, the text on the right. No band |
 | Contact page | The small hostname form in the header, then the contact form. No band |
 | Message not sent | Above Send, in `bad`: that it was not sent, why, and what to do. What was typed stays |
 | Sending a message | The Send button turns gray and reads "Sending…", but keeps focus |
