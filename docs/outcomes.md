@@ -41,7 +41,7 @@ The most severe finding sets it. If addresses were found and none is `ok`, the t
 | `leaf_differs`, and no address needs attention | The headline of its row below |
 | Otherwise | "All 4 addresses serve the same valid certificate." With one address: "The only address serves a valid certificate." |
 
-- **One kind of problem** means one Critical or Warning row below. `dns_partial` is not a kind, because it belongs to no address, so it is ignored when choosing the headline.
+- **One kind of problem** means one Critical or Warning row below. `dns_partial` is not a kind, because it belongs to no address, so it is ignored when choosing the headline. An address matches one row for each code, the most specific one. The two rows for an incomplete chain have the same fix, so they are one kind: if both apply, the headline is that of the likely one.
 - **Needs attention:** an address with at least one Critical or Warning finding. It counts once, however many it has. An address that failed or is not public counts, because visitors may be sent to it.
 
 **The line below the headline** adds facts, not fixes. It always includes those that apply:
@@ -51,8 +51,8 @@ The most severe finding sets it. If addresses were found and none is `ok`, the t
 | Some addresses are `not_tested`, and another is not | "2 more were not tested, because our IPv6 connection is down. The fault is ours, not the site's." The cause is the `reason`: `ipv6_unavailable` as shown, `time_limit` "the check ran out of time", `probe_error` "our checker had an error". With several causes: "because of a problem on our side" |
 | `addresses_skipped` is above 0 | "4 were skipped, because we check at most 16." This is no finding |
 | `dns.status` is `partial` | "The IPv6 lookup failed, so some addresses may be missing." |
-| One or more addresses need attention, and all the others are `ok` with the same leaf | "The other 3 serve the same valid certificate." With one other: "The other address serves a valid certificate." |
-| No address needs attention, and all serve the same leaf | "It is valid until 20 March 2027.", then "Nothing to fix." if there is no `dns_partial` |
+| One or more addresses need attention, and there is at least one other, all `ok` with the same leaf | "The other 3 serve the same valid certificate." With one other: "The other address serves a valid certificate." |
+| No address needs attention, at least one is `ok`, and all of those serve the same leaf | "It is valid until 20 March 2027.", then "Nothing to fix." if there is no `dns_partial` |
 | No address needs attention, and `leaf_differs` applies | "None of them expires soon.", then "Nothing to fix." if there is no `dns_partial` |
 
 ## Problem list and address table
@@ -115,7 +115,7 @@ A failed address is `endpoint_failed` (Warning) if another address is `ok`, and 
 | "No answer" | `connect_timeout`, `unreachable` | No answer | `<count>` does not answer. | No connection on port 443. Visitors sent there may see the site fail. | Check the server and its firewall, or remove its address from DNS. |
 | "Refused" | `connection_refused`, `connection_reset` | Refused | `<count>` refuses the connection. | The server refuses connections on port 443. | Check that something is listening on port 443. |
 | "No TLS on port 443" | `not_tls` | TLS failed | `<count>` does not complete a secure connection. | Port 443 answers, but not with TLS. | Turn on TLS for port 443. |
-| "Unreadable certificate" | `certificate_unreadable`, `chain_too_large` | TLS failed | As above | The server sends a certificate that we could not read. | Replace the certificate or chain file. |
+| "Unreadable certificate" | `certificate_unreadable`, `chain_too_large` | TLS failed | As above | The server sends a certificate that we could not read, or more than 100 KiB of certificates, which is our limit. | Replace the certificate or chain file. |
 | "TLS failed after the certificate" | `alert_<name>` or `handshake_error`, and a certificate was read | TLS failed | As above | The server sends its certificate, but the secure connection then fails. | Check that the private key matches the certificate. |
 | "TLS failed, cause unknown" | `handshake_error`, and no certificate was read | TLS failed | As above | We could not complete the TLS handshake. The cause can be the server, or a limit of our checker, such as a very large key. | Check the server's TLS settings and the size of its key. |
 | "TLS failed" | `handshake_timeout`, `connection_closed`, or `alert_<name>` without a certificate | TLS failed | As above | The server accepts the connection on port 443, but does not complete the TLS handshake. | Check the server's TLS settings. |
