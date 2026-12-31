@@ -9,6 +9,7 @@ This repository is public. Never commit secrets, real visitor data, or business 
 Read the parts your task touches before changing behavior.
 
 - `docs/spec.md`: what it does.
+- `docs/outcomes.md`: every result of a check, with its severity, message and fix. Each row is a test case.
 - `docs/architecture.md`: how it is built.
 - `docs/plan.md`: status, build order, open decisions, backlog.
 - `docs/decisions.md`: settled. Do not reopen without the owner.

@@ -4,6 +4,49 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-31: One table of every outcome of a check
+
+**Type:** spec · **Decided by:** owner; the exact wording by Claude, accepted on merge
+
+[`outcomes.md`](outcomes.md) defines each finding, failure reason and refused check, with its message and fix. The findings leave `spec.md`. Each row becomes a test case.
+
+**Why:** the parts were spread over the spec, the design and the mockup, which hid gaps. The code, the page and the tests now follow one source.
+
+### 2026-12-31: Name an expired intermediate certificate
+
+**Type:** spec · **Decided by:** owner; the condition by Claude, accepted on merge
+
+If a chain is not trusted because an intermediate has expired, the page gives its name and end date. Only a certificate on the path from the leaf, with no current replacement served, is named.
+
+**Why:** "not trusted" does not say what to fix. A server can also send an expired certificate that is not used, which must not be blamed.
+
+### 2026-12-31: Failure messages for addresses
+
+**Type:** spec · **Decided by:** owner; the grouping of the reasons by Claude, accepted on merge
+
+- Each failure reason has its own message and fix, in six groups.
+- "Check that the private key matches the certificate" is said only if the server sent a certificate.
+- Addresses above the limit of 16 are named in the line below the headline, not as a finding.
+- A URL pasted with another port is still checked on 443, and the page says so. A cached result shows its age.
+
+**Why:** "no answer" gave the same advice to a server that is down and one with a wrong TLS setting.
+
+### 2026-12-31: The full backlog is in `plan.md`
+
+**Type:** process · **Decided by:** owner
+
+Post-quantum alignment, TLS version testing, mail server certificates and "each address has its own certificate" are added. The last one is an idea that the owner wants to revisit with more data.
+
+**Why:** the full list was kept outside the repository, where the owner could not read or edit it.
+
+### 2026-12-31: A routine for updating the trusted roots
+
+**Type:** process · **Decided by:** owner
+
+Its runbook is written in build step 4.
+
+**Why:** the roots are compiled into the probe, and nothing announces a new version of the list.
+
 ### 2026-12-31: Two security rules from the probe library, and a worktree for the reviewer
 
 **Type:** process · **Decided by:** Claude, accepted on merge

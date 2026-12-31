@@ -14,6 +14,7 @@ No Agile or Scrum: no sprints, story points, estimates or ceremonies.
 | Document | Holds |
 | --- | --- |
 | `docs/spec.md` | What the application does: behavior, formats, limits, data stored |
+| `docs/outcomes.md` | Every result of a check: condition, severity, message and fix. The only place that defines them |
 | `docs/architecture.md` | How it is built and why: components, network, storage, security mechanisms |
 | `docs/plan.md` | Status, build order and acceptance, open decisions, backlog. The only place that states status |
 | `docs/decisions.md` | The log: what was decided or changed, when and why |

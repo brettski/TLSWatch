@@ -1,6 +1,6 @@
 # TLSWatch visual design
 
-How the checker page looks: colors, type, spacing and components. What the page shows is in [`spec.md`](spec.md#public-checker). The rules behind it, such as contrast and accessibility, are in the [`tlswatch-design` skill](../.claude/skills/tlswatch-design/SKILL.md).
+How the checker page looks: colors, type, spacing and components. What the page shows is in [`spec.md`](spec.md#public-checker), and its messages are in [`outcomes.md`](outcomes.md). The rules behind it, such as contrast and accessibility, are in the [`tlswatch-design` skill](../.claude/skills/tlswatch-design/SKILL.md).
 
 ![The result page for one outdated server, with made-up data](images/checker-outdated-server.png)
 
@@ -85,7 +85,7 @@ An information finding, such as different valid certificates, comes last under i
 
 **Lifetime bar.** At most 290 px wide, less on a narrow screen, and scaled to its own certificate: the left end is the start date, the right end is the end date, and the filled part is the time used. That part is `ink`, amber (`#a86400`) only if the certificate expires soon, and `bad` if it has expired. It works for any lifetime. Bars are not on a shared time axis, so their lengths cannot be compared between lines.
 
-**Status.** Always an icon with its own shape and a word. If several apply, the table shows each on its own line, in the order of the findings.
+**Status.** Always an icon with its own shape and a word. If several apply, the table shows each on its own line, in the [order of the findings](outcomes.md#problem-list-and-address-table).
 
 | Status | Icon | Color |
 | --- | --- | --- |
@@ -95,10 +95,10 @@ An information finding, such as different valid certificates, comes last under i
 | Not trusted | Exclamation mark in an octagon | `bad` |
 | Older certificate | Exclamation mark in a triangle | `warn-text` |
 | Expires soon | Exclamation mark in a triangle | `warn-text` |
-| No answer: timed out while connecting, or unreachable | Cross in a circle | `warn-text`, or `bad` if no address is `ok` |
-| Refused: the server refused or reset the connection | Cross in a circle | As above |
-| TLS failed: it connected, but the TLS handshake failed or timed out | Cross in a circle | As above |
-| Not public: `blocked` in the result | Slash in a circle | `warn-text` |
+| No answer | Cross in a circle | `warn-text`, or `bad` if no address is `ok` |
+| Refused | Cross in a circle | As above |
+| TLS failed | Cross in a circle | As above |
+| Not public | Slash in a circle | `warn-text` |
 | Not tested | Dash in a dashed circle | `soft` |
 | Valid | Check in a circle | `good` |
 
