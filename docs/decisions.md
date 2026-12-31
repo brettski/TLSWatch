@@ -50,9 +50,9 @@ The `code-reviewer` agent reviews each change that affects behavior, and only re
 
 ### 2026-12-31: Open the contact form without a check
 
-**Type:** spec · **Decided by:** owner; the bot check, the limits and the "not sent" state by Claude, accepted on merge
+**Type:** spec · **Decided by:** owner; the bot check, the limits, what is stored and the sending states by Claude, accepted on merge
 
-The contact form also has its own page. Each message needs its own bot check and has its own limits.
+The contact form also has its own page. Each message needs its own bot check and has its own limits. The visitor's IP address is not stored with it, and a refused message is not stored.
 
 **Why:** someone with a question should not have to run a check first. Without a check, nothing else stops automated messages.
 

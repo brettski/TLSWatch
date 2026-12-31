@@ -114,6 +114,8 @@ An information finding, such as different valid certificates, comes last under i
 | Host could not be checked | The reason as the verdict, the next step, then the lookups or addresses |
 | Contact page | The small hostname form in the header, then the contact form. No band |
 | Message not sent | Above Send, in `bad`: that it was not sent, why, and what to do. What was typed stays |
+| Sending a message | The Send button turns gray and reads "Sending…", but keeps focus |
+| Message sent | A confirmation replaces the form, takes the focus and is announced |
 | Check refused, or our own failure | A neutral band, what happened, and Try again |
 
 The checking bar stands still under `prefers-reduced-motion`. Buttons change color on hover, shrink slightly when pressed, and show a 3 px focus ring.

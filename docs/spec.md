@@ -206,7 +206,7 @@ The page states the region and time of the check. How the page looks is in [`vis
 
 ## Request records and contacts
 
-One record is stored for each request. The probe stores nothing. Storage is described in [Architecture](architecture.md#storage).
+One record is stored for each request to check a hostname. Contact messages follow their own rules, at the end of this section. The probe stores nothing. Storage is described in [Architecture](architecture.md#storage).
 
 | Field | Content |
 | --- | --- |
@@ -224,6 +224,9 @@ One record is stored for each request. The probe stores nothing. Storage is desc
 - **Retention:** records are deleted automatically past their date. The proposed period is 90 days.
 - **Privacy:** IP addresses and contact details can be personal data under laws such as the GDPR. The page needs a privacy statement that covers what is stored, why and for how long, including how long deleted rows [stay recoverable](architecture.md#storage).
 - **Contacts:** stored with the time, the request id if the message was sent from a result, and whether the visitor asked for the launch email. Sending the form is the request to be contacted, so there is no separate box to agree to storage. A note beside the button says what is stored and links to the privacy statement. Proposed fields are email, name (optional) and a message (optional).
+  - **Visitor IP:** not stored with the message. It is used only to count messages for the limit, and is dropped when that limit's period ends.
+  - **Sent means stored.** The page says that a message was sent only after it is saved. If saving fails, it says that it was not sent.
+  - **A refused message** leaves nothing stored except the count for the limit.
 
 ## Abuse controls
 
@@ -243,7 +246,7 @@ The checker connects to hosts chosen by strangers. How these rules are enforced 
 - Apply a daily total.
 - Require a new bot check for each message sent with the contact form, with or without a check before it. Limit messages per visitor IP and per day in total, separately from checks.
 - If the bot check or a limit cannot be verified, refuse the check, record the request, and show "try again later".
-- A message is refused for the same reasons, and is then not stored. The page says that it was not sent and why, and keeps what the visitor typed.
+- A message over a limit, or whose bot check or limit cannot be verified, is refused. The page says that it was not sent and why, and keeps what the visitor typed.
 
 **Visitor access:** no sign-up or email address is needed to run a check. People on a shared network share one IP allowance, so it should be generous.
 
