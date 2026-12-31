@@ -50,13 +50,14 @@ The `code-reviewer` agent reviews each change that affects behavior, and only re
 
 ### 2026-12-31: Close the gaps found in the page rules
 
-**Type:** spec · **Decided by:** owner, on Claude's proposals; the look of "Not public" and of information findings, and the place of a partly failed DNS lookup, by Claude, accepted on merge
+**Type:** spec · **Decided by:** owner, on Claude's proposals; the look of "Not public" and of information findings, how certificates from failed handshakes count, and the place of a partly failed DNS lookup, by Claude, accepted on merge
 
 - A host with no readable address never shows a pass. If at least one address failed, that is critical. If none failed and some were not tested, the fault is ours.
 - One kind of problem means one fix.
 - A certificate is older only if the newer one is trusted, in date and covers the hostname.
 - Different valid certificates are information: a green band, and no address needs attention.
-- "Refused", "TLS failed" and "Not public" are statuses of their own, beside "No answer". "TLS failed" means that the handshake failed, even if the certificate was read.
+- "Refused", "TLS failed" and "Not public" are statuses of their own, beside "No answer". "TLS failed" means that the handshake failed or timed out, even if the certificate was read.
+- A certificate from a failed handshake gets the findings on dates, name and trust, but is not compared with others. An untested address gets no certificate finding.
 
 **Why:** the old rule could advise installing a broken certificate over a good one. A server that answers but fails TLS needs a different fix from one that does not answer.
 

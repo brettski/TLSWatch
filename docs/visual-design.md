@@ -78,7 +78,7 @@ An information finding, such as different valid certificates, comes last under i
 | Address | The IP |
 | Status | Icon and word |
 | Lifetime | Days left and percent used, the bar, start and end dates |
-| Certificate | Issuer and short fingerprint, then what is wrong with it, if anything |
+| Certificate | Issuer and short fingerprint, then what is wrong with it, if anything. Also shown when the handshake failed, if a certificate was read |
 | Connection | TLS version and cipher |
 
 **Lifetime bar.** At most 290 px wide, less on a narrow screen, and scaled to its own certificate: the left end is the start date, the right end is the end date, and the filled part is the time used. That part is `ink`, amber (`#a86400`) only if the certificate expires soon, and `bad` if it has expired. It works for any lifetime. Bars are not on a shared time axis, so their lengths cannot be compared between lines.
@@ -93,9 +93,9 @@ An information finding, such as different valid certificates, comes last under i
 | Not trusted | Exclamation mark in an octagon | `bad` |
 | Older certificate | Exclamation mark in a triangle | `warn-text` |
 | Expires soon | Exclamation mark in a triangle | `warn-text` |
-| No answer: timed out or unreachable | Cross in a circle | `warn-text`, or `bad` if no address is `ok` |
+| No answer: timed out while connecting, or unreachable | Cross in a circle | `warn-text`, or `bad` if no address is `ok` |
 | Refused: the server refused or reset the connection | Cross in a circle | As above |
-| TLS failed: it answered, but the TLS handshake failed. The line still shows the certificate if one was read | Cross in a circle | As above |
+| TLS failed: it connected, but the TLS handshake failed or timed out | Cross in a circle | As above |
 | Not public: `blocked` in the result | Slash in a circle | `warn-text` |
 | Not tested | Dash in a dashed circle | `soft` |
 | Valid | Check in a circle | `good` |

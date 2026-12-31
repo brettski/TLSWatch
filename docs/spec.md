@@ -160,6 +160,7 @@ Findings come from one result alone. Rules that need history or an expected cert
 | `older_cert_served` | Leaf starts earlier than a leaf of the same key type (RSA or ECDSA) on another address, and that newer leaf is trusted, in date and covers the hostname | Warning |
 | `leaf_differs` | Addresses serve different leaves in any other way, counting only leaves that are trusted, in date and cover the hostname | Information |
 
+- **Which addresses count:** a certificate read during a failed handshake still gets the findings on dates, name and trust. Only certificates from `ok` addresses are compared with each other, because a server whose handshake fails has not shown that its certificate works. An address that is `not_tested` gets no certificate finding.
 - `older_cert_served` names the addresses holding the older certificate. The page calls it an "older certificate" and does not guess why it is still there, because the probe cannot see the cause.
 - A certificate is compared only with a newer one that works, so the page never advises installing a certificate that is expired, not valid yet, untrusted or for another name.
 - An expired certificate, or one for another name, is never also `older_cert_served`. A certificate that is both expired and for another name gets both of those findings.
@@ -182,7 +183,7 @@ The page answers one question first: do all addresses serve the same valid certi
 1. **Input:** one hostname field. A pasted URL is reduced to its hostname.
 2. **Verdict:** one sentence. If there is one kind of problem, it names it: "1 of 4 addresses serves an older certificate." If there are two or more kinds, it only counts: "5 of 15 addresses need attention." A smaller line below says how many addresses were not tested or were skipped.
 3. **Findings:** one entry for each kind of problem, worst first, with its addresses, what it means and the fix, stated once.
-4. **Address table:** one line for each address, even when several serve the same certificate: IP, status, short fingerprint, issuer (organization and common name), start and end dates, share of lifetime used, TLS version and cipher. Addresses with a problem come first. The status column shows every problem the address has, and each one links to its entry in the findings. An address in the findings links back to its line.
+4. **Address table:** one line for each address, even when several serve the same certificate: IP, status, short fingerprint, issuer (organization and common name), start and end dates, share of lifetime used, TLS version and cipher. Addresses with a problem come first. The status column shows every problem the address has, and each one links to its entry in the findings. An address in the findings links back to its line. A certificate read during a failed handshake is shown. An untested address shows none. If a certificate was left out to limit the size of the result, the line shows its fingerprint and "details left out".
 5. **Raw result:** the JSON, available to copy.
 6. **Contact form:** optional, shown below the result. The result never depends on it. It has one checkbox, unticked at first: be emailed when TLSWatch monitoring launches.
 
