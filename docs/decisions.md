@@ -16,7 +16,7 @@ The request is recorded, and the visitor sees "try again later".
 
 **Type:** process · **Decided by:** owner; the wording by Claude, accepted on merge
 
-The `code-reviewer` agent reviews each change that affects behavior, and only reports. Medium findings and higher block unless the owner accepts them. The `tlswatch-security` skill holds the security rules, for the author and the reviewer. The `pm` skill says when a review runs.
+The `code-reviewer` agent reviews each change that affects behavior, and only reports. Medium findings and higher block unless the owner accepts them. The `tlswatch-security` skill holds the security rules, for the author and the reviewer. The `pm` skill says when a review runs. The reviewer has no editing tools (owner): it breaks code for its experiments through Bash, in its own worktree.
 
 **Why:** the author of a change does not see its own mistakes. A reviewer without the author's context does not share its assumptions.
 **Rejected:** the reviewer fixing what it finds; reviewing a change with the rules that same change edits; starting at the `xhigh` effort level, unless `high` misses planted bugs.
