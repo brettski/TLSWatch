@@ -79,42 +79,45 @@ func TestCheckTimeLimits(t *testing.T) {
 		addrs    []string
 		behavior map[string]string
 		want     []string
-		wantTime time.Duration
+		// Attempts for each address. The time alone does not show them, because
+		// a refusal takes none.
+		wantAttempts []int
+		wantTime     time.Duration
 	}{
 		{
 			name:  "a lost first attempt is retried",
 			addrs: []string{"8.0.0.1"}, behavior: map[string]string{"8.0.0.1": "serve second attempt"},
-			want: []string{"ok"}, wantTime: 5 * time.Second,
+			want: []string{"ok"}, wantAttempts: []int{2}, wantTime: 5 * time.Second,
 		},
 		{
 			name:  "no answer to either attempt",
 			addrs: []string{"8.0.0.1", "8.0.0.2"}, behavior: map[string]string{"8.0.0.2": "serve"},
-			want: []string{"timeout connect_timeout", "ok"}, wantTime: 10 * time.Second,
+			want: []string{"timeout connect_timeout", "ok"}, wantAttempts: []int{2, 1}, wantTime: 10 * time.Second,
 		},
 		{
 			name:  "server accepts and stays silent",
 			addrs: []string{"8.0.0.1"}, behavior: map[string]string{"8.0.0.1": "silent"},
-			want: []string{"timeout handshake_timeout"}, wantTime: 10 * time.Second,
+			want: []string{"timeout handshake_timeout"}, wantAttempts: []int{2}, wantTime: 10 * time.Second,
 		},
 		{
 			name:  "a refused address is not retried",
 			addrs: []string{"8.0.0.1"}, behavior: map[string]string{"8.0.0.1": "refuse"},
-			want: []string{"connect_failed connection_refused"},
+			want: []string{"connect_failed connection_refused"}, wantAttempts: []int{1},
 		},
 		{
 			name:  "probe has no IPv6",
 			addrs: []string{"8.0.0.1", "2600::1"}, behavior: map[string]string{"8.0.0.1": "serve"},
-			want: []string{"ok", "not_tested ipv6_unavailable"}, wantTime: 5 * time.Second,
+			want: []string{"ok", "not_tested ipv6_unavailable"}, wantAttempts: []int{1, 1}, wantTime: 5 * time.Second,
 		},
 		{
 			name:  "probe has IPv6 and the address is down",
 			addrs: []string{"2600::1"}, behavior: map[string]string{cloudflare: "refuse", google: "serve"},
-			want: []string{"timeout connect_timeout"}, wantTime: 10 * time.Second,
+			want: []string{"timeout connect_timeout"}, wantAttempts: []int{2}, wantTime: 10 * time.Second,
 		},
 		{
 			name:  "another IPv6 address proves that IPv6 works",
 			addrs: []string{"2600::1", "2600::2"}, behavior: map[string]string{"2600::2": "refuse"},
-			want: []string{"timeout connect_timeout", "connect_failed connection_refused"}, wantTime: 10 * time.Second,
+			want: []string{"timeout connect_timeout", "connect_failed connection_refused"}, wantAttempts: []int{2, 1}, wantTime: 10 * time.Second,
 		},
 	}
 	for _, tt := range tests {
@@ -133,6 +136,13 @@ func TestCheckTimeLimits(t *testing.T) {
 				}
 				if !slices.Equal(got, tt.want) {
 					t.Errorf("endpoints = %q, want %q", got, tt.want)
+				}
+				var attempts []int
+				for _, addr := range tt.addrs {
+					attempts = append(attempts, network.attempts[addr])
+				}
+				if !slices.Equal(attempts, tt.wantAttempts) {
+					t.Errorf("attempts for %q = %v, want %v", tt.addrs, attempts, tt.wantAttempts)
 				}
 			})
 		})
