@@ -131,11 +131,18 @@ func TestResolve(t *testing.T) {
 		missing  = dnsReply{rcode: dnsmessage.RCodeNameError}
 		servfail = dnsReply{rcode: dnsmessage.RCodeServerFailure}
 	)
-	longPath := []dnsmessage.Resource{cname(host, "0.net.")}
-	for i := range maxCNAMEs {
-		longPath = append(longPath, cname(fmt.Sprintf("%d.net.", i), fmt.Sprintf("%d.net.", i+1)))
+	path := func(records int) (answers []dnsmessage.Resource, targets []string) {
+		owner := host
+		for i := range records {
+			target := fmt.Sprintf("%d.net", i)
+			answers = append(answers, cname(owner, target+"."))
+			targets = append(targets, target)
+			owner = target + "."
+		}
+		return append(answers, a(owner, "8.0.0.1")), targets
 	}
-	longPath = append(longPath, a(fmt.Sprintf("%d.net.", maxCNAMEs), "8.0.0.1"))
+	longestPath, longestTargets := path(16)
+	tooLongPath, _ := path(17)
 	tests := []struct {
 		name       string
 		a, aaaa    dnsReply
@@ -179,8 +186,13 @@ func TestResolve(t *testing.T) {
 			wantStatus: DNSNoAddresses, wantCNAMEs: []string{"loop.net", testHost},
 		},
 		{
+			name:       "longest CNAME path",
+			a:          dnsReply{answers: longestPath},
+			wantStatus: DNSOK, wantCNAMEs: longestTargets, wantAddrs: []string{"8.0.0.1"},
+		},
+		{
 			name:       "CNAME path over the limit",
-			a:          dnsReply{answers: longPath},
+			a:          dnsReply{answers: tooLongPath},
 			wantStatus: DNSLookupFailed, wantFailed: []string{"A"},
 		},
 		{

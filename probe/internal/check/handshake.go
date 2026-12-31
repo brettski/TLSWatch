@@ -53,12 +53,10 @@ var clientRefusals = []string{
 	"alert_unsupported_certificate",
 }
 
-// localFaults are connection errors that come from the probe's own system.
+// localFaults are errors of the connect call that come from the probe's own
+// system.
 var localFaults = []error{
 	syscall.EADDRNOTAVAIL,
-	syscall.EAFNOSUPPORT,
-	syscall.EMFILE,
-	syscall.ENFILE,
 	syscall.ENOBUFS,
 	syscall.ENOMEM,
 	syscall.EPERM,
@@ -83,13 +81,12 @@ func dialTCP(ctx context.Context, addr netip.AddrPort) (net.Conn, error) {
 
 // tryAddress connects to addr and completes one TLS handshake with host as SNI.
 func tryAddress(ctx context.Context, dial dialFunc, host string, addr netip.AddrPort) attempt {
+	start := time.Now()
 	connectCtx, cancel := context.WithTimeout(ctx, connectLimit)
 	defer cancel()
 	conn, err := dial(connectCtx, addr)
 	if err != nil {
-		// The whole check ran out of time before this address used up its own
-		// limit, so nothing is known about the address.
-		if ctx.Err() != nil {
+		if isTimeout(err) && endsWithin(ctx, start, connectLimit) {
 			return attempt{status: StatusNotTested, reason: "time_limit"}
 		}
 		return connectFailure(err)
@@ -100,7 +97,7 @@ func tryAddress(ctx context.Context, dial dialFunc, host string, addr netip.Addr
 	defer cancel()
 	var clientCertRequested bool
 	tlsConn := tls.Client(conn, clientConfig(host, &clientCertRequested))
-	start := time.Now()
+	start = time.Now()
 	err = tlsConn.HandshakeContext(handshakeCtx)
 	duration := time.Since(start)
 
@@ -121,7 +118,7 @@ func tryAddress(ctx context.Context, dial dialFunc, host string, addr netip.Addr
 	switch {
 	case err == nil:
 		tlsConn.Close() // the certificate is already read
-	case ctx.Err() != nil:
+	case isTimeout(err) && endsWithin(ctx, start, handshakeLimit):
 		result.status, result.reason = StatusNotTested, "time_limit"
 	case isTimeout(err):
 		result.status, result.reason = StatusTimeout, "handshake_timeout"
@@ -169,6 +166,15 @@ func chainSize(chain []*x509.Certificate) int {
 	return size
 }
 
+// endsWithin reports whether the time for the whole check ends before a step
+// that began at start has used up its own limit. A timeout then says nothing
+// about the address. It compares deadlines, because ctx.Err can still be nil
+// when the dialer gives up at the same instant.
+func endsWithin(ctx context.Context, start time.Time, limit time.Duration) bool {
+	deadline, ok := ctx.Deadline()
+	return ok && deadline.Before(start.Add(limit))
+}
+
 func isTimeout(err error) bool {
 	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, os.ErrDeadlineExceeded) {
 		return true
@@ -185,6 +191,10 @@ func connectFailure(err error) attempt {
 		return attempt{status: StatusConnectFailed, reason: "connection_refused", reached: true}
 	case errors.Is(err, syscall.ECONNRESET):
 		return attempt{status: StatusConnectFailed, reason: "connection_reset", reached: true}
+	}
+	// Creating a socket involves no other system.
+	if call, ok := errors.AsType[*os.SyscallError](err); ok && call.Syscall == "socket" {
+		return attempt{status: StatusNotTested, reason: "probe_error"}
 	}
 	// Routers and firewalls reject a connection in many ways, and Linux gives
 	// each its own error: EACCES, for one, when IPv6 traffic is prohibited.

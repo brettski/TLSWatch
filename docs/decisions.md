@@ -4,6 +4,17 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-31: Fixes from the recheck
+
+**Type:** fix · **Decided by:** Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
+
+- An address cut off by the 15-second limit while connecting was often `timeout`, not `not_tested`. The dialer and the context have separate timers that end at the same instant. The probe now compares the deadlines. `TestCheckStopsAtTotalLimit` catches it.
+- A retry that read the certificate before the limit cut it off was discarded. `TestRetryAddsCertificate` catches it.
+- Every error in creating a socket is `probe_error`.
+- Two tests that failed at random no longer depend on a random key or a reused port.
+
+**Why:** the first gave an answer about a site that the probe did not have.
+
 ### 2026-12-31: Fixes from the first independent review
 
 **Type:** fix · **Decided by:** Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))

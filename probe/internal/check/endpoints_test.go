@@ -9,6 +9,7 @@ import (
 	"io"
 	"net"
 	"net/netip"
+	"os"
 	"slices"
 	"sync"
 	"syscall"
@@ -158,9 +159,12 @@ func TestCheckStopsAtTotalLimit(t *testing.T) {
 	tests := []struct {
 		name       string
 		lookupTime time.Duration
+		early      time.Duration // how long before the deadline the dialer gives up
 	}{
-		{"during a handshake", 0},
-		{"while connecting", 2 * time.Second},
+		{"during a handshake", 0, 0},
+		{"while connecting", 2 * time.Second, 0},
+		// The real dialer has its own timer, which can fire just before ctx ends.
+		{"while connecting, with ctx still open", 2 * time.Second, time.Millisecond},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -175,17 +179,19 @@ func TestCheckStopsAtTotalLimit(t *testing.T) {
 				}
 				// Connecting takes just under its limit, and the handshake never ends.
 				dial := func(ctx context.Context, _ netip.AddrPort) (net.Conn, error) {
-					select {
-					case <-time.After(5*time.Second - time.Millisecond):
-					case <-ctx.Done():
-						return nil, ctx.Err()
+					const connectTime = 5*time.Second - 2*time.Millisecond
+					deadline, _ := ctx.Deadline()
+					if left := time.Until(deadline) - tt.early; left < connectTime {
+						time.Sleep(left)
+						return nil, &net.OpError{Op: "dial", Err: os.ErrDeadlineExceeded}
 					}
+					time.Sleep(connectTime)
 					return silentConn(), nil
 				}
 				start := time.Now()
 				result := mustCheck(t, &Checker{lookup: lookup, dial: dial})
-				if elapsed := time.Since(start); elapsed != 15*time.Second {
-					t.Errorf("check took %v, want 15s", elapsed)
+				if elapsed := time.Since(start); elapsed != 15*time.Second-tt.early {
+					t.Errorf("check took %v, want %v", elapsed, 15*time.Second-tt.early)
 				}
 				counts := map[string]int{}
 				for _, e := range result.Endpoints {
@@ -233,6 +239,39 @@ func TestRetryKeepsCertificate(t *testing.T) {
 		got := mustCheck(t, &Checker{roots: ca.roots, lookup: staticDNS("8.0.0.1"), dial: network.dial}).Endpoints[0]
 		if outcome(got) != "timeout handshake_timeout" || got.LeafSHA256 == "" {
 			t.Errorf("endpoint = %q with leaf %q, want timeout handshake_timeout with a leaf", outcome(got), got.LeafSHA256)
+		}
+	})
+}
+
+// The first attempt cannot connect, and the total limit cuts off the second
+// after it read the certificate.
+func TestRetryAddsCertificate(t *testing.T) {
+	ca := newTestCA(t)
+	config := &tls.Config{
+		Certificates: []tls.Certificate{ca.issue(t, leafTemplate(), ecdsaKey(t))},
+		MaxVersion:   tls.VersionTLS12,
+		VerifyConnection: func(tls.ConnectionState) error {
+			time.Sleep(6 * time.Second) // after the certificate was sent
+			return nil
+		},
+	}
+	synctest.Test(t, func(t *testing.T) {
+		network := &fakeNetwork{config: config, behavior: map[string]string{"8.0.0.1": "serve second attempt"}}
+		dial := func(ctx context.Context, addr netip.AddrPort) (net.Conn, error) {
+			conn, err := network.dial(ctx, addr)
+			if err == nil {
+				time.Sleep(4 * time.Second)
+			}
+			return conn, err
+		}
+		lookup := func(ctx context.Context, host string, qtype dnsmessage.Type) (dnsAnswer, error) {
+			time.Sleep(2 * time.Second)
+			return staticDNS("8.0.0.1")(ctx, host, qtype)
+		}
+		got := mustCheck(t, &Checker{roots: ca.roots, lookup: lookup, dial: dial}).Endpoints[0]
+		time.Sleep(5 * time.Second) // the server goroutine must end within the test
+		if outcome(got) != "not_tested time_limit" || got.LeafSHA256 == "" {
+			t.Errorf("endpoint = %q with leaf %q, want not_tested time_limit with a leaf", outcome(got), got.LeafSHA256)
 		}
 	})
 }

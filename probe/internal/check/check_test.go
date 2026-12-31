@@ -15,6 +15,7 @@ import (
 	"io"
 	"net"
 	"net/netip"
+	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -31,10 +32,17 @@ import (
 // rules and port 443 stay in force during tests.
 type testNetwork map[string]string
 
+// refused stands for an address that refuses connections. A port that was
+// closed for this purpose could be reused by another server.
+const refused = "refused"
+
 func (n testNetwork) dial(ctx context.Context, addr netip.AddrPort) (net.Conn, error) {
 	local, ok := n[addr.Addr().String()]
 	if !ok || addr.Port() != 443 {
 		return nil, fmt.Errorf("unexpected connection to %v", addr)
+	}
+	if local == refused {
+		return nil, &net.OpError{Op: "dial", Err: os.NewSyscallError("connect", syscall.ECONNREFUSED)}
 	}
 	return dialTCP(ctx, netip.MustParseAddrPort(local))
 }
@@ -93,16 +101,6 @@ func serveTLS(t *testing.T, config *tls.Config) string {
 			io.Copy(io.Discard, server) // until the probe closes
 		}
 	})
-}
-
-func closedPort(t *testing.T) string {
-	t.Helper()
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer ln.Close()
-	return ln.Addr().String()
 }
 
 func TestCheckReadsCertificate(t *testing.T) {
@@ -273,8 +271,6 @@ func TestCheckReportsFailure(t *testing.T) {
 	wrongKey := valid
 	wrongKey.PrivateKey = ecdsaKey(t)
 
-	wrongRSAKey := ca.issue(t, leafTemplate(), rsaKey(t))
-	wrongRSAKey.PrivateKey = rsaKey(t)
 	cannotSign := valid
 	cannotSign.PrivateKey = failingSigner{key}
 	// More than crypto/tls accepts.
@@ -299,7 +295,7 @@ func TestCheckReportsFailure(t *testing.T) {
 		wantReason string
 		wantCert   bool
 	}{
-		{"closed port", closedPort(t), StatusConnectFailed, "connection_refused", false},
+		{"closed port", refused, StatusConnectFailed, "connection_refused", false},
 		{"plain HTTP", serve(t, func(c net.Conn) {
 			c.Read(make([]byte, 1))
 			io.WriteString(c, "HTTP/1.1 400 Bad Request\r\n\r\n")
@@ -325,11 +321,6 @@ func TestCheckReportsFailure(t *testing.T) {
 		{"alert after the certificate", serveTLS(t, &tls.Config{
 			Certificates: []tls.Certificate{cannotSign},
 		}), StatusTLSFailed, "alert_internal_error", true},
-		// The server asks for a client certificate, but fails for another reason.
-		{"wrong key with a client certificate requested", serveTLS(t, &tls.Config{
-			Certificates: []tls.Certificate{wrongRSAKey}, ClientAuth: tls.RequestClientCert,
-			MaxVersion: tls.VersionTLS12, CipherSuites: []uint16{tls.TLS_RSA_WITH_AES_128_GCM_SHA256},
-		}), StatusTLSFailed, "alert_bad_record_mac", true},
 		{"alert without a name", serve(t, func(c net.Conn) {
 			c.Read(make([]byte, 1))
 			c.Write([]byte{21, 3, 3, 0, 2, 2, 200})
@@ -365,13 +356,13 @@ func TestCheckKeepsAddressesApart(t *testing.T) {
 
 	network := testNetwork{
 		"8.0.0.1":     serveTLS(t, &tls.Config{Certificates: []tls.Certificate{older}}),
-		"8.0.0.2":     closedPort(t),
+		"8.0.0.2":     refused,
 		"8.0.0.3":     serveTLS(t, &tls.Config{Certificates: []tls.Certificate{newer}}),
 		"2600::1":     serveTLS(t, &tls.Config{Certificates: []tls.Certificate{newer}}),
 		"192.168.0.1": serve(t, func(net.Conn) { t.Error("probe connected to a private address") }),
 
-		ipv6References[0].Addr().String(): closedPort(t),
-		ipv6References[1].Addr().String(): closedPort(t),
+		ipv6References[0].Addr().String(): refused,
+		ipv6References[1].Addr().String(): refused,
 	}
 	checker := &Checker{
 		roots:  ca.roots,
@@ -470,6 +461,15 @@ func TestCheckNamesAlgorithms(t *testing.T) {
 	}
 }
 
+func TestCheckAcceptsLongestRequestID(t *testing.T) {
+	id := strings.Repeat("r", 128)
+	checker := &Checker{lookup: staticDNS()}
+	result, err := checker.Check(t.Context(), Request{Host: testHost, Port: 443, Protocol: "tls", RequestID: id})
+	if err != nil || result.RequestID != id {
+		t.Errorf("Check with a request ID of 128 bytes = %+v, %v, want it returned", result, err)
+	}
+}
+
 func TestCheckRejectsRequest(t *testing.T) {
 	tests := []struct {
 		name string
@@ -492,6 +492,57 @@ func TestCheckRejectsRequest(t *testing.T) {
 	}
 }
 
+// Before TLS 1.3, a server refuses a client without a certificate by ending the
+// handshake. The certificate was read, so that is ok. Any other end is not.
+func TestCheckTellsRefusalFromFailure(t *testing.T) {
+	ca := newTestCA(t)
+	cert := ca.issue(t, leafTemplate(), ecdsaKey(t))
+	alert := func(number byte) func(*net.TCPConn) {
+		return func(c *net.TCPConn) { c.Write([]byte{21, 3, 3, 0, 2, 2, number}) }
+	}
+	tests := []struct {
+		name string
+		end  func(*net.TCPConn)
+		want string
+	}{
+		{"close", func(c *net.TCPConn) { c.CloseWrite() }, "ok"},
+		{"reset", func(c *net.TCPConn) { c.SetLinger(0); c.Close() }, "ok"},
+		{"handshake_failure", alert(40), "ok"},
+		{"bad_certificate", alert(42), "ok"},
+		{"unsupported_certificate", alert(43), "ok"},
+		{"certificate_unknown", alert(46), "ok"},
+		{"unknown_ca", alert(48), "ok"},
+		{"access_denied", alert(49), "ok"},
+		{"certificate_required", alert(116), "ok"},
+
+		{"bad_record_mac", alert(20), "tls_failed alert_bad_record_mac"},
+		{"decrypt_error", alert(51), "tls_failed alert_error_decrypting_message"},
+		{"internal_error", alert(80), "tls_failed alert_internal_error"},
+		{"unexpected message", func(c *net.TCPConn) { c.Write([]byte{22, 3, 3, 0, 4, 14, 0, 0, 0}) }, "tls_failed handshake_error"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			server := serve(t, func(conn net.Conn) {
+				config := &tls.Config{
+					Certificates: []tls.Certificate{cert}, ClientAuth: tls.RequestClientCert, MaxVersion: tls.VersionTLS12,
+					// Runs once the client has answered the request.
+					VerifyConnection: func(tls.ConnectionState) error {
+						tt.end(conn.(*net.TCPConn))
+						io.Copy(io.Discard, conn) // until the probe closes
+						return errors.New("ended by the test")
+					},
+				}
+				tls.Server(conn, config).Handshake()
+			})
+			network := testNetwork{"8.0.0.1": server}
+			got := mustCheck(t, &Checker{roots: ca.roots, lookup: staticDNS("8.0.0.1"), dial: network.dial}).Endpoints[0]
+			if outcome(got) != tt.want || got.LeafSHA256 == "" {
+				t.Errorf("endpoint = %q with leaf %q, want %q with a leaf", outcome(got), got.LeafSHA256, tt.want)
+			}
+		})
+	}
+}
+
 func TestConnectFailure(t *testing.T) {
 	tests := []struct {
 		err        error
@@ -504,7 +555,10 @@ func TestConnectFailure(t *testing.T) {
 		{syscall.EACCES, StatusConnectFailed, "unreachable"}, // ICMPv6 "administratively prohibited"
 		{syscall.ETIMEDOUT, StatusTimeout, "connect_timeout"},
 		// A fault of the probe must not be blamed on the site.
-		{syscall.EMFILE, StatusNotTested, "probe_error"},
+		{os.NewSyscallError("socket", syscall.EMFILE), StatusNotTested, "probe_error"},
+		{syscall.ENOBUFS, StatusNotTested, "probe_error"},
+		{syscall.ENOMEM, StatusNotTested, "probe_error"},
+		{syscall.EPERM, StatusNotTested, "probe_error"},
 		{syscall.EADDRNOTAVAIL, StatusNotTested, "probe_error"},
 		{errors.New("not from the network"), StatusNotTested, "probe_error"},
 	}
