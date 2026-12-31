@@ -168,7 +168,7 @@ func (c *Checker) Check(ctx context.Context, req Request) (*Result, error) {
 		endpoints[i], chains[i], observations[i] = d.endpoint, d.chain, d.observation
 	}
 	certificates, omitted := collectCertificates(endpoints, chains)
-	findings, err := evaluate(dns, observations, now)
+	findings, err := evaluate(host, dns, observations, now)
 	if err != nil {
 		return nil, fmt.Errorf("evaluating the findings for %s: %w", host, err)
 	}

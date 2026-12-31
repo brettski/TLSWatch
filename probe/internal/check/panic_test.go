@@ -66,7 +66,7 @@ func TestCheckSurvivesPanic(t *testing.T) {
 	t.Run("while evaluating the findings", func(t *testing.T) {
 		// Ok without a certificate, which describe never returns.
 		broken := []observation{{endpoint: Endpoint{Status: StatusOK}}}
-		if got, err := evaluate(DNS{Status: DNSOK}, broken, time.Now()); err == nil {
+		if got, err := evaluate(testHost, DNS{Status: DNSOK}, broken, time.Now()); err == nil {
 			t.Errorf("evaluate = %v, want an error", got)
 		}
 	})

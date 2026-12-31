@@ -11,6 +11,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"encoding/asn1"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -75,6 +76,22 @@ func (s *site) serve(certs ...tls.Certificate) {
 			tls.Server(conn, &tls.Config{Certificates: []tls.Certificate{cert}}).Handshake()
 		})
 	}
+}
+
+// serveUntilCertificate makes the next address send its certificate and then
+// call end in place of completing the handshake.
+func (s *site) serveUntilCertificate(end func(net.Conn)) {
+	cert := s.leaf("bad", -10*day, 80*day)
+	s.handle(func(conn net.Conn) {
+		tls.Server(conn, &tls.Config{
+			Certificates: []tls.Certificate{cert},
+			MaxVersion:   tls.VersionTLS12, // the server sends its certificate, then waits
+			VerifyConnection: func(tls.ConnectionState) error {
+				end(conn)
+				return nil
+			},
+		}).Handshake()
+	})
 }
 
 func (s *site) handle(handle func(net.Conn)) {
@@ -302,6 +319,15 @@ func TestUntrustedChainFindings(t *testing.T) {
 			cert := leafOnly(s.leaf("a", -10*day, 80*day))
 			s.serve(cert, cert, s.leaf("b", -10*day, 80*day))
 		}, []string{"critical chain_untrusted likely_incomplete [1 2] leaf=a"}},
+		{"incomplete, and complete where the handshake fails", func(s *site) {
+			cert := s.leaf("a", -10*day, 80*day)
+			broken := cert
+			broken.PrivateKey = failingSigner{s.ecdsa}
+			s.serve(leafOnly(cert), broken, s.leaf("b", -10*day, 80*day))
+		}, []string{
+			"critical chain_untrusted likely_incomplete [1] leaf=a",
+			"warning endpoint_failed failed_after_certificate [2]",
+		}},
 		{"leaf sent twice", func(s *site) {
 			cert := s.leaf("a", -10*day, 80*day)
 			cert.Certificate = [][]byte{cert.Certificate[0], cert.Certificate[0]}
@@ -331,6 +357,19 @@ func TestUntrustedChainFindings(t *testing.T) {
 			"critical chain_untrusted expired_intermediate [1] leaf=a " + testIntermediate + " " + until,
 			"critical chain_untrusted expired_intermediate [2] leaf=a " + testIntermediate + " until 1999-12-30",
 		}},
+		{"expired intermediate that the result does not list", func(s *site) {
+			root := issue(s, "Private Root", day, authority{})
+			lower := issue(s, "Lower", -time.Second, root)
+			serve(s, lower, append(slices.Repeat([]authority{root}, maxListedChain), lower)...)
+		}, []string{"critical chain_untrusted expired_intermediate [1] leaf=a {CommonName:Lower Organization:Test Org Country:} " + until}},
+		{"expired certificate whose replacement is not valid yet", func(s *site) {
+			root := issue(s, "Private Root", day, authority{})
+			lower := issue(s, "Lower", -time.Second, root)
+			future := caTemplate("Lower", time.Now().Add(2*day))
+			future.NotBefore = time.Now().Add(day)
+			replacement := authority{cert: sign(s.T, future, root.cert, lower.key.Public(), root.key)}
+			serve(s, lower, lower, replacement)
+		}, []string{"critical chain_untrusted expired_intermediate [1] leaf=a {CommonName:Lower Organization:Test Org Country:} " + until}},
 		{"expired certificate further up", func(s *site) {
 			root := issue(s, "Private Root", day, authority{})
 			upper := issue(s, "Upper", -time.Second, root)
@@ -496,6 +535,12 @@ func TestAddressFindings(t *testing.T) {
 		{"connection_closed", "handshake_failed", func(s *site) {
 			s.handle(func(conn net.Conn) { conn.Read(make([]byte, 4096)); conn.Close() })
 		}},
+		{"handshake_timeout", "handshake_failed", func(s *site) {
+			s.serveUntilCertificate(func(conn net.Conn) { io.Copy(io.Discard, conn) }) // until the probe gives up
+		}},
+		{"connection_closed", "handshake_failed", func(s *site) {
+			s.serveUntilCertificate(func(conn net.Conn) { conn.Close() })
+		}},
 		{"alert_handshake_failure", "handshake_failed", func(s *site) { s.handle(alert) }},
 	}
 	ok := func(s *site) { s.serve(s.leaf("a", -10*day, 80*day)) }
@@ -532,6 +577,74 @@ func TestAddressFindings(t *testing.T) {
 			s.aaaaFail = true
 		}, []string{"warning dns_partial []"}},
 	))
+}
+
+// The time zone in a certificate can push a date outside the years that JSON can
+// hold. One host must not be able to hide the results of the others that way.
+func TestCheckEncodesExtremeDates(t *testing.T) {
+	ca := newTestCA(t)
+	key := ecdsaKey(t)
+	good := ca.issue(t, leafTemplate(), key)
+
+	// CreateCertificate writes neither date, so change the encoding. The broken
+	// signature makes the chain untrusted, and the first date also expired.
+	issuer := caTemplate("Private CA", time.Now().Add(day))
+	issuerKey := ecdsaKey(t)
+	issuerCert := sign(t, issuer, ca.root, issuerKey.Public(), ca.rootKey)
+	leaf := sign(t, leafTemplate(), issuerCert, key.Public(), issuerKey)
+	var reported []string
+	for _, tt := range []struct{ date, want string }{
+		{"00000101000000+0100", "0000-01-01T00:00:00Z"},
+		{"99991231235959-0100", "9999-12-31T23:59:59Z"},
+	} {
+		extreme := withEndDate(t, issuerCert.Raw, tt.date)
+		network := testNetwork{
+			"8.0.0.1": serveTLS(t, &tls.Config{Certificates: []tls.Certificate{good}}),
+			"8.0.0.2": serveTLS(t, &tls.Config{Certificates: []tls.Certificate{{Certificate: [][]byte{leaf.Raw, extreme}, PrivateKey: key}}}),
+		}
+		result := mustCheck(t, &Checker{roots: ca.roots, lookup: staticDNS("8.0.0.1", "8.0.0.2"), dial: network.dial})
+		if _, err := json.Marshal(result); err != nil {
+			t.Errorf("end date %s: encoding the result: %v", tt.date, err)
+		}
+		sums := result.Endpoints[1].ChainSHA256
+		if len(sums) != 2 {
+			t.Fatalf("end date %s: endpoint = %q with %d certificates, want 2", tt.date, outcome(result.Endpoints[1]), len(sums))
+		}
+		if got := result.Certificates[sums[1]].NotAfter.Format(time.RFC3339); got != tt.want {
+			t.Errorf("end date %s = %s, want %s", tt.date, got, tt.want)
+		}
+		if expired := result.Findings[0].ExpiredIntermediate; expired != nil {
+			reported = append(reported, expired.NotAfter.Format(time.RFC3339))
+		}
+	}
+	if want := []string{"0000-01-01T00:00:00Z"}; !slices.Equal(reported, want) {
+		t.Errorf("expired intermediates end at %q, want %q", reported, want)
+	}
+}
+
+// withEndDate returns the certificate in der with another end date.
+func withEndDate(t *testing.T, der []byte, date string) []byte {
+	t.Helper()
+	parts := func(der []byte) (parts []asn1.RawValue) {
+		if _, err := asn1.Unmarshal(der, &parts); err != nil {
+			t.Fatal(err)
+		}
+		return parts
+	}
+	join := func(parts []asn1.RawValue) asn1.RawValue {
+		der, err := asn1.Marshal(parts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return asn1.RawValue{FullBytes: der}
+	}
+	cert := parts(der)
+	body := parts(cert[0].FullBytes)
+	validity := parts(body[4].FullBytes) // after the version, serial number, algorithm and issuer
+	validity[1] = asn1.RawValue{Tag: asn1.TagGeneralizedTime, Bytes: []byte(date)}
+	body[4] = join(validity)
+	cert[0] = join(body)
+	return join(cert).FullBytes
 }
 
 // The page shows the findings in this order.

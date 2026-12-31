@@ -63,8 +63,8 @@ func summarize(cert *x509.Certificate, host string) Certificate {
 		NamesOmitted:       total - len(names),
 		KeyAlgorithm:       clip(keyAlgorithm(cert)),
 		SignatureAlgorithm: clip(signatureAlgorithm(cert)),
-		NotBefore:          cert.NotBefore.UTC(),
-		NotAfter:           cert.NotAfter.UTC(),
+		NotBefore:          resultTime(cert.NotBefore),
+		NotAfter:           resultTime(cert.NotAfter),
 	}
 }
 
@@ -91,6 +91,20 @@ func closestNames(names []string, host string) []string {
 	return slices.SortedStableFunc(slices.Values(names), func(a, b string) int {
 		return cmp.Compare(closeness[b], closeness[a])
 	})
+}
+
+// resultTime returns t in UTC, moved to the nearest year that JSON can hold. The
+// time zone in a certificate can push a date outside the years 0 to 9999, and
+// one such date would make the whole result impossible to encode.
+func resultTime(t time.Time) time.Time {
+	t = t.UTC()
+	switch {
+	case t.Year() < 0:
+		return time.Date(0, 1, 1, 0, 0, 0, 0, time.UTC)
+	case t.Year() > 9999:
+		return time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC)
+	}
+	return t
 }
 
 // clip shortens text to maxTextRunes. The last character is then an ellipsis,

@@ -140,7 +140,7 @@ func untrustedCause(chain []*x509.Certificate, now time.Time) (string, *ExpiredI
 	if cert := findExpiredIntermediate(chain, now); cert != nil {
 		subject := newName(cert.Subject)
 		subject.Country = ""
-		return causeExpiredIntermediate, &ExpiredIntermediate{Subject: subject, NotAfter: cert.NotAfter.UTC()}
+		return causeExpiredIntermediate, &ExpiredIntermediate{Subject: subject, NotAfter: resultTime(cert.NotAfter)}
 	}
 	return causeOther, nil
 }
@@ -193,8 +193,8 @@ type observation struct {
 // evaluate returns the findings, worst first, in the order of docs/outcomes.md.
 // A fault is an error, because a result without its findings would claim that
 // nothing is wrong.
-func evaluate(dns DNS, observations []observation, now time.Time) ([]Finding, error) {
-	findings := orOnPanic(nil, func() []Finding { return allFindings(dns, observations, now) })
+func evaluate(host string, dns DNS, observations []observation, now time.Time) ([]Finding, error) {
+	findings := orOnPanic(nil, func() []Finding { return allFindings(dns, observations, now) }, "host", host)
 	if findings == nil {
 		return nil, errors.New("internal fault")
 	}
@@ -273,7 +273,7 @@ func addressFindings(o observation, all []observation, now time.Time) []Finding 
 			LeafSHA256: leaf.sha256, ExpiredIntermediate: leaf.expiredIntermediate,
 		}
 		if f.Cause == causeLikelyIncomplete && slices.ContainsFunc(all, func(other observation) bool {
-			return other.leaf != nil && other.leaf.sha256 == leaf.sha256 && other.leaf.validation.Trusted
+			return other.endpoint.Status == StatusOK && other.leaf.sha256 == leaf.sha256 && other.leaf.validation.Trusted
 		}) {
 			f.Cause = causeIncomplete
 		}

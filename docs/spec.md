@@ -112,6 +112,7 @@ The example is illustrative and lists only the leaf certificate.
   | 16 CNAME records in a row | The lookup counts as failed |
 
   `names_omitted` and `chain_omitted` appear only when something was left out.
+- **Dates** are in UTC. A date in a certificate outside the years 0 to 9999, which JSON times cannot hold, is given as the first or last moment of that range. The verdicts use the real date.
 - **DNS status:** `failed_lookups` lists the record types, `A` or `AAAA`, whose lookup failed.
 
   | `dns.status` | Meaning |

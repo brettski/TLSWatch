@@ -58,22 +58,24 @@ func FuzzCertificate(f *testing.F) {
 	for _, seed := range fuzzCertificates(f) {
 		f.Add(seed)
 	}
-	other := caTemplate("Fuzz CA", time.Now())
+	// Issued by whatever name the input has, so that the input is on its path.
+	other := leafTemplate()
 	f.Fuzz(func(t *testing.T, der []byte) {
 		cert, err := x509.ParseCertificate(der)
 		if err != nil {
 			return
 		}
 		// Not through describe, which would recover a panic and hide it.
-		chain := []*x509.Certificate{cert, other, cert}
-		newLeafFacts(chain, validate(chain, testHost, x509.NewCertPool(), time.Now()), time.Now())
+		chain := []*x509.Certificate{other, cert, cert}
+		other.RawIssuer = cert.RawSubject
+		facts := newLeafFacts(chain, validate(chain, testHost, x509.NewCertPool(), time.Now()), time.Now())
 		summary := summarize(cert, testHost)
 		if len(summary.Names) > maxListedNames {
 			t.Errorf("%d names listed, want at most %d", len(summary.Names), maxListedNames)
 		}
-		// One certificate that JSON cannot hold would lose the whole result.
-		if _, err := json.Marshal(summary); err != nil {
-			t.Errorf("encoding the summary: %v", err)
+		// One value that JSON cannot hold would lose the whole result.
+		if _, err := json.Marshal([]any{summary, facts.expiredIntermediate}); err != nil {
+			t.Errorf("encoding the summary and the expired intermediate: %v", err)
 		}
 	})
 }
