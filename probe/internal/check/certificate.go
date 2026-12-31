@@ -3,6 +3,7 @@
 package check
 
 import (
+	"cmp"
 	"crypto/ecdsa"
 	"crypto/rsa"
 	"crypto/sha256"
@@ -11,6 +12,7 @@ import (
 	"encoding/asn1"
 	"encoding/hex"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -44,10 +46,10 @@ func fingerprint(cert *x509.Certificate) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func summarize(cert *x509.Certificate) Certificate {
+func summarize(cert *x509.Certificate, host string) Certificate {
 	total := len(cert.DNSNames) + len(cert.IPAddresses)
 	names := []string{}
-	for _, name := range cert.DNSNames[:min(len(cert.DNSNames), maxListedNames)] {
+	for _, name := range closestNames(cert.DNSNames, host)[:min(len(cert.DNSNames), maxListedNames)] {
 		names = append(names, clip(name))
 	}
 	for _, ip := range cert.IPAddresses[:min(len(cert.IPAddresses), maxListedNames-len(names))] {
@@ -64,6 +66,31 @@ func summarize(cert *x509.Certificate) Certificate {
 		NotBefore:          cert.NotBefore.UTC(),
 		NotAfter:           cert.NotAfter.UTC(),
 	}
+}
+
+// closestNames sorts names by how close they are to host: first those that
+// cover it, then those with the most labels equal to its own, counted from the
+// last. Equally close names keep their order.
+func closestNames(names []string, host string) []string {
+	hostLabels := strings.Split(host, ".")
+	closeness := make(map[string]int, len(names))
+	for _, name := range names {
+		// The rule for one name must be the rule for the whole certificate.
+		if (&x509.Certificate{DNSNames: []string{name}}).VerifyHostname(host) == nil {
+			closeness[name] = len(hostLabels) + 1
+			continue
+		}
+		labels := strings.Split(name, ".")
+		var equal int
+		for equal < min(len(labels), len(hostLabels)) &&
+			strings.EqualFold(labels[len(labels)-1-equal], hostLabels[len(hostLabels)-1-equal]) {
+			equal++
+		}
+		closeness[name] = equal
+	}
+	return slices.SortedStableFunc(slices.Values(names), func(a, b string) int {
+		return cmp.Compare(closeness[b], closeness[a])
+	})
 }
 
 // clip shortens text to maxTextRunes. The last character is then an ellipsis,

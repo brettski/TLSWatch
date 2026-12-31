@@ -34,8 +34,8 @@ func TestNormalizeHost(t *testing.T) {
 		strings.Repeat("a.", 127) + "com",
 	}
 	for _, host := range rejected {
-		if got, err := normalizeHost(host); !errors.Is(err, ErrInvalidHost) {
-			t.Errorf("normalizeHost(%q) = %q, %v, want ErrInvalidHost", host, got, err)
+		if got, err := normalizeHost(host); !errors.Is(err, ErrInvalidHostname) {
+			t.Errorf("normalizeHost(%q) = %q, %v, want ErrInvalidHostname", host, got, err)
 		}
 	}
 }

@@ -9,8 +9,8 @@ import (
 	"unicode"
 )
 
-// ErrInvalidHost reports a host that the probe does not check.
-var ErrInvalidHost = errors.New("invalid host")
+// ErrInvalidHostname reports a hostname that the probe does not check.
+var ErrInvalidHostname = errors.New("invalid hostname")
 
 // reservedDomains never name a public server. Domains such as example.com are
 // absent because they resolve and serve certificates.
@@ -23,29 +23,29 @@ var reservedDomains = []string{
 func normalizeHost(host string) (string, error) {
 	// Check this first: ToLower turns some other characters into ASCII letters.
 	if strings.ContainsFunc(host, func(r rune) bool { return r > unicode.MaxASCII }) {
-		return "", fmt.Errorf("%w: %q is not ASCII", ErrInvalidHost, host)
+		return "", fmt.Errorf("%w: %q is not ASCII", ErrInvalidHostname, host)
 	}
 	name := strings.ToLower(strings.TrimSuffix(host, "."))
 	if len(name) > 253 {
-		return "", fmt.Errorf("%w: longer than 253 characters", ErrInvalidHost)
+		return "", fmt.Errorf("%w: longer than 253 characters", ErrInvalidHostname)
 	}
 	labels := strings.Split(name, ".")
 	if len(labels) < 2 {
-		return "", fmt.Errorf("%w: %q has a single label", ErrInvalidHost, host)
+		return "", fmt.Errorf("%w: %q has a single label", ErrInvalidHostname, host)
 	}
 	for _, label := range labels {
 		if !validLabel(label) {
-			return "", fmt.Errorf("%w: %q is not a hostname", ErrInvalidHost, host)
+			return "", fmt.Errorf("%w: %q is not a hostname", ErrInvalidHostname, host)
 		}
 	}
 	// No top-level domain starts with a digit, but every IPv4 notation ends in
 	// a part that does, including short and hexadecimal ones.
 	if last := labels[len(labels)-1]; last[0] >= '0' && last[0] <= '9' {
-		return "", fmt.Errorf("%w: %q is an IP address", ErrInvalidHost, host)
+		return "", fmt.Errorf("%w: %q is an IP address", ErrInvalidHostname, host)
 	}
 	for _, domain := range reservedDomains {
 		if name == domain || strings.HasSuffix(name, "."+domain) {
-			return "", fmt.Errorf("%w: %q is reserved", ErrInvalidHost, host)
+			return "", fmt.Errorf("%w: %q is reserved", ErrInvalidHostname, host)
 		}
 	}
 	return name, nil

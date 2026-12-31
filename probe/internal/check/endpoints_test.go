@@ -53,6 +53,8 @@ func (n *fakeNetwork) dial(ctx context.Context, addr netip.AddrPort) (net.Conn, 
 		return client, nil
 	case behavior == "silent":
 		return silentConn(), nil
+	case behavior == "reset":
+		return nil, os.NewSyscallError("connect", syscall.ECONNRESET)
 	case behavior == "refuse", behavior == "refuse second attempt" && attempt == 2:
 		return nil, syscall.ECONNREFUSED
 	default:
@@ -129,6 +131,11 @@ func TestCheckTimeLimits(t *testing.T) {
 			name:  "another IPv6 address proves that IPv6 works",
 			addrs: []string{"2600::1", "2600::2"}, behavior: map[string]string{"2600::2": "refuse"},
 			want: []string{"timeout connect_timeout", "connect_failed connection_refused"}, wantAttempts: []int{2, 1}, wantTime: 10 * time.Second,
+		},
+		{
+			name:  "a reset also proves that IPv6 works",
+			addrs: []string{"2600::1", "2600::2"}, behavior: map[string]string{"2600::2": "reset"},
+			want: []string{"timeout connect_timeout", "connect_failed connection_reset"}, wantAttempts: []int{2, 1}, wantTime: 10 * time.Second,
 		},
 	}
 	for _, tt := range tests {
@@ -343,8 +350,12 @@ func TestRetryReplacesStalledHandshake(t *testing.T) {
 // after it read the certificate.
 func TestRetryAddsCertificate(t *testing.T) {
 	ca := newTestCA(t)
+	// Even a certificate for another name gives no finding, because the address
+	// was not tested.
+	template := leafTemplate()
+	template.DNSNames = []string{"other.tlswatch-test.com"}
 	config := &tls.Config{
-		Certificates: []tls.Certificate{ca.issue(t, leafTemplate(), ecdsaKey(t))},
+		Certificates: []tls.Certificate{ca.issue(t, template, ecdsaKey(t))},
 		MaxVersion:   tls.VersionTLS12,
 		VerifyConnection: func(tls.ConnectionState) error {
 			time.Sleep(6 * time.Second) // after the certificate was sent
@@ -364,10 +375,14 @@ func TestRetryAddsCertificate(t *testing.T) {
 			time.Sleep(2 * time.Second)
 			return staticDNS("8.0.0.1")(ctx, host, qtype)
 		}
-		got := mustCheck(t, &Checker{roots: ca.roots, lookup: lookup, dial: dial}).Endpoints[0]
+		result := mustCheck(t, &Checker{roots: ca.roots, lookup: lookup, dial: dial})
+		got := result.Endpoints[0]
 		time.Sleep(5 * time.Second) // the server goroutine must end within the test
 		if outcome(got) != "not_tested time_limit" || got.LeafSHA256 == "" {
 			t.Errorf("endpoint = %q with leaf %q, want not_tested time_limit with a leaf", outcome(got), got.LeafSHA256)
+		}
+		if len(result.Findings) != 0 {
+			t.Errorf("findings = %+v, want none", result.Findings)
 		}
 	})
 }
@@ -377,7 +392,7 @@ func TestCheckEndsWithCaller(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 		defer cancel()
 		checker := &Checker{lookup: staticDNS("8.0.0.1"), dial: new(fakeNetwork).dial}
-		result, err := checker.Check(ctx, Request{Host: testHost, Port: 443, Protocol: "tls"})
+		result, err := checker.Check(ctx, Request{Hostname: testHost, Port: 443, Protocol: "tls"})
 		if err == nil {
 			t.Errorf("Check returned %+v after the caller gave up, want an error", result)
 		}

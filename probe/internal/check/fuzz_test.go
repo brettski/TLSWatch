@@ -58,14 +58,16 @@ func FuzzCertificate(f *testing.F) {
 	for _, seed := range fuzzCertificates(f) {
 		f.Add(seed)
 	}
+	other := caTemplate("Fuzz CA", time.Now())
 	f.Fuzz(func(t *testing.T, der []byte) {
 		cert, err := x509.ParseCertificate(der)
 		if err != nil {
 			return
 		}
 		// Not through describe, which would recover a panic and hide it.
-		validate([]*x509.Certificate{cert, cert}, testHost, x509.NewCertPool(), time.Now())
-		summary := summarize(cert)
+		chain := []*x509.Certificate{cert, other, cert}
+		newLeafFacts(chain, validate(chain, testHost, x509.NewCertPool(), time.Now()), time.Now())
+		summary := summarize(cert, testHost)
 		if len(summary.Names) > maxListedNames {
 			t.Errorf("%d names listed, want at most %d", len(summary.Names), maxListedNames)
 		}

@@ -4,6 +4,35 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-31: The findings are built
+
+**Type:** feature · **Decided by:** owner (build step 3); the points below by Claude, accepted on merge
+
+Each result now has `findings` and `ruleset_version`. All rules are in `probe/internal/check/findings.go`, and a test covers each row of [`outcomes.md`](outcomes.md#findings).
+
+- If the findings cannot be evaluated, the whole check fails.
+- Certificates are judged at the time in `started_at`, which is cut to the second. Before, the two could disagree in a certificate's last second.
+- A host that sends the leaf twice counts as sending only the leaf.
+
+**Why:** a result without its findings would look like a pass.
+
+### 2026-12-31: The fields of a finding
+
+**Type:** spec · **Decided by:** owner, on Claude's proposal
+
+A finding has a code, a severity and its addresses, and where they apply a cause, the certificate concerned, the newer certificate, and the name and end date of an expired intermediate ([format](spec.md#findings)). There is one finding for each problem and certificate. It holds no text for the page.
+
+**Why:** the page can be reworded without deploying the probe, and each finding has the details of one certificate only.
+**Rejected:** titles, meanings and fixes in the JSON; one finding with a list of certificates.
+
+### 2026-12-31: `hostname` instead of `host` in the JSON
+
+**Type:** spec · **Decided by:** owner
+
+The request field and `target.host` become `hostname`, and the error code `invalid_host` becomes `invalid_hostname`. `schema_version` stays 1.0.
+
+**Why:** the documents call the checked name a hostname, never a host. Nothing uses the service yet, so no version changes.
+
 ### 2026-12-31: Say "host", not "server"
 
 **Type:** spec · **Decided by:** owner; the exceptions by Claude, accepted on merge

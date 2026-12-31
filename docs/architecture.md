@@ -37,7 +37,7 @@ Routes 1 and 2 need no authentication code in the probe. Route 3 does, so it is 
 - **Trusted roots:** Mozilla's roots, compiled in from the Go project's [`x509roots`](https://pkg.go.dev/golang.org/x/crypto/x509roots/fallback/bundle) module. `root_bundle` is that module's date. An update of the module updates the roots.
 - **DNS:** Go's `net` package reports a missing name and a name without addresses as the same error, so the probe must read the DNS response itself. It asks the resolvers in `/etc/resolv.conf` over UDP, then TCP for a long answer, and parses with the Go project's [`dnsmessage`](https://pkg.go.dev/golang.org/x/net/dns/dnsmessage) package.
 - **Own IPv6 connectivity:** in each check with IPv6 addresses, the probe also opens a TCP connection to two public resolvers, Google's and Cloudflare's. If neither answers and no IPv6 address of the site does, the failed ones become `not_tested`. No hostname is sent.
-- **Code:** `internal/check` holds the check itself. `cmd/check` runs it from the command line, and `cmd/probe` will serve it.
+- **Code:** `internal/check` holds the check itself, with every rule that decides a finding in `findings.go`. `cmd/check` runs it from the command line, and `cmd/probe` will serve it.
 - **URL paths:** none may end in `z`, such as `/healthz`, because [Cloud Run reserves some of them](https://docs.cloud.google.com/run/docs/known-issues).
 
 **Known limits**
@@ -73,7 +73,7 @@ Target safety is enforced in the probe, and volume is limited at the edge.
 
 - **DNS rebinding:** the probe connects to the address it vetted and never resolves the name a second time.
 - **Server-side limits:** the port allowlist, address cap and time limits are enforced on the server.
-- **A crash stays with one address:** the probe recovers a panic in each address and each lookup, logs it with the hostname and address, and reports `probe_error` or a failed lookup. Otherwise one malicious host could end every check in progress. Fuzz tests cover the DNS and certificate parsing.
+- **A crash stays with one address:** the probe recovers a panic in each address and each lookup, logs it with the hostname and address, and reports `probe_error` or a failed lookup. A panic while evaluating the findings fails the whole check, because a result without them would look like a pass. Otherwise one malicious host could end every check in progress. Fuzz tests cover the DNS and certificate parsing.
 - **Certificate fields** are untrusted text, in the page and in logs.
 - **Bot check:** Cloudflare Turnstile. Tokens [last 5 minutes, are single-use and must be validated on the server](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/).
 - **Counters:** the Workers rate limiter is [approximate, counts per location, and is not recommended with IP addresses as keys](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/). The per-IP limits and daily totals, for checks and for messages, therefore need a strict counter, such as a Durable Object.

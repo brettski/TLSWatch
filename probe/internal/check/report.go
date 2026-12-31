@@ -22,29 +22,30 @@ const (
 	maxTextRunes         = 256
 )
 
-// described pairs an endpoint with the certificates that its chain lists.
+// described is an observation with the certificates that its chain lists.
 type described struct {
-	endpoint Endpoint
-	chain    []Certificate
+	observation
+	chain []Certificate
 }
 
 // describe turns the outcome for one address into its part of the result.
-func (c *Checker) describe(host string, ip netip.Addr, a attempt, now time.Time) (Endpoint, []Certificate) {
-	failed := described{endpoint: Endpoint{IP: ip, Status: StatusNotTested, Reason: "probe_error"}}
-	d := orOnPanic(failed, func() described {
-		d := described{endpoint: Endpoint{IP: ip, Status: a.status, Reason: a.reason}}
+func (c *Checker) describe(host string, ip netip.Addr, a attempt, now time.Time) described {
+	failed := described{observation: observation{endpoint: Endpoint{IP: ip, Status: StatusNotTested, Reason: "probe_error"}}}
+	return orOnPanic(failed, func() described {
+		d := described{observation: observation{endpoint: Endpoint{IP: ip, Status: a.status, Reason: a.reason}}}
 		if a.session == nil {
 			return d
 		}
 		d.endpoint.addSession(a.session)
 		// The whole chain counts here, not only the part that is listed.
-		d.endpoint.Validation = new(validate(a.session.chain, host, c.roots, now))
+		validation := validate(a.session.chain, host, c.roots, now)
+		d.endpoint.Validation = &validation
+		d.leaf = newLeafFacts(a.session.chain, validation, now)
 		for _, cert := range a.session.chain[:len(d.endpoint.ChainSHA256)] {
-			d.chain = append(d.chain, summarize(cert))
+			d.chain = append(d.chain, summarize(cert, host))
 		}
 		return d
 	}, "host", host, "ip", ip)
-	return d.endpoint, d.chain
 }
 
 func (e *Endpoint) addSession(s *session) {

@@ -41,13 +41,13 @@ var allowedPorts = []uint16{443}
 
 // Request names the endpoint to check.
 type Request struct {
-	Host      string `json:"host"`
+	Hostname  string `json:"hostname"`
 	Port      uint16 `json:"port"`
 	Protocol  string `json:"protocol"`
 	RequestID string `json:"request_id"`
 }
 
-// Result is what one check observed.
+// Result is what one check observed, and the findings drawn from it.
 type Result struct {
 	SchemaVersion       string                 `json:"schema_version"`
 	RequestID           string                 `json:"request_id"`
@@ -59,11 +59,13 @@ type Result struct {
 	Endpoints           []Endpoint             `json:"endpoints"`
 	Certificates        map[string]Certificate `json:"certificates"` // by SHA-256 fingerprint
 	CertificatesOmitted int                    `json:"certificates_omitted"`
+	RulesetVersion      string                 `json:"ruleset_version"`
+	Findings            []Finding              `json:"findings"`
 }
 
 // Target is the endpoint as checked, with its hostname normalized.
 type Target struct {
-	Host     string `json:"host"`
+	Hostname string `json:"hostname"`
 	Port     uint16 `json:"port"`
 	Protocol string `json:"protocol"`
 }
@@ -124,8 +126,8 @@ func New(region, version string) (*Checker, error) {
 
 // Check resolves the host and checks every address. A failed lookup or address
 // is part of the result. Check returns an error only for a request it rejects,
-// which wraps [ErrInvalidHost], [ErrPortNotAllowed] or [ErrInvalidRequest], or
-// if ctx ends first.
+// which wraps [ErrInvalidHostname], [ErrPortNotAllowed] or [ErrInvalidRequest],
+// if ctx ends first, or if a fault of the probe prevents the findings.
 func (c *Checker) Check(ctx context.Context, req Request) (*Result, error) {
 	if req.Protocol != protocolTLS {
 		return nil, fmt.Errorf("%w: unknown protocol %q", ErrInvalidRequest, req.Protocol)
@@ -136,12 +138,15 @@ func (c *Checker) Check(ctx context.Context, req Request) (*Result, error) {
 	if len(req.RequestID) > maxRequestIDBytes {
 		return nil, fmt.Errorf("%w: request ID longer than %d bytes", ErrInvalidRequest, maxRequestIDBytes)
 	}
-	host, err := normalizeHost(req.Host)
+	host, err := normalizeHost(req.Hostname)
 	if err != nil {
 		return nil, err
 	}
 
 	started := time.Now()
+	// The findings must agree with the time that the result reports. started
+	// keeps its monotonic clock, which measures the duration.
+	now := started.UTC().Truncate(time.Second)
 	checkCtx, cancel := context.WithTimeout(ctx, totalLimit)
 	defer cancel()
 
@@ -157,20 +162,28 @@ func (c *Checker) Check(ctx context.Context, req Request) (*Result, error) {
 
 	endpoints := make([]Endpoint, len(ips))
 	chains := make([][]Certificate, len(ips))
+	observations := make([]observation, len(ips))
 	for i, a := range attempts {
-		endpoints[i], chains[i] = c.describe(host, ips[i], a, started)
+		d := c.describe(host, ips[i], a, now)
+		endpoints[i], chains[i], observations[i] = d.endpoint, d.chain, d.observation
 	}
 	certificates, omitted := collectCertificates(endpoints, chains)
+	findings, err := evaluate(dns, observations, now)
+	if err != nil {
+		return nil, fmt.Errorf("evaluating the findings for %s: %w", host, err)
+	}
 	return &Result{
 		SchemaVersion:       schemaVersion,
 		RequestID:           req.RequestID,
-		Target:              Target{Host: host, Port: req.Port, Protocol: req.Protocol},
+		Target:              Target{Hostname: host, Port: req.Port, Protocol: req.Protocol},
 		Vantage:             c.vantage,
-		StartedAt:           started.UTC().Truncate(time.Second),
+		StartedAt:           now,
 		DurationMS:          time.Since(started).Milliseconds(),
 		DNS:                 dns,
 		Endpoints:           endpoints,
 		Certificates:        certificates,
 		CertificatesOmitted: omitted,
+		RulesetVersion:      rulesetVersion,
+		Findings:            findings,
 	}, nil
 }
