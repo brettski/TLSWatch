@@ -22,5 +22,8 @@
     "prettier": "^3.10.3",
     "typescript": "^7.1.2",
     "wrangler": "^4.177.0"
+  },
+  "overrides": {
+    "ws": "8.23.4"
   }
 }

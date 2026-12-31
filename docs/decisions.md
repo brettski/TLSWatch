@@ -4,6 +4,33 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-31: Pin GitHub Actions by commit hash
+
+**Type:** tooling · **Decided by:** owner; the way to update by Claude, accepted on merge
+
+Each action in `.github/workflows/` names a full commit hash, with its version in a comment. Updates are made by hand in a pull request, because "Protect `main` and stop Dependabot pull requests" (2026-12-24) still applies. Nothing announces a new version.
+
+**Why:** a tag can be moved to other code, a commit hash cannot.
+**Rejected:** Dependabot version updates, which open pull requests.
+
+### 2026-12-31: Scan dependencies for known vulnerabilities
+
+**Type:** tooling · **Decided by:** owner; the tools and the schedule by Claude, accepted on merge
+
+`govulncheck` scans `probe/`, including the Go standard library, and `npm audit` scans `web/`, including development tools. Both run on pull requests, on `main` and every Monday, in their own workflow. GitHub does not require them for a merge. Claude fixes a failure or takes it to the owner first, as the `pm` skill says.
+
+**Why:** an advisory can appear without a change here, so the scan needs a schedule, and a required check would block every merge until a fix exists.
+**Rejected:** steps in the required `probe` and `web` jobs.
+
+### 2026-12-31: Override `ws` in the web tools
+
+**Type:** fix · **Decided by:** Claude, accepted on merge
+
+The first `npm audit` run failed on four denial-of-service advisories in `ws` 8.23.1. The newest `wrangler` (4.177.0) pins that version, through `miniflare`. An npm override installs 8.23.4. Remove the override once `wrangler` brings 8.23.4 or later. `npm audit` now catches this.
+
+**Why:** `wrangler` has no fixed release yet. `ws` is used only for local development and is not deployed.
+**Rejected:** `npm audit fix --force`, which downgrades `wrangler` to 3.107.3.
+
 ### 2026-12-31: Refuse a check when the bot check or a limit cannot be verified
 
 **Type:** spec · **Decided by:** owner, on Claude's proposal
