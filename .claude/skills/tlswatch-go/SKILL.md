@@ -5,7 +5,7 @@ description: TLSWatch's own Go rules for layout, files, dependencies, concurrenc
 
 # TLSWatch Go rules
 
-Load the `go` skill as well: it is the base, and this file adds only what is specific to TLSWatch. Order of precedence: `docs/spec.md`, `docs/architecture.md` and the `CLAUDE.md` files, then this file, then the `go` skill. The sibling skills that `go` mentions (`cobra-viper`, `afero`, `go-release` and others) are not installed; ignore those references.
+Load the `go` skill as well: it is the base, and this file adds only what is specific to TLSWatch. Order of precedence: `docs/spec.md`, `docs/outcomes.md`, `docs/architecture.md` and the `CLAUDE.md` files, then this file, then the `go` skill. The sibling skills that `go` mentions (`cobra-viper`, `afero`, `go-release` and others) are not installed; ignore those references.
 
 If none of these answers a question, follow [Effective Go](https://go.dev/doc/effective_go), the [Go code review comments](https://go.dev/wiki/CodeReviewComments) and the standard library's own style. Do not invent a local convention.
 

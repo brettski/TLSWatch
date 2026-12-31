@@ -13,7 +13,7 @@ How a check runs and the format of its result are in [`spec.md`](spec.md). Icons
 5. **Certificates compared** with each other: only those from `ok` addresses, because a host whose handshake fails has not shown that its certificate works.
 6. **Headline and band color.**
 
-Findings come from one result alone. Rules that need history or an expected certificate belong outside the probe. TLS version and cipher produce no finding or grade.
+The probe does steps 2 to 5 and gives each finding its code, cause, severity and place in the order. The web counts, merges and words them, and does not decide any of these again. Findings come from one result alone. Rules that need history or an expected certificate belong outside the probe. TLS version and cipher produce no finding or grade.
 
 A **valid** certificate below is trusted, in date and covers the hostname.
 
@@ -70,13 +70,28 @@ If at least one address is `ok`, a small line in the band says: "We checked shop
 
 - **One entry for each kind,** with its addresses, what it means and the fix, stated once. An address with several problems is in each of their entries.
 - **Order:** `all_endpoints_failed`, the Critical rows of [Certificates](#certificates), `older_cert_served`, `cert_expiring_soon`, `endpoint_failed`, `endpoint_blocked`, `dns_partial`, `leaf_differs`. Within one code, the order of its rows.
-- **Address table:** a line shows every status that applies, in the same order. Without any, it shows "Valid" or "Not tested".
+- **Address table:** a line shows every status that applies, in the same order. Without any, it shows "Not tested" for a `not_tested` address, and "Valid" only for an `ok` address whose three `validation` fields are all true. Anything else is handled as a [value the page does not know](#values-the-page-does-not-know).
 - **Fixes** are as short as possible. They do not assume a web service, because a proxy or load balancer may serve the certificate, and do not say to reload or to check again, unless checking again is the fix. "This host" becomes "these hosts" when an entry has several addresses.
+- **Days** are counted from `started_at`, not from the visitor's clock, and rounded up.
+- **Our limits** in a text, such as "at most 16" and "100 names", are counted from the result, because the probe sets them. Only the 100 KiB for a chain is written into the text.
 - **Different certificates in one entry:** what it means is given once for each certificate. A headline that gives days uses the earliest.
 
 **Words:** a "host" is whatever answers at an address: a server, proxy, load balancer, firewall or other device. Every text on the page says "host", not "server", except in "name server", "server certificate" and "Why we contacted your server". The checked name is always a "hostname", never a "host".
 
 Text from a certificate, such as a name, is untrusted. A part that is missing is left out.
+
+### Values the page does not know
+
+The probe and the web are deployed separately, so a result can hold a `code`, `cause`, `status` or `reason` that the page has no text for. It never looks like a pass.
+
+| The result has | The page shows |
+| --- | --- |
+| An unknown `code`, or an unknown `cause` of a known code | An entry "Other problem", with the severity and addresses of the finding, in its place in the order. Status: "Other problem". Headline: "`<count>` has a problem that this page cannot explain yet." What it means: "Our checker found something that this page has no text for." Fix: "See the raw result." |
+| The same, with the severity Information | The same entry under "Good to know", titled "Other information". The address keeps its status |
+| An unknown severity | It counts as a Warning |
+| An address without a finding that is neither "Valid" nor "Not tested" | Status "Other problem". It needs attention, as a Warning |
+| An unknown `reason` of a `not_tested` address | "because of a problem on our side" |
+| No address, and an unknown `dns.status` | www.example.com could not be checked. The band and entry follow the finding, or are a Warning without one |
 
 ### Names on the certificate
 
@@ -204,4 +219,4 @@ Two messages do not stop a check:
 
 ## When checking again can help
 
-Before anything is fixed, a new check can give a different answer for `dns_lookup_failed`, `dns_partial`, a name that was just added, "No answer", `handshake_timeout`, `connection_closed` and `not_tested`. `cert_not_yet_valid` ends by itself on the start date. For every other finding, it cannot. A repeat within 60 seconds shows the cached result.
+Before anything is fixed, a new check can give a different answer for `dns_lookup_failed`, `dns_partial`, a name that was just added, "No answer", `handshake_timeout`, `connection_closed` and `not_tested`. `cert_not_yet_valid` ends by itself on the start date. For every other finding, it cannot. A repeat within 60 seconds shows the cached result, unless that result was [not cached](spec.md#abuse-controls).

@@ -45,9 +45,22 @@ Routes 1 and 2 need no authentication code in the probe. Route 3 does, so it is 
 - One handshake sees one certificate. Several hosts behind one IP address may differ, and a single check can miss that.
 - One region sees one view of DNS and anycast networks. A second region would reduce this limit.
 
+## Rules and where they live
+
+| The rule | Place |
+| --- | --- |
+| States a fact about a host, or concludes something from one result | Probe |
+| Protects the hosts we connect to | Probe, for every caller |
+| Depends on who asks, how often, or what is stored | `web/src/worker/` |
+| Counts, merges or words the conclusions | `web/src/shared/` |
+| Decides how it looks | `web/src/page/` |
+| Needs history, several regions or a customer's preference | Later application |
+
+**Deploy order:** when a finding or another value is added, the web is deployed first, so that the page has a text for it when the probe sends it.
+
 ## Web code
 
-`web/src/worker/` holds the API endpoints, `web/src/page/` the browser code, and `web/src/shared/` the result types and pure logic. The first two may import `shared`, never each other, and there are no runtime dependencies. The skeleton does not have these folders yet. There is no frontend framework: the page is plain HTML, CSS and browser TypeScript.
+`web/src/worker/` holds the API endpoints, `web/src/page/` the browser code, and `web/src/shared/` the result types and pure logic: the hostname syntax, the headline, the count and merging of findings, and their titles, meanings and fixes. The later application's alerts can then use the same logic and texts as the page. The first two may import `shared`, never each other, and there are no runtime dependencies. The skeleton does not have these folders yet. There is no frontend framework: the page is plain HTML, CSS and browser TypeScript.
 
 ## Network
 
@@ -63,13 +76,13 @@ The edge writes to Cloudflare D1. It already knows the visitor and receives the 
 
 - **Write path:** the edge saves the request before it calls the probe, then adds the result to the same record. A failed or timed-out check therefore still leaves a record. A failed write is logged.
 - **Access:** the edge reaches D1 through a binding in its configuration, with no stored key. The probe holds no Cloudflare credentials.
-- **Tables:** contacts are kept in a separate table from request records.
+- **Tables:** contacts and opted-out hostnames are each kept in a table separate from request records.
 - **Capacity:** a completed check writes at least two rows, and indexes add more. Estimated record sizes, before index overhead, are 0.5 KB for a refused request, 3 to 7 KB for a check of 2 to 8 addresses, and 17 KB at the 16-address limit. The probe limits a result to [256 KiB](spec.md#result-format), well under the 2 MB that D1 allows for a row. An alert on daily usage precedes the [D1 plan limits](https://developers.cloudflare.com/d1/platform/limits/).
 - **Deletion:** D1's documentation shows no automatic expiry, so a scheduled job deletes records past their date. Deleted rows stay recoverable through D1's [point-in-time recovery](https://developers.cloudflare.com/d1/platform/limits/) for 7 days on the free plan and 30 on the paid plan.
 
 ## Security
 
-Target safety is enforced in the probe, and volume is limited at the edge.
+Target safety is enforced in the probe, and volume is limited at the edge. Only the probe can refuse private addresses, because the edge never resolves a hostname. The edge repeats the hostname syntax, because it needs the normalised name for its limits, cache, opt-outs and records, and one shared file of test cases keeps the two equal.
 
 - **DNS rebinding:** the probe connects to the address it vetted and never resolves the name a second time.
 - **Server-side limits:** the port allowlist, address cap and time limits are enforced on the server.
@@ -89,7 +102,7 @@ These are constraints on the checker's design, so that later features extend the
 | Scheduled checks | Same `/v1/check` call; `request_id` links result to job | Scheduler and queue, outside the probe |
 | History | Versioned, storable result | Storage, outside the probe |
 | More regions | `vantage.region` in every result | Same image, subnet and NAT address per region |
-| Other ports | `port` field and allowlist | Wider allowlist for authenticated callers |
+| Other ports | `port` field and allowlist | Wider allowlist, the same for every caller. The checker still sends 443 |
 | Several hosts behind one IP | One entry per address | Repeated handshakes per address |
 | TLS version testing | Optional result fields allowed | One handshake per version tested |
 | Post-quantum alignment | `key_exchange`, `key_algorithm` and `signature_algorithm` recorded | Rules and display |
