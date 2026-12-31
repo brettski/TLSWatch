@@ -77,9 +77,11 @@ An information finding, such as different valid certificates, comes last under i
 | --- | --- |
 | Address | The IP |
 | Status | Icon and word |
-| Lifetime | Days left and percent used, the bar, start and end dates |
+| Lifetime | Days left of the total and percent used, the bar, start and end dates |
 | Certificate | Issuer and short fingerprint, then what is wrong with it, if anything. Also shown when the handshake failed, if a certificate was read |
 | Connection | TLS version and cipher |
+
+**Days.** "69 of 90 days left", then "24% used". A certificate that expired or has not started shows the total beside the percent: "Expired 4 days ago", then "100% of 90 days", or "Starts in 2 days", then "0% of 90 days". Days are rounded up. If both parts do not fit on one line, the second wraps below the first.
 
 **Lifetime bar.** At most 290 px wide, less on a narrow screen, and scaled to its own certificate: the left end is the start date, the right end is the end date, and the filled part is the time used. That part is `ink`, amber (`#a86400`) only if the certificate expires soon, and `bad` if it has expired. It works for any lifetime. Bars are not on a shared time axis, so their lengths cannot be compared between lines.
 

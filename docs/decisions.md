@@ -48,6 +48,14 @@ The `code-reviewer` agent reviews each change that affects behavior, and only re
 **Why:** the author of a change does not see its own mistakes. A reviewer without the author's context does not share its assumptions.
 **Rejected:** the reviewer fixing what it finds; reviewing a change with the rules that same change edits; starting at the `xhigh` effort level, unless `high` misses planted bugs.
 
+### 2026-12-31: Show the total days of each certificate
+
+**Type:** spec · **Decided by:** owner; the wording by Claude, accepted on merge
+
+Each address line gives the days left out of the certificate's total days, beside the percent used: "69 of 90 days left".
+
+**Why:** the days left and the percent did not say how long the certificate lasts, which is a more useful reference.
+
 ### 2026-12-31: Close the gaps found in the page rules
 
 **Type:** spec · **Decided by:** owner, on Claude's proposals; the look of "Not public" and of information findings, how certificates from failed handshakes count, and the place of a partly failed DNS lookup, by Claude, accepted on merge
