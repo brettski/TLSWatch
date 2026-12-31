@@ -91,6 +91,6 @@ These are constraints on the checker's design, so that later features extend the
 | Other ports | `port` field and allowlist | Wider allowlist for authenticated callers |
 | Several servers behind one IP | One entry per address | Repeated handshakes per address |
 | TLS version testing | Optional result fields allowed | One handshake per version tested |
-| Post-quantum alignment | `key_exchange` and `key_algorithm` recorded | Rules and display |
+| Post-quantum alignment | `key_exchange`, `key_algorithm` and `signature_algorithm` recorded | Rules and display |
 | STARTTLS services | `protocol` field | STARTTLS handshakes |
 | Certificate Transparency monitoring | Certificate fingerprints in every result | Log monitoring, outside the probe |

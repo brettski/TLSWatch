@@ -4,6 +4,14 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-31: Report how each certificate is signed
+
+**Type:** spec · **Decided by:** owner; the format by Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
+
+Each certificate has a `signature_algorithm`. An unrecognised signature or key algorithm is given as its object identifier.
+
+**Why:** signatures with SHA-384, SHA-512 and post-quantum algorithms will become more common, and the result did not show them. Fingerprints stay SHA-256: they identify a certificate and do not depend on its signature.
+
 ### 2026-12-30: Certificate subject and issuer as objects
 
 **Type:** spec · **Decided by:** owner; the field names and leaving out missing parts by Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))

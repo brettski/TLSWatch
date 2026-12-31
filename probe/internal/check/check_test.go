@@ -5,6 +5,7 @@ package check
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
@@ -317,7 +318,7 @@ func TestCheckKeepsAddressesApart(t *testing.T) {
 	}
 	result := mustCheck(t, checker)
 
-	sum := func(der []byte) string { return fingerprint(&x509.Certificate{Raw: der}) }
+	sum := func(der []byte) string { return fmt.Sprintf("%x", sha256.Sum256(der)) }
 	olderChain := []string{sum(older.Certificate[0]), sum(ca.intermediate.Raw)}
 	newerChain := []string{sum(newer.Certificate[0]), sum(ca.root.Raw), sum(ca.intermediate.Raw)}
 	want := []struct {
@@ -348,11 +349,62 @@ func TestCheckKeepsAddressesApart(t *testing.T) {
 	leaf := result.Certificates[olderChain[0]]
 	if leaf.Subject != (Name{CommonName: testHost}) ||
 		leaf.Issuer != (Name{CommonName: "Test Intermediate", Organization: "Test Org", Country: "US"}) || leaf.Serial != "04f1" ||
-		leaf.KeyAlgorithm != "ECDSA-P256" || !slices.Equal(leaf.Names, []string{testHost}) {
+		leaf.KeyAlgorithm != "ECDSA-P256" || leaf.SignatureAlgorithm != "ECDSA-SHA256" || !slices.Equal(leaf.Names, []string{testHost}) {
 		t.Errorf("leaf summary = %+v", leaf)
 	}
 	if got := result.Certificates[newerChain[0]].Subject; got != (Name{}) {
 		t.Errorf("subject of a certificate without one = %+v, want it empty", got)
+	}
+}
+
+func TestCheckNamesAlgorithms(t *testing.T) {
+	ca := newTestCA(t)
+	rsaCA := newTestCA(t)
+	rsaCA.key = rsaKey(t)
+	rsaCA.intermediate = sign(t, caTemplate("RSA Intermediate", time.Now().Add(time.Hour)), rsaCA.root, rsaCA.key.Public(), rsaCA.rootKey)
+	sha384 := leafTemplate()
+	sha384.SignatureAlgorithm = x509.SHA384WithRSA
+	pss := leafTemplate()
+	pss.SignatureAlgorithm = x509.SHA512WithRSAPSS
+
+	// Replace an object identifier with an unassigned one of the same length,
+	// as a certificate newer than this version of Go would have.
+	valid := ca.issue(t, leafTemplate(), ecdsaKey(t))
+	unknown := func(from, to []byte) []byte {
+		return bytes.ReplaceAll(valid.Certificate[0], from, to)
+	}
+	ecdsaWithSHA256 := []byte{0x2a, 0x86, 0x48, 0xce, 0x3d, 0x04, 0x03, 0x02}
+	unassignedSignature := []byte{0x2a, 0x86, 0x48, 0xce, 0x3d, 0x04, 0x03, 0x63}
+	ecPublicKey := []byte{0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01}
+	unassignedKey := []byte{0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x63}
+
+	tests := []struct {
+		name                   string
+		der                    []byte
+		wantKey, wantSignature string
+	}{
+		{"RSA", rsaCA.issue(t, sha384, rsaKey(t)).Certificate[0], "RSA-2048", "RSA-SHA384"},
+		{"RSA-PSS", rsaCA.issue(t, pss, ecdsaKey(t)).Certificate[0], "ECDSA-P256", "RSAPSS-SHA512"},
+		{"unknown signature", unknown(ecdsaWithSHA256, unassignedSignature), "ECDSA-P256", "1.2.840.10045.4.3.99"},
+		{"unknown key", unknown(ecPublicKey, unassignedKey), "1.2.840.10045.2.99", "ECDSA-SHA256"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// Served after a valid leaf, because a handshake cannot use an
+			// unknown key.
+			served := valid
+			served.Certificate = [][]byte{valid.Certificate[0], tt.der}
+			network := testNetwork{"8.0.0.1": serveTLS(t, &tls.Config{Certificates: []tls.Certificate{served}})}
+			result := mustCheck(t, &Checker{roots: ca.roots, lookup: staticDNS("8.0.0.1"), dial: network.dial})
+			chain := result.Endpoints[0].ChainSHA256
+			if len(chain) != 2 {
+				t.Fatalf("got %d certificates (%s), want 2", len(chain), outcome(result.Endpoints[0]))
+			}
+			got := result.Certificates[chain[1]]
+			if got.KeyAlgorithm != tt.wantKey || got.SignatureAlgorithm != tt.wantSignature {
+				t.Errorf("key, signature algorithm = %s, %s, want %s, %s", got.KeyAlgorithm, got.SignatureAlgorithm, tt.wantKey, tt.wantSignature)
+			}
+		})
 	}
 }
 

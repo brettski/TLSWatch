@@ -86,6 +86,7 @@ The result separates what was observed from what was concluded, so stored observ
       "issuer": { "common_name": "E1", "organization": "Example CA", "country": "US" },
       "serial": "04f1...",
       "names": ["www.example.com"], "key_algorithm": "ECDSA-P256",
+      "signature_algorithm": "ECDSA-SHA384",
       "not_before": "2026-12-20T00:00:00Z", "not_after": "2027-03-20T00:00:00Z"
     }
   },
@@ -97,6 +98,8 @@ The result separates what was observed from what was concluded, so stored observ
 The example is illustrative and lists only the leaf certificate.
 
 - **Certificate names:** `subject` and `issuer` hold `common_name`, `organization` and `country`, each left out if the certificate does not have it. The object can be empty: some certificates have no subject and list their hostnames in `names` only.
+- **Certificate algorithms:** `key_algorithm` is the certificate's own key. `signature_algorithm` is how the issuer signed it, key type first, such as `ECDSA-SHA384` or `RSA-SHA256`. An algorithm the probe does not recognise is given as its object identifier, such as `1.2.840.10045.4.3.99`.
+- **Fingerprints** are always SHA-256 of the whole certificate, whatever hash its signature uses.
 - **DNS status:** `failed_lookups` lists the record types, `A` or `AAAA`, whose lookup failed.
 
   | `dns.status` | Meaning |
