@@ -31,10 +31,13 @@ Routes 1 and 2 need no authentication code in the probe. Route 3 does, so it is 
 
 ## Probe
 
-- **Language:** the probe is written in Go, version 1.25 or later, whose standard library exposes the [negotiated version, cipher and key exchange](https://pkg.go.dev/crypto/tls). In a local comparison on 2026-12-23 (Go 1.27.5, Node.js 26.15.1), only Go returned the chain exactly as served and allowed trust to be checked separately from expiry. Go could not read a server limited to DHE key exchange, or a certificate with a negative serial number.
+- **Language:** the probe is written in Go, version 1.26 or later, whose standard library exposes the [negotiated version, cipher and key exchange](https://pkg.go.dev/crypto/tls). In a local comparison on 2026-12-23 (Go 1.27.5, Node.js 26.15.1), only Go returned the chain exactly as served and allowed trust to be checked separately from expiry. Go could not read a server limited to DHE key exchange, or a certificate with a negative serial number.
 - **Verification is separate from the handshake.** The handshake skips verification, so that an invalid certificate can still be read. The probe then checks trust, hostname and dates itself.
-- **Minimum TLS version:** Go accepts [TLS 1.2 or later by default](https://pkg.go.dev/crypto/tls), so the probe lowers its minimum to TLS 1.0.
-- **DNS:** Go's `net` package reports a missing name and a name without addresses as the same error, so the probe must read the DNS response itself.
+- **Minimum TLS version:** Go accepts [TLS 1.2 or later by default](https://pkg.go.dev/crypto/tls), so the probe lowers its minimum to TLS 1.0. It also offers the cipher suites Go considers insecure, and `go.mod` allows SHA-1 handshake signatures (`tlssha1=1`), which some old servers need.
+- **Trusted roots:** Mozilla's roots, compiled in from the Go project's [`x509roots`](https://pkg.go.dev/golang.org/x/crypto/x509roots/fallback/bundle) module. `root_bundle` is that module's date. An update of the module updates the roots.
+- **DNS:** Go's `net` package reports a missing name and a name without addresses as the same error, so the probe must read the DNS response itself. It asks the resolvers in `/etc/resolv.conf` over UDP, then TCP for a long answer, and parses with the Go project's [`dnsmessage`](https://pkg.go.dev/golang.org/x/net/dns/dnsmessage) package.
+- **Own IPv6 connectivity:** in each check with IPv6 addresses, the probe also opens a TCP connection to two public resolvers, Google's and Cloudflare's. If neither answers and no IPv6 address of the site does, the failed ones become `not_tested`. No hostname is sent.
+- **Code:** `internal/check` holds the check itself. `cmd/check` runs it from the command line, and `cmd/probe` will serve it.
 - **URL paths:** none may end in `z`, such as `/healthz`, because [Cloud Run reserves some of them](https://docs.cloud.google.com/run/docs/known-issues).
 
 **Known limits**
@@ -61,7 +64,7 @@ The edge writes to Cloudflare D1. It already knows the visitor and receives the 
 - **Write path:** the edge saves the request before it calls the probe, then adds the result to the same record. A failed or timed-out check therefore still leaves a record. A failed write is logged.
 - **Access:** the edge reaches D1 through a binding in its configuration, with no stored key. The probe holds no Cloudflare credentials.
 - **Tables:** contacts are kept in a separate table from request records.
-- **Capacity:** a completed check writes at least two rows, and indexes add more. Estimated record sizes, before index overhead, are 0.5 KB for a refused request, 3 to 7 KB for a check of 2 to 8 addresses, and 17 KB at the 16-address limit. An alert on daily usage precedes the [D1 plan limits](https://developers.cloudflare.com/d1/platform/limits/).
+- **Capacity:** a completed check writes at least two rows, and indexes add more. Estimated record sizes, before index overhead, are 0.5 KB for a refused request, 3 to 7 KB for a check of 2 to 8 addresses, and 17 KB at the 16-address limit. The probe limits a result to [256 KiB](spec.md#result-format), well under the 2 MB that D1 allows for a row. An alert on daily usage precedes the [D1 plan limits](https://developers.cloudflare.com/d1/platform/limits/).
 - **Deletion:** D1's documentation shows no automatic expiry, so a scheduled job deletes records past their date. Deleted rows stay recoverable through D1's [point-in-time recovery](https://developers.cloudflare.com/d1/platform/limits/) for 7 days on the free plan and 30 on the paid plan.
 
 ## Security
@@ -70,6 +73,7 @@ Target safety is enforced in the probe, and volume is limited at the edge.
 
 - **DNS rebinding:** the probe connects to the address it vetted and never resolves the name a second time.
 - **Server-side limits:** the port allowlist, address cap and time limits are enforced on the server.
+- **A crash stays with one address:** the probe recovers a panic in each address and each lookup, logs it with the host and address, and reports `probe_error` or a failed lookup. Otherwise one hostile server could end every check in progress. Fuzz tests cover the DNS and certificate parsing.
 - **Certificate fields** are untrusted text, in the page and in logs.
 - **Bot check:** Cloudflare Turnstile. Tokens [last 5 minutes, are single-use and must be validated on the server](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/).
 - **Counters:** the Workers rate limiter is [approximate, counts per location, and is not recommended with IP addresses as keys](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/). The per-IP limit and daily total therefore need a strict counter, such as a Durable Object.
@@ -88,6 +92,6 @@ These are constraints on the checker's design, so that later features extend the
 | Other ports | `port` field and allowlist | Wider allowlist for authenticated callers |
 | Several servers behind one IP | One entry per address | Repeated handshakes per address |
 | TLS version testing | Optional result fields allowed | One handshake per version tested |
-| Post-quantum alignment | `key_exchange` and `key_algorithm` recorded | Rules and display |
+| Post-quantum alignment | `key_exchange`, `key_algorithm` and `signature_algorithm` recorded | Rules and display |
 | STARTTLS services | `protocol` field | STARTTLS handshakes |
 | Certificate Transparency monitoring | Certificate fingerprints in every result | Log monitoring, outside the probe |

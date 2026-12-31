@@ -48,6 +48,130 @@ The `code-reviewer` agent reviews each change that affects behavior, and only re
 **Why:** the author of a change does not see its own mistakes. A reviewer without the author's context does not share its assumptions.
 **Rejected:** the reviewer fixing what it finds; reviewing a change with the rules that same change edits; starting at the `xhigh` effort level, unless `high` misses planted bugs.
 
+### 2026-12-31: Which attempt is reported after a retry
+
+**Type:** spec · **Decided by:** Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
+
+If both attempts or neither read a certificate, the retry is reported, unless it ended as `not_tested`. The code did this already, but the spec did not say it. The third review also found that no test protected this rule, a late address that answers in time, or the difference between a failed `connect` and a failed `socket` call. Those tests are added.
+
+**Why:** the later attempt is the newer evidence, and `not_tested` says nothing about the address.
+
+### 2026-12-31: Fixes from the recheck
+
+**Type:** fix · **Decided by:** Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
+
+- An address cut off by the 15-second limit while connecting was often `timeout`, not `not_tested`. The dialer and the context have separate timers that end at the same instant. The probe now compares the deadlines. `TestCheckStopsAtTotalLimit` catches it.
+- A retry that read the certificate before the limit cut it off was discarded. `TestRetryAddsCertificate` catches it.
+- Every error in creating a socket is `probe_error`.
+- Two tests that failed at random no longer depend on a random key or a reused port.
+
+**Why:** the first gave an answer about a site that the probe did not have.
+
+### 2026-12-31: Fixes from the first independent review
+
+**Type:** fix · **Decided by:** Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
+
+- An intermediate that expired after an expired leaf still gave `trusted: true`, because the whole chain was verified at the leaf's end date. Only the leaf's dates are ignored now.
+- A connection rejected with ICMPv6 "administratively prohibited" was `probe_error`. Linux reports it as `EACCES`. Known local errors are now listed, and every other system error is `unreachable`.
+- After a request for a client certificate, any alert counted as `ok`. Only alerts that fit a missing client certificate do now.
+- A retry that could not connect discarded the certificate read by the first attempt, a chain above 256 KiB was `handshake_error`, and a hostname with a Kelvin sign was accepted.
+
+**Why:** each one gave a wrong answer about a site. `TestCheckReadsCertificate`, `TestCheckReportsFailure`, `TestConnectFailure`, `TestRetryKeepsCertificate` and `TestNormalizeHost` catch them. The review also found behavior that no test protected, such as SNI, the time limits and the JSON format. Those tests are added.
+
+### 2026-12-31: Limit the size of a result
+
+**Type:** fix · **Decided by:** owner; the last two limits by Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
+
+At most 256 KiB for a result, 100 names for each certificate, 10 certificates for each address, 16 CNAME records in a row and 128 bytes for `request_id`. Claude added 128 KiB for all `certificates` entries and 256 characters for each text. The result shows what was left out, and the verdicts still use everything the server sent.
+
+**Why:** 16 addresses with large certificates produced a result of 1.5 MB, which could inflate storage or exceed the row size D1 allows. `TestCheckLimitsResultSize` catches it.
+**Rejected:** 20 certificates for each address, more than any normal site needs; failing an address whose chain is long but readable.
+
+### 2026-12-31: A crash in one address does not stop the probe
+
+**Type:** fix · **Decided by:** owner; the design by Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
+
+A panic is recovered for each address and each lookup, logged, and reported as `probe_error` or a failed lookup.
+
+**Why:** each address is checked in its own goroutine, where an unrecovered panic ends the whole process and every other visitor's check. No input that causes one is known. `TestCheckSurvivesPanic` catches it, and fuzz tests look for such inputs.
+
+### 2026-12-31: Report how each certificate is signed
+
+**Type:** spec · **Decided by:** owner; the format by Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
+
+Each certificate has a `signature_algorithm`. An unrecognised signature or key algorithm is given as its object identifier.
+
+**Why:** signatures with SHA-384, SHA-512 and post-quantum algorithms will become more common, and the result did not show them. Fingerprints stay SHA-256: they identify a certificate and do not depend on its signature.
+
+### 2026-12-30: Certificate subject and issuer as objects
+
+**Type:** spec · **Decided by:** owner; the field names and leaving out missing parts by Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
+
+`subject` and `issuer` hold `common_name`, `organization` and `country`.
+
+**Why:** the first checks of real sites showed issuers such as `YE1`, which does not tell a visitor that the issuer is Let's Encrypt.
+**Rejected:** the common name alone, as one string.
+
+### 2026-12-30: Retry an address once after a timeout
+
+**Type:** spec · **Decided by:** owner ([PR 29](https://github.com/brettski/tlswatch/pull/29))
+
+One retry, only after a timeout, once every address had its first attempt and within the 15-second limit.
+
+**Why:** a lost packet would otherwise report a working server as down. A dead address makes the check about 5 seconds slower.
+**Rejected:** no retry.
+
+### 2026-12-30: Probe library and command-line wrapper
+
+**Type:** feature · **Decided by:** owner; the design by Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
+
+Build step 2. `internal/check` resolves a hostname, checks every address and returns the result in the spec's format. `cmd/check` prints it.
+
+**Why:** the service and the command line must run the same check.
+
+### 2026-12-30: When a failed handshake still counts as read
+
+**Type:** spec · **Decided by:** Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
+
+If the handshake fails after the certificate arrived, the address is `tls_failed`, with the certificate still reported. The exception is a server that only wanted a client certificate, which is `ok`. Each failure has a reason code.
+
+**Why:** a server whose private key does not match its certificate would otherwise look healthy, though no browser can connect.
+**Rejected:** `ok` whenever a certificate was read; passing on Go's error text, which can hold content chosen by the server.
+
+### 2026-12-30: How the probe tests its own IPv6
+
+**Type:** architecture · **Decided by:** Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
+
+A check with IPv6 addresses also connects to Google's and Cloudflare's public resolvers. One answer, from them or from any IPv6 address of the site, proves that IPv6 works.
+
+**Why:** the site must not be blamed for the probe's fault, and a local route alone does not prove a working connection.
+
+### 2026-12-30: Go 1.26 and two modules from the Go project
+
+**Type:** tooling · **Decided by:** Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
+
+`golang.org/x/net` parses DNS messages, and `golang.org/x/crypto/x509roots/fallback` holds Mozilla's trusted roots. Both need Go 1.26, so the minimum rises from 1.25.
+
+**Why:** the standard library cannot tell a missing name from one without addresses, and has no versioned root bundle.
+**Rejected:** a hand-written DNS parser; the host's own roots, which differ between machines.
+
+### 2026-12-30: Which hostnames the probe accepts
+
+**Type:** spec · **Decided by:** Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
+
+ASCII names only, with a fixed list of reserved domains. The caller converts international names.
+
+**Why:** the browser's URL parser already converts them, so the probe needs no extra module.
+
+### 2026-12-30: Tests replace the dialer, not the vetting
+
+**Type:** process · **Decided by:** Claude, accepted on merge ([PR 29](https://github.com/brettski/tlswatch/pull/29))
+
+Probe tests map public addresses to local servers. The `tlswatch-go` skill is updated.
+
+**Why:** the address rules and port 443 stay in force in every test.
+**Rejected:** replacing the vetting in tests, the skill's earlier rule.
+
 ### 2026-12-29: Design review commands
 
 **Type:** tooling · **Decided by:** owner; the order of use by Claude, accepted on merge ([PR 27](https://github.com/brettski/tlswatch/pull/27))

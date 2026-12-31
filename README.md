@@ -18,12 +18,13 @@ TLSWatch checks which TLS certificate every server behind a hostname actually se
 
 ## Development
 
-The probe requires Go 1.25 or later:
+The probe requires Go 1.26 or later:
 
 ```sh
 cd probe
 go test ./...
-go run ./cmd/probe    # http://localhost:8080/health
+go run ./cmd/check www.example.com    # prints the result as JSON
+go run ./cmd/probe                    # http://localhost:8080/health
 ```
 
 The page requires Node.js 22.19 or later:
