@@ -21,6 +21,16 @@ The `code-reviewer` agent reviews each change that affects behavior, and only re
 **Why:** the author of a change does not see its own mistakes. A reviewer without the author's context does not share its assumptions.
 **Rejected:** the reviewer fixing what it finds; reviewing a change with the rules that same change edits; starting at the `xhigh` effort level, unless `high` misses planted bugs.
 
+### 2026-12-31: Close the gaps found in the page rules
+
+**Type:** spec · **Decided by:** owner, on Claude's proposals; the look of "Not public" and of information findings, and the place of a partly failed DNS lookup, by Claude, accepted on merge
+
+- A certificate is older only if the newer one is trusted, in date and covers the hostname.
+- Different valid certificates are information: a green band, and no address needs attention.
+- "Refused", "TLS failed" and "Not public" are statuses of their own, beside "No answer".
+
+**Why:** the old rule could advise installing a broken certificate over a good one. A server that answers but fails TLS needs a different fix from one that does not answer.
+
 ### 2026-12-30: Flag an older certificate that also expires soon
 
 **Type:** spec · **Decided by:** owner
@@ -60,7 +70,7 @@ Each part of the result has one job. The verdict says how bad it is: it names a 
 
 **Type:** spec · **Decided by:** owner
 
-A fix says what to install or check, and nothing more. It does not mention a web service, reloading or checking again.
+A fix says what to install or check, and nothing more. It does not mention a web service, reloading or checking again. "Older certificate" replaces the wording "possible incomplete deployment".
 
 **Why:** a proxy may serve the certificate instead of a web service, and fewer words are easier to act on.
 

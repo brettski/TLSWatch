@@ -18,7 +18,7 @@ One light theme. Color means status and nothing else.
 | `edge` | `#737c84` | Input borders |
 | `paper` | `#ffffff` | Page background |
 | `wash` | `#f3f5f6` | Contact section, raw result |
-| `good` | `#0a6b41` | Band when all is good, "Valid" |
+| `good` | `#0a6b41` | Band when there is no warning or critical finding, "Valid" |
 | `warn` | `#ffc02e`, always with `ink` text | Band for a warning, warning label |
 | `warn-text` | `#7a4b00`, bar `#a86400`, row `#fff3d1` | Warning statuses and their icons in the findings |
 | `bad` | `#b3231b`, row `#fbe6e4` | Band for a critical finding, critical statuses and their icons in the findings |
@@ -67,6 +67,8 @@ Large text is tightened by 0.012 to 0.025 em. Dates and numbers in the table use
 
 ![Several problems at once, with made-up data](images/checker-several-problems.png)
 
+An information finding, such as different valid certificates, comes last under its own heading, "Good to know". It has an "i" in a circle and the word "Information", both in `soft`. Its addresses keep the status "Valid".
+
 **Links.** A status in the table is underlined and jumps to its finding. An address in a finding jumps to its line. The target gets the focus ring.
 
 **Address table.** One line for each address, even when several serve the same certificate. Lines with a problem come first and are tinted.
@@ -79,7 +81,7 @@ Large text is tightened by 0.012 to 0.025 em. Dates and numbers in the table use
 | Certificate | Issuer and short fingerprint, then what is wrong with it, if anything |
 | Connection | TLS version and cipher |
 
-**Lifetime bar.** 290 px wide and scaled to its own certificate: the left end is the start date, the right end is the end date, and the filled part is the time used. That part is `ink`, amber (`#a86400`) only if the certificate expires soon, and `bad` if it has expired. It works for any lifetime. Bars are not on a shared time axis, so their lengths cannot be compared between lines.
+**Lifetime bar.** At most 290 px wide, less on a narrow screen, and scaled to its own certificate: the left end is the start date, the right end is the end date, and the filled part is the time used. That part is `ink`, amber (`#a86400`) only if the certificate expires soon, and `bad` if it has expired. It works for any lifetime. Bars are not on a shared time axis, so their lengths cannot be compared between lines.
 
 **Status.** Always an icon with its own shape and a word. If several apply, the table shows each on its own line, in the order of the findings.
 
@@ -91,7 +93,10 @@ Large text is tightened by 0.012 to 0.025 em. Dates and numbers in the table use
 | Not trusted | Exclamation mark in an octagon | `bad` |
 | Older certificate | Exclamation mark in a triangle | `warn-text` |
 | Expires soon | Exclamation mark in a triangle | `warn-text` |
-| No answer | Cross in a circle | `warn-text`, or `bad` if no address answered |
+| No answer | Cross in a circle | `warn-text`, or `bad` if every address failed |
+| Refused: the server turned the connection away | Cross in a circle | As above |
+| TLS failed: it answered, but no certificate was read | Cross in a circle | As above |
+| Not public: `blocked` in the result | Slash in a circle | `warn-text` |
 | Not tested | Dash in a dashed circle | `soft` |
 | Valid | Check in a circle | `good` |
 

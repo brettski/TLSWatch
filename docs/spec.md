@@ -117,19 +117,22 @@ Findings come from one result alone. Rules that need history or an expected cert
 | `dns_lookup_failed` | `dns.status` is `lookup_failed` | Warning |
 | `dns_partial` | `dns.status` is `partial` | Warning |
 | `endpoint_failed` | At least one address failed while another succeeded | Warning |
-| `older_cert_served` | Addresses serve leaves with the same key algorithm but different start dates | Warning |
-| `leaf_differs` | Addresses serve different leaves in any other way | Information |
+| `endpoint_blocked` | At least one address is `blocked` | Warning |
+| `older_cert_served` | Leaf starts earlier than a leaf of the same key type (RSA or ECDSA) on another address, and that newer leaf is trusted, in date and covers the hostname | Warning |
+| `leaf_differs` | Addresses serve different leaves in any other way, counting only leaves that are trusted, in date and cover the hostname | Information |
 
 - `older_cert_served` names the addresses holding the older certificate. The page calls it an "older certificate" and does not guess why it is still there, because the probe cannot see the cause.
+- A certificate is compared only with a newer one that works, so the page never advises installing a certificate that is expired, not valid yet, untrusted or for another name.
 - An expired certificate, or one for another name, is never also `older_cert_served`. A certificate that is both expired and for another name gets both of those findings.
 - An older certificate that also expires soon gets both findings. The page shows both statuses on its line, but one entry with one fix, which counts as one kind of problem. The verdict gives the days left: "1 of 4 addresses serves an older certificate that expires in 9 days."
 - For `older_cert_served`, the fix is "Install the new certificate on this server." If the older certificate does not expire soon, "unless each server has its own on purpose" is added, because from outside that looks the same as a missed server.
 - For `cert_expired`, the fix is to install the new certificate if another address already serves a valid newer one, and to install a current certificate otherwise.
-- `leaf_differs` is informational because some sites deliberately serve different certificates, such as an RSA and ECDSA pair.
-- `dns_lookup_failed` is a warning because the fault may be temporary, or not the site's. `dns_partial` names the lookup that failed, because some addresses may be missing from the result.
+- `leaf_differs` is informational because some sites deliberately serve different certificates, such as an RSA and ECDSA pair. Its addresses do not need attention. If nothing else is found, the verdict says that the addresses serve different valid certificates.
+- `dns_lookup_failed` is a warning because the fault may be temporary, or not the site's. `dns_partial` names the lookup that failed, because some addresses may be missing from the result. It belongs to no address, so it has its own entry, does not change the count of addresses, and is also named in the line below the verdict.
+- `endpoint_blocked` means that DNS gives an address that is not public, so visitors cannot reach it either.
 - For `chain_untrusted`, the page names the likely cause. A certificate whose issuer is itself is self-signed. A server that sends only its own certificate has an incomplete chain, stated as fact if another address with the same certificate is trusted, and as likely otherwise. Any other case says that no trusted authority was found.
 - For an incomplete chain, the page also names the missing certificate, which is the `issuer` of the server's own certificate, and says to install the full chain file from the certificate provider. In the likely case it adds that the name may be a private authority. The name is untrusted text. If it is empty, the page leaves it out. Nothing is downloaded, and no download is offered.
-- If no address was found, or every address fails, the page reports that the host could not be checked and gives the reason.
+- If no address was found, or every address fails, the page reports that the host could not be checked and gives the reason. If no address could be tested because of our own fault, the page says that the fault is ours, and shows no pass or failure.
 - TLS version and cipher produce no finding or grade.
 
 ## Public checker
@@ -143,7 +146,8 @@ The page answers one question first: do all addresses serve the same valid certi
 5. **Raw result:** the JSON, available to copy.
 6. **Contact form:** optional, shown below the result. The result never depends on it. It has one checkbox, unticked at first: be emailed when TLSWatch monitoring launches.
 
-- **Needs attention:** an address with at least one critical or warning finding. It counts once, however many problems it has, and is listed under each of them. An address that did not answer counts, because visitors may be sent to it.
+- **One kind of problem** means one fix. A self-signed certificate and an incomplete chain are two kinds. So are older certificates that expire soon and older ones that do not. If certificates in one entry expire on different days, the verdict uses the earliest.
+- **Needs attention:** an address with at least one critical or warning finding. It counts once, however many problems it has, and is listed under each of them. An address that failed or is not public counts, because visitors may be sent to it.
 - **Not counted:** untested and skipped addresses. An untested address is always shown as untested.
 - **Fixes** are as short as possible: "Install a certificate that includes www.example.com." They do not assume a web service, because a proxy or load balancer may serve the certificate, and do not say to reload or to check again.
 - **Accessibility:** the page is built to WCAG 2.2 level AA. Keyboard focus is never lost: the Check button stays focusable during a check and ignores a second press, and Try again moves focus to it. The site does not claim full conformance, because no one has tested it with a screen reader.
