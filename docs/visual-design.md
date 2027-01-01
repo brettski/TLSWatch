@@ -8,7 +8,7 @@ How the checker page looks: colors, type, spacing and components. What the page 
 
 ## Colors
 
-One light theme. Color means status and nothing else.
+One light theme. Color means status and nothing else. When a result is green, amber, red or neutral is in [`outcomes.md`](outcomes.md#band-color).
 
 | Name | Value | Use |
 | --- | --- | --- |
@@ -18,11 +18,11 @@ One light theme. Color means status and nothing else.
 | `edge` | `#737c84` | Input borders |
 | `paper` | `#ffffff` | Page background |
 | `wash` | `#f3f5f6` | Contact section, raw result |
-| `good` | `#0a6b41` | Band when at least one address is `ok` and there is no warning or critical finding, "Valid" |
-| `warn` | `#ffc02e`, always with `ink` text | Band for a warning, warning label |
+| `good` | `#0a6b41` | Green band, "Valid" |
+| `warn` | `#ffc02e`, always with `ink` text | Amber band, warning label |
 | `warn-text` | `#7a4b00`, bar `#a86400`, row `#fff3d1` | Warning statuses and their icons in the findings |
-| `bad` | `#b3231b`, row `#fbe6e4` | Band for a critical finding, critical statuses and their icons in the findings |
-| `neutral` | `#3d4750` | Band while checking, when the check did not run or no address was tested because of our own fault, and on the start page |
+| `bad` | `#b3231b`, row `#fbe6e4` | Red band, critical statuses and their icons in the findings |
+| `neutral` | `#3d4750` | Neutral band, also while checking and on the start page |
 | `focus` | `#1457d9` | Focus ring outside the band. Inside it, the ring takes the text color |
 
 Text on `good`, `bad` and `neutral` is white.
@@ -63,7 +63,7 @@ Large text is tightened by 0.012 to 0.025 em. Dates and numbers in the table use
 
 **Verdict band.** The hostname, one large sentence, then the facts that apply in plain sentences, if any. Then one block per address: a problem address is a black block, a good one an outlined check, an untested one a dashed outline. A black block also shows its IP, unless there are two or more kinds of problem. The blocks are hidden from screen readers, because the table says the same. Last, at 14 px, the line that says only this name was checked.
 
-**Finding.** Under the heading "What to fix", or "What to fix, worst first" if there are several. On the left, the status icon, a short title, the severity word, the number of addresses and the addresses. On the right, what it means and, in bold, the fix. The verdict's detail is not repeated. An older certificate that expires soon is one entry, titled "Older certificate, expires soon".
+**Finding.** Under the heading "What to fix", or "What to fix, worst first" if there are several. On the left, the status icon, a short title, the severity word, the number of addresses and the addresses. On the right, what it means and, in bold, the fix. The verdict's detail is not repeated.
 
 ![Several problems at once, with made-up data](images/checker-several-problems.png)
 
@@ -71,7 +71,7 @@ An information finding, such as different valid certificates, comes last under i
 
 **Links.** A status in the table is underlined and jumps to its finding. An address in a finding jumps to its line. The target gets the focus ring.
 
-**Address table.** One line for each address, even when several serve the same certificate. Lines with a problem come first and are tinted.
+**Address table.** One line for each address, even when several serve the same certificate. Lines with a problem are tinted.
 
 | Column | Content |
 | --- | --- |
@@ -88,7 +88,7 @@ An information finding, such as different valid certificates, comes last under i
 - **Folded list:** a native `<details>`. Its control has an arrow and underlined text, and is 44 px tall. While it is closed, screen readers skip the names. The names are a list and take no focus, so one press of Tab leaves an open list.
 - **Long names:** a name that does not fit on the line starts a new one. If it is still too long, it breaks after a dot. Only a part between dots that is over 20 characters may break inside. The same applies to names in a finding.
 
-**Days.** "69 of 90 days left", then "24% used". A certificate that expired or has not started shows the total beside the percent: "Expired 4 days ago", then "100% of 90 days", or "Starts in 2 days", then "0% of 90 days". Days are rounded up. If both parts do not fit on one line, the second wraps below the first.
+**Days.** "69 of 90 days left", then "24% used". A certificate that expired or has not started shows the total beside the percent: "Expired 4 days ago", then "100% of 90 days", or "Starts in 2 days", then "0% of 90 days". If both parts do not fit on one line, the second wraps below the first.
 
 **Lifetime bar.** At most 290 px wide, less on a narrow screen, and scaled to its own certificate: the left end is the start date, the right end is the end date, and the filled part is the time used. That part is `ink`, amber (`#a86400`) only if the certificate expires soon, and `bad` if it has expired. It works for any lifetime. Bars are not on a shared time axis, so their lengths cannot be compared between lines.
 
@@ -102,10 +102,11 @@ An information finding, such as different valid certificates, comes last under i
 | Not trusted | Exclamation mark in an octagon | `bad` |
 | Older certificate | Exclamation mark in a triangle | `warn-text` |
 | Expires soon | Exclamation mark in a triangle | `warn-text` |
-| No answer | Cross in a circle | `warn-text`, or `bad` if no address is `ok` |
+| No answer | Cross in a circle | By severity: `warn-text` or `bad` |
 | Refused | Cross in a circle | As above |
 | TLS failed | Cross in a circle | As above |
 | Not public | Slash in a circle | `warn-text` |
+| Other problem | Exclamation mark in a triangle, or in an octagon if critical | By severity |
 | Not tested | Dash in a dashed circle | `soft` |
 | Valid | Check in a circle | `good` |
 
