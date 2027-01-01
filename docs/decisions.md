@@ -4,6 +4,22 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2027-01-01: One build template for each part, called by its PR and deploy workflows
+
+**Type:** tooling · **Decided by:** owner; the keyless sign-in, the check of a new revision and the details below on Claude's proposal
+
+The probe and the web each have a build template, a pull request workflow and a deploy workflow. The template takes `isForDeploy`, which keeps the build as an artifact for the deploy job. How it works is in [Architecture](architecture.md#deployment).
+
+- A merge goes live once the build passes, with no further approval (owner).
+- Pull requests always run every check of both parts (owner). Only the deploys have path filters. The required checks for `main` become `probe / build` and `web / build`.
+- The page may not know a new value of the probe for a while, because the two are no longer deployed in order (owner). It shows a general entry.
+- The deploy jobs are skipped until the variable `DEPLOY_ENABLED` is set.
+- The Worker is deployed with `--no-bundle`. In a dry run, the upload matched that of a normal deploy.
+- The expected answer of `POST /v1/check` is 501 for now. The change that builds it must update that, or its own deploy stops before it gets traffic.
+
+**Why:** path filters and templates are the standard way in GitHub Actions. Development is trunk-based, so merged code is ready to go live; if it is not, a test is missing. This is a small free checker, so a short time with a general entry is acceptable.
+**Rejected:** one workflow that deploys the web before the probe and finds out with scripts what changed; the deploy tools of Cloudflare and Google, which are two more places to manage; an approval before each deploy.
+
 ### 2026-12-31: Set the second generation execution environment
 
 **Type:** architecture · **Decided by:** Claude, accepted on merge
@@ -28,22 +44,6 @@ The probe scales to zero, also at the start of the public release. The owner dec
 
 **Why:** the delay is acceptable at first, and real use shows how bad it is.
 **Rejected:** one instance kept warm.
-
-### 2026-12-31: GitHub Actions deploys both parts after a merge
-
-**Type:** architecture · **Decided by:** owner, on Claude's proposal; the details in the list by Claude, accepted on merge
-
-One workflow deploys the web, then the probe, once the checks on `main` pass, with no further approval. How it works is in [Architecture](architecture.md#deployment).
-
-- The jobs are skipped until the variable `DEPLOY_ENABLED` is set.
-- Changes are counted from the previous run. If that run failed or had deploys off, both parts are deployed, because what is live is then unknown.
-- A run started by hand deploys all of `main` again. The first deploy needs one.
-- The expected answer of `POST /v1/check` is 501 for now. The change that builds it must update that, or its own deploy stops before it gets traffic.
-- The deploy jobs for Google may request an identity token. Every other job keeps read-only permissions.
-- CI now builds the container image, so that a broken `Dockerfile` fails before the merge.
-
-**Why:** one point of control can keep the order of web and probe. Development is trunk-based, so merged code is ready to go live; if it is not, a test is missing.
-**Rejected:** the deploy tools of Cloudflare and Google, which run independently of each other, and Cloudflare's default token can do more; an approval before each deploy.
 
 ### 2026-12-31: Where each rule lives
 
@@ -98,6 +98,8 @@ The hostname and every name below it. The web enforces it. How to ask for one is
 **Type:** spec · **Decided by:** owner, on Claude's proposal; the wording, and counting unknown information as a warning, by Claude, accepted on merge
 
 The page shows a general entry and never a green band. When a value is added, the web is deployed before the probe.
+
+**Superseded:** the deploy order, by 2027-01-01, One build template for each part, called by its PR and deploy workflows
 
 **Why:** the two are deployed separately, so a new probe can send a finding that the page has no text for.
 

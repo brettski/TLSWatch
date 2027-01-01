@@ -1,7 +1,9 @@
 # Deploy
 
-A merge to `main` deploys by itself once `probe` and `web` pass: only the parts that changed, the web first.
+A merge to `main` deploys the part that it changes, once its build passes. The probe and the web are deployed separately.
 
-- **A deploy failed:** the version before it still serves visitors. Fix the cause. The next merge, a revert included, deploys both parts. To deploy without a merge: `gh workflow run ci.yml`.
+- **By hand:** `gh workflow run probe-deploy.yml` or `gh workflow run web-deploy.yml`. Each deploys the newest `main`.
+- **A deploy failed:** the version before it still serves visitors. Find the cause in the run. If it was outside the code, such as a missing role, rerun the failed job or deploy by hand. Otherwise merge a fix, which deploys.
 - **Do not rerun an old run:** it deploys that old commit.
-- **Stop all deploys:** `gh variable set DEPLOY_ENABLED --body false`. Checks still run. After turning it on again, the next merge deploys both parts, or run `gh workflow run ci.yml`.
+- **New finding or other value in the probe:** merge the web change first, if the page should have its text from the start.
+- **Stop all deploys:** `gh variable set DEPLOY_ENABLED --body false`. The builds still run. After turning it on again, deploy both by hand.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# Prepares a Google Cloud project for the deploy jobs in .github/workflows/ci.yml.
+# Prepares a Google Cloud project for .github/workflows/probe-deploy.yml.
 # Run it in Google Cloud Shell, as an owner of the project. It can be run again:
 # it keeps what exists, and sets the sign-in rules and roles again.
 #
@@ -17,7 +17,7 @@ set -euo pipefail
 # gh api repos/brettski/tlswatch --jq .id
 GITHUB_REPOSITORY_ID=54330965
 
-# The same names are used in ci.yml.
+# The same names are used in probe-deploy.yml.
 REGION=us-central1
 SERVICE=probe
 REPOSITORY=probe
