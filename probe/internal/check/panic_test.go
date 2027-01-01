@@ -55,9 +55,20 @@ func TestCheckSurvivesPanic(t *testing.T) {
 		// A certificate without a serial number, which crypto/x509 never
 		// returns, stands in for one that breaks an assumption of ours.
 		broken := attempt{status: StatusOK, session: &session{chain: []*x509.Certificate{{}}}}
-		got, chain := new(Checker).describe(testHost, ip, broken, time.Now())
-		if outcome(got) != "not_tested probe_error" || got.IP != ip || got.LeafSHA256 != "" || chain != nil {
+		d := new(Checker).describe(testHost, ip, broken, time.Now())
+		got, chain := d.endpoint, d.chain
+		if outcome(got) != "not_tested probe_error" || got.IP != ip || got.LeafSHA256 != "" || chain != nil || d.leaf != nil {
 			t.Errorf("describe = %+v, %v, want not_tested probe_error without a certificate", got, chain)
+		}
+	})
+
+	// Without its findings, a result would claim that nothing is wrong.
+	t.Run("while evaluating the findings", func(t *testing.T) {
+		// Ok without a certificate, which tryAddress never returns.
+		broken := []attempt{{status: StatusOK}}
+		ips := []netip.Addr{netip.MustParseAddr("8.0.0.1")}
+		if got, err := new(Checker).newResult(Request{}, testHost, time.Now(), DNS{Status: DNSOK}, ips, broken); err == nil {
+			t.Errorf("newResult = %+v, want an error", got)
 		}
 	})
 }

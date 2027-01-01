@@ -6,10 +6,12 @@ import (
 	"bytes"
 	"context"
 	"crypto"
+	"crypto/ed25519"
 	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"encoding/asn1"
 	"errors"
 	"fmt"
 	"io"
@@ -62,7 +64,7 @@ func staticDNS(addrs ...string) lookupFunc {
 
 func mustCheck(t *testing.T, c *Checker) *Result {
 	t.Helper()
-	result, err := c.Check(t.Context(), Request{Host: testHost, Port: 443, Protocol: "tls"})
+	result, err := c.Check(t.Context(), Request{Hostname: testHost, Port: 443, Protocol: "tls"})
 	if err != nil {
 		t.Fatalf("Check(%q) error: %v", testHost, err)
 	}
@@ -172,6 +174,14 @@ func TestCheckReadsCertificate(t *testing.T) {
 			name:   "intermediate that expired after the leaf",
 			config: &tls.Config{Certificates: []tls.Certificate{expiredAfterLeaf}},
 			want:   Validation{NameMatch: true}, wantVersion: "1.3", wantKex: "X25519MLKEM768",
+		},
+		{
+			// Trust is a statement about now, not about the leaf's end date.
+			name: "intermediate that ends before the leaf",
+			config: &tls.Config{Certificates: []tls.Certificate{leaf(func(c *x509.Certificate) {
+				c.NotAfter = time.Now().Add(48 * time.Hour)
+			})}},
+			want: allValid, wantVersion: "1.3", wantKex: "X25519MLKEM768",
 		},
 		{
 			name: "for clients only",
@@ -345,6 +355,48 @@ func TestCheckReportsFailure(t *testing.T) {
 	}
 }
 
+func TestCheckLimitsChainSize(t *testing.T) {
+	ca := newTestCA(t)
+	for _, tt := range []struct {
+		size int
+		want string
+	}{
+		{100 << 10, "ok"},
+		{100<<10 + 1, "tls_failed chain_too_large"},
+	} {
+		served := ca.issue(t, leafTemplate(), ecdsaKey(t))
+		left := tt.size - len(served.Certificate[0]) - len(served.Certificate[1])
+		served.Certificate = append(served.Certificate, certificateOfSize(t, left))
+		network := testNetwork{"8.0.0.1": serveTLS(t, &tls.Config{Certificates: []tls.Certificate{served}})}
+		got := mustCheck(t, &Checker{roots: ca.roots, lookup: staticDNS("8.0.0.1"), dial: network.dial}).Endpoints[0]
+		if outcome(got) != tt.want {
+			t.Errorf("chain of %d bytes = %q, want %q", tt.size, outcome(got), tt.want)
+		}
+	}
+}
+
+// certificateOfSize returns a certificate with exactly size bytes. An Ed25519
+// signature, unlike an ECDSA one, always has the same length.
+func certificateOfSize(t *testing.T, size int) []byte {
+	t.Helper()
+	_, key, err := ed25519.GenerateKey(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	padding := size - 1000
+	for range 3 {
+		template := leafTemplate()
+		template.ExtraExtensions = []pkix.Extension{{Id: asn1.ObjectIdentifier{1, 2, 3}, Value: make([]byte, padding)}}
+		cert := sign(t, template, nil, key.Public(), key)
+		if len(cert.Raw) == size {
+			return cert.Raw
+		}
+		padding += size - len(cert.Raw)
+	}
+	t.Fatalf("no certificate with %d bytes", size)
+	return nil
+}
+
 // The product exists for this case: addresses that disagree, one of them down.
 func TestCheckKeepsAddressesApart(t *testing.T) {
 	ca := newTestCA(t)
@@ -464,7 +516,7 @@ func TestCheckNamesAlgorithms(t *testing.T) {
 func TestCheckAcceptsLongestRequestID(t *testing.T) {
 	id := strings.Repeat("r", 128)
 	checker := &Checker{lookup: staticDNS()}
-	result, err := checker.Check(t.Context(), Request{Host: testHost, Port: 443, Protocol: "tls", RequestID: id})
+	result, err := checker.Check(t.Context(), Request{Hostname: testHost, Port: 443, Protocol: "tls", RequestID: id})
 	if err != nil || result.RequestID != id {
 		t.Errorf("Check with a request ID of 128 bytes = %+v, %v, want it returned", result, err)
 	}
@@ -476,11 +528,11 @@ func TestCheckRejectsRequest(t *testing.T) {
 		req  Request
 		want error
 	}{
-		{"port outside the allowlist", Request{Host: testHost, Port: 22, Protocol: "tls"}, ErrPortNotAllowed},
-		{"plain HTTP port", Request{Host: testHost, Port: 80, Protocol: "tls"}, ErrPortNotAllowed},
-		{"unknown protocol", Request{Host: testHost, Port: 443, Protocol: "smtp"}, ErrInvalidRequest},
-		{"long request ID", Request{Host: testHost, Port: 443, Protocol: "tls", RequestID: strings.Repeat("r", 129)}, ErrInvalidRequest},
-		{"IP address", Request{Host: "8.8.8.8", Port: 443, Protocol: "tls"}, ErrInvalidHost},
+		{"port outside the allowlist", Request{Hostname: testHost, Port: 22, Protocol: "tls"}, ErrPortNotAllowed},
+		{"plain HTTP port", Request{Hostname: testHost, Port: 80, Protocol: "tls"}, ErrPortNotAllowed},
+		{"unknown protocol", Request{Hostname: testHost, Port: 443, Protocol: "smtp"}, ErrInvalidRequest},
+		{"long request ID", Request{Hostname: testHost, Port: 443, Protocol: "tls", RequestID: strings.Repeat("r", 129)}, ErrInvalidRequest},
+		{"IP address", Request{Hostname: "8.8.8.8", Port: 443, Protocol: "tls"}, ErrInvalidHostname},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

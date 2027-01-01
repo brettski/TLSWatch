@@ -97,20 +97,21 @@ The control opens a list of every name in the result, the first 3 included, so t
 
 All are Critical, except `cert_expiring_soon`.
 
-| Code, entry title | When | Status | Headline | What it means | Fix |
+| Code, `cause`, entry title | When | Status | Headline | What it means | Fix |
 | --- | --- | --- | --- | --- | --- |
 | `cert_expired`, "Expired" | The leaf is past its end date | Expired | `<count>` serves an expired certificate. | It expired 4 days ago, on 6 January 2027. Browsers show visitors a security warning. | Install a current certificate. |
 | `cert_expired`, "Expired", replaced elsewhere | As above, and an `ok` address serves a valid certificate that starts later | Expired | As above | As above, then: Another address serves a new, valid certificate. | Install the new certificate on this host. |
 | `cert_not_yet_valid`, "Not valid yet" | The leaf's start date is in the future | Not valid yet | `<count>` serves a certificate that is not valid yet. | It starts on 12 January 2027. Until then, browsers show visitors a security warning. | Install a certificate that is already valid. |
 | `name_mismatch`, "Wrong name" | The leaf does not cover the hostname | Wrong name | `<count>` serves a certificate for a different name. | It covers www.example.com and example.com, not billing.example.com. Browsers show visitors a security warning. | Install a certificate that includes billing.example.com. |
-| `chain_untrusted`, "Self-signed certificate" | Untrusted, and the leaf's issuer is itself | Not trusted | `<count>` serves a self-signed certificate. | No certificate authority vouches for it. Browsers show visitors a security warning. | Install a certificate from a certificate authority. |
-| `chain_untrusted`, "Incomplete chain" | Untrusted, the host sends only the leaf, and another address with the same leaf is trusted | Not trusted | `<count>` serves an incomplete chain. | The host does not send "Example CA R3". Some browsers, and many apps and scripts, refuse to connect. | Install the full chain file from your certificate provider (often named fullchain.pem). |
-| `chain_untrusted`, "Likely incomplete chain" | Untrusted, the host sends only the leaf, and no address with it is trusted | Not trusted | `<count>` serves a certificate that is not trusted. | The missing certificate is likely "Example CA R3". If that is a private authority, only devices set up to trust it will connect. | As above |
-| `chain_untrusted`, "Expired intermediate" | Untrusted, and a certificate on the leaf's path has expired (see below) | Not trusted | `<count>` serves a chain with an expired certificate. | The intermediate certificate "Example CA R3" expired on 6 January 2027. | Install the current full chain file. |
-| `chain_untrusted`, "Not trusted" | Untrusted, any other case | Not trusted | `<count>` serves a certificate that is not trusted. | We could not link it to a public authority that is trusted for websites. If it is from a private authority, only devices set up to trust it will connect. | Install a server certificate from a public certificate authority, with its full chain file. |
+| `chain_untrusted`, `self_signed`, "Self-signed certificate" | Untrusted, and the leaf's issuer is itself | Not trusted | `<count>` serves a self-signed certificate. | No certificate authority vouches for it. Browsers show visitors a security warning. | Install a certificate from a certificate authority. |
+| `chain_untrusted`, `incomplete`, "Incomplete chain" | Untrusted, the host sends only the leaf, and an `ok` address with the same leaf is trusted | Not trusted | `<count>` serves an incomplete chain. | The host does not send "Example CA R3". Some browsers, and many apps and scripts, refuse to connect. | Install the full chain file from your certificate provider (often named fullchain.pem). |
+| `chain_untrusted`, `likely_incomplete`, "Likely incomplete chain" | Untrusted, the host sends only the leaf, and no `ok` address with it is trusted | Not trusted | `<count>` serves a certificate that is not trusted. | The missing certificate is likely "Example CA R3". If that is a private authority, only devices set up to trust it will connect. | As above |
+| `chain_untrusted`, `expired_intermediate`, "Expired intermediate" | Untrusted, and a certificate on the leaf's path has expired (see below) | Not trusted | `<count>` serves a chain with an expired certificate. | The intermediate certificate "Example CA R3" expired on 6 January 2027. | Install the current full chain file. |
+| `chain_untrusted`, `other`, "Not trusted" | Untrusted, any other case | Not trusted | `<count>` serves a certificate that is not trusted. | We could not link it to a public authority that is trusted for websites. If it is from a private authority, only devices set up to trust it will connect. | Install a server certificate from a public certificate authority, with its full chain file. |
 | `cert_expiring_soon`, "Expires soon" (Warning) | The leaf is in date, with under 20% of its lifetime and under 30 days left | Expires soon | `<count>` serves a certificate that expires soon. | It is still valid for 26 days, until 5 February 2027. | Renew the certificate. |
 
 - **Several apply:** each condition is separate. A certificate that is expired and for the wrong name gets both findings. `chain_untrusted` has one cause, the first row that matches.
+- **"Sends only the leaf"** includes a host that sends the leaf twice.
 - **Names in "Wrong name":** the three [closest to the hostname](spec.md#order-of-names), then "and 12 more", which counts every other name on the certificate. The address table lists them too (see [Names on the certificate](#names-on-the-certificate)). A certificate without names: "It lists no hostname."
 - **The missing certificate** is the leaf's `issuer` (organization and common name). If neither is there: "The host does not send the certificate that issued this one." Nothing is downloaded, and no download is offered.
 - **The cause of an untrusted chain** is decided from the full certificates, because the names in the result are shortened.
@@ -136,15 +137,15 @@ All are Critical, except `cert_expiring_soon`.
 
 A failed address is `endpoint_failed` (Warning) if another address is `ok`, and `all_endpoints_failed` (Critical) if none is. Both have one entry for each row here.
 
-| Entry title | `reason` | Status | Headline | What it means | Fix |
-| --- | --- | --- | --- | --- | --- |
-| "No answer" | `connect_timeout`, `unreachable` | No answer | `<count>` does not answer. | No connection on port 443. Visitors sent there may see the site fail. | Check the host and its firewall, or remove its address from DNS. |
-| "Refused" | `connection_refused`, `connection_reset` | Refused | `<count>` refuses the connection. | The host refuses connections on port 443. | Check that something is listening on port 443. |
-| "No TLS on port 443" | `not_tls` | TLS failed | `<count>` does not complete a secure connection. | Port 443 answers, but not with TLS. | Turn on TLS for port 443. |
-| "Unreadable certificate" | `certificate_unreadable`, `chain_too_large` | TLS failed | As above | The host sends a certificate that we could not read, or more than 100 KiB of certificates, which is our limit. | Replace the certificate or chain file. |
-| "TLS failed after the certificate" | `alert_<name>` or `handshake_error`, and a certificate was read | TLS failed | As above | The host sends its certificate, but the secure connection then fails. | Check that the private key matches the certificate. |
-| "TLS failed, cause unknown" | `handshake_error`, and no certificate was read | TLS failed | As above | We could not complete the TLS handshake. The cause can be the host, or a limit of our checker, such as a very large key. | Check the host's TLS settings and the size of its key. |
-| "TLS failed" | `handshake_timeout`, `connection_closed`, or `alert_<name>` without a certificate | TLS failed | As above | The host accepts the connection on port 443, but does not complete the TLS handshake. | Check the host's TLS settings. |
+| Entry title | `cause` | `reason` | Status | Headline | What it means | Fix |
+| --- | --- | --- | --- | --- | --- | --- |
+| "No answer" | `no_answer` | `connect_timeout`, `unreachable` | No answer | `<count>` does not answer. | No connection on port 443. Visitors sent there may see the site fail. | Check the host and its firewall, or remove its address from DNS. |
+| "Refused" | `refused` | `connection_refused`, `connection_reset` | Refused | `<count>` refuses the connection. | The host refuses connections on port 443. | Check that something is listening on port 443. |
+| "No TLS on port 443" | `not_tls` | `not_tls` | TLS failed | `<count>` does not complete a secure connection. | Port 443 answers, but not with TLS. | Turn on TLS for port 443. |
+| "Unreadable certificate" | `certificate_unreadable` | `certificate_unreadable`, `chain_too_large` | TLS failed | As above | The host sends a certificate that we could not read, or more than 100 KiB of certificates, which is our limit. | Replace the certificate or chain file. |
+| "TLS failed after the certificate" | `failed_after_certificate` | `alert_<name>` or `handshake_error`, and a certificate was read | TLS failed | As above | The host sends its certificate, but the secure connection then fails. | Check that the private key matches the certificate. |
+| "TLS failed, cause unknown" | `unknown` | `handshake_error`, and no certificate was read | TLS failed | As above | We could not complete the TLS handshake. The cause can be the host, or a limit of our checker, such as a very large key. | Check the host's TLS settings and the size of its key. |
+| "TLS failed" | `handshake_failed` | `handshake_timeout`, `connection_closed`, or `alert_<name>` without a certificate | TLS failed | As above | The host accepts the connection on port 443, but does not complete the TLS handshake. | Check the host's TLS settings. |
 
 `connection_reset` is a reset while connecting. A reset during the handshake is `connection_closed`.
 
@@ -186,8 +187,8 @@ There is no result and no finding. The status codes and the response belong to `
 
 | When | What the visitor reads | Shown |
 | --- | --- | --- |
-| Not a full hostname, or an IP address (`invalid_host`) | Enter a full hostname, such as www.example.com. IP addresses and single words cannot be checked. | Under the field |
-| A [reserved name](spec.md#hostnames), such as `nas.local` (`invalid_host`) | This name is reserved or works only inside a private network. Enter a public hostname. | Under the field |
+| Not a full hostname, or an IP address (`invalid_hostname`) | Enter a full hostname, such as www.example.com. IP addresses and single words cannot be checked. | Under the field |
+| A [reserved name](spec.md#hostnames), such as `nas.local` (`reserved_hostname`) | This name is reserved or works only inside a private network. Enter a public hostname. | Under the field |
 | Over the limit for the visitor | This check did not run. Too many checks came from your network. Wait a few minutes, then try again. | Band |
 | Over the limit for the hostname | This check did not run. This hostname was checked too often. Wait a few minutes, then try again. | Band |
 | Over the daily total | This check did not run. The checker has reached its limit for today. Try again tomorrow. | Band |

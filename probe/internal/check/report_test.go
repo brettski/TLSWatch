@@ -54,13 +54,7 @@ func TestCheckLimitsResultSize(t *testing.T) {
 	}
 	result := mustCheck(t, &Checker{roots: ca.roots, lookup: lookup, dial: network.dial})
 
-	encoded, err := json.Marshal(result)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(encoded) > maxResultBytes {
-		t.Errorf("result has %d bytes, want at most %d", len(encoded), maxResultBytes)
-	}
+	checkResultSize(t, result)
 	listed := map[string]bool{}
 	for _, e := range result.Endpoints {
 		if e.Status != StatusOK || !e.Validation.Trusted {
@@ -83,13 +77,81 @@ func TestCheckLimitsResultSize(t *testing.T) {
 	}
 }
 
+func checkResultSize(t *testing.T, result *Result) {
+	t.Helper()
+	encoded, err := json.Marshal(result)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(encoded) > maxResultBytes {
+		t.Errorf("result has %d bytes, want at most %d", len(encoded), maxResultBytes)
+	}
+}
+
+// Every address has as many findings as it can, none shared with another, and
+// each names an expired intermediate with the most costly text.
+func TestCheckLimitsFindingsSize(t *testing.T) {
+	ca := newTestCA(t)
+	key := ecdsaKey(t)
+	costly := strings.Repeat("<", 300)
+	network := testNetwork{}
+	var addrs []string
+	for i := range maxAddresses {
+		expired := caTemplate(costly, time.Now().Add(-time.Hour-time.Duration(i)*time.Minute))
+		expired.Subject.Organization = []string{costly}
+		expired.Subject.Country = []string{costly}
+		issuerKey := ecdsaKey(t)
+		issuer := sign(t, expired, ca.root, issuerKey.Public(), ca.rootKey)
+		leaf := leafTemplate()
+		leaf.NotBefore, leaf.NotAfter = time.Now().Add(-48*time.Hour), time.Now().Add(-time.Hour)
+		leaf.DNSNames = slices.Repeat([]string{costly}, 3)
+		served := tls.Certificate{
+			Certificate: [][]byte{sign(t, leaf, issuer, key.Public(), issuerKey).Raw, issuer.Raw},
+			PrivateKey:  failingSigner{key},
+		}
+		for j := range 20 {
+			extra := leafTemplate()
+			extra.Subject.CommonName = fmt.Sprintf("%d-%d", i, j)
+			served.Certificate = append(served.Certificate, ca.issue(t, extra, key).Certificate[0])
+		}
+		ip := netip.AddrFrom4([4]byte{8, 0, 0, byte(i + 1)}).String()
+		addrs = append(addrs, ip)
+		network[ip] = serveTLS(t, &tls.Config{Certificates: []tls.Certificate{served}})
+	}
+	lookup := func(ctx context.Context, host string, qtype dnsmessage.Type) (dnsAnswer, error) {
+		answer, err := staticDNS(addrs...)(ctx, host, qtype)
+		answer.cnames = slices.Repeat([]string{strings.Repeat("<", 253)}, maxCNAMEs)
+		return answer, err
+	}
+	result := mustCheck(t, &Checker{roots: ca.roots, lookup: lookup, dial: network.dial})
+
+	checkResultSize(t, result)
+	// One for each failed cause, and three for each certificate: expired, wrong
+	// name and untrusted.
+	if want := 1 + 3*maxAddresses; len(result.Findings) != want {
+		t.Fatalf("got %d findings, want %d", len(result.Findings), want)
+	}
+	want := strings.Repeat("<", 255) + "…"
+	for _, f := range result.Findings {
+		if f.Code != "chain_untrusted" {
+			continue
+		}
+		if f.ExpiredIntermediate == nil || f.ExpiredIntermediate.Subject != (Name{CommonName: want, Organization: want}) {
+			t.Errorf("%v: expired intermediate = %+v, want a name cut at 256 characters", f.IPs, f.ExpiredIntermediate)
+		}
+	}
+	if len(result.Certificates) == 0 || result.CertificatesOmitted == 0 {
+		t.Errorf("%d certificates listed, %d omitted: the list must be full for this test", len(result.Certificates), result.CertificatesOmitted)
+	}
+}
+
 // crypto/x509 creates no certificate with these values, but reads them.
 func TestSummarizeLimitsText(t *testing.T) {
 	cert := &x509.Certificate{
 		SerialNumber: new(big.Int).Lsh(big.NewInt(1), 2000),
 		Subject:      pkix.Name{Organization: []string{strings.Repeat("o", 200), strings.Repeat("p", 200)}},
 	}
-	got := summarize(cert)
+	got := summarize(cert, testHost)
 	if want := "01" + strings.Repeat("0", 253) + "…"; got.Serial != want {
 		t.Errorf("serial = %q, want %q", got.Serial, want)
 	}
@@ -104,7 +166,8 @@ func TestCheckLimitsNames(t *testing.T) {
 	template.Subject.CommonName = strings.Repeat("é", 257)
 	template.Subject.Country = []string{strings.Repeat("é", 257)}
 	template.Subject.Organization = []string{strings.Repeat("é", 256)}
-	template.DNSNames = []string{strings.Repeat("a", 257)}
+	long := strings.Repeat("a", 239) // 257 characters with the domain
+	template.DNSNames = []string{long + ".tlswatch-test.com"}
 	for i := range 149 {
 		template.DNSNames = append(template.DNSNames, fmt.Sprintf("host-%d.tlswatch-test.com", i))
 	}
@@ -119,11 +182,9 @@ func TestCheckLimitsNames(t *testing.T) {
 	if len(leaf.Names) != 100 || leaf.NamesOmitted != 51 {
 		t.Errorf("listed %d names and omitted %d, want 100 and 51", len(leaf.Names), leaf.NamesOmitted)
 	}
-	if want := strings.Repeat("a", 255) + "…"; leaf.Names[0] != want {
-		t.Errorf("name of 257 characters = %q, want %q", leaf.Names[0], want)
-	}
-	if !endpoint.Validation.NameMatch {
-		t.Error("name_match = false for a hostname among the omitted names, want true")
+	// The hostname comes last in the certificate.
+	if want := []string{testHost, long + ".tlswatch-test.c" + "…", "host-0.tlswatch-test.com"}; !slices.Equal(leaf.Names[:3], want) {
+		t.Errorf("first names = %q, want %q", leaf.Names[:3], want)
 	}
 	if want := strings.Repeat("é", 255) + "…"; leaf.Subject.CommonName != want {
 		t.Errorf("common name of 257 characters = %q, want %q", leaf.Subject.CommonName, want)
@@ -133,6 +194,30 @@ func TestCheckLimitsNames(t *testing.T) {
 	}
 	if want := strings.Repeat("é", 256); leaf.Subject.Organization != want {
 		t.Errorf("organization of 256 characters = %q, want it unchanged", leaf.Subject.Organization)
+	}
+}
+
+func TestCheckListsClosestNamesFirst(t *testing.T) {
+	ca := newTestCA(t)
+	template := leafTemplate()
+	template.IPAddresses = []net.IP{net.IPv4(8, 0, 0, 1)}
+	template.DNSNames = []string{
+		"www.tlswatch-test.org", "shop.example.net", "API.TLSWATCH-TEST.COM", "tlswatch-test.com",
+		"a.www.tlswatch-test.com", "*.www.tlswatch-test.com", "WWW.tlswatch-test.com", "*.tlswatch-test.com",
+	}
+	network := testNetwork{"8.0.0.1": serveTLS(t, &tls.Config{
+		Certificates: []tls.Certificate{ca.issue(t, template, ecdsaKey(t))},
+	})}
+	result := mustCheck(t, &Checker{roots: ca.roots, lookup: staticDNS("8.0.0.1"), dial: network.dial})
+	want := []string{
+		"WWW.tlswatch-test.com", "*.tlswatch-test.com", // cover www.tlswatch-test.com
+		"a.www.tlswatch-test.com", "*.www.tlswatch-test.com", // 3 equal labels
+		"API.TLSWATCH-TEST.COM", "tlswatch-test.com", // 2
+		"www.tlswatch-test.org", "shop.example.net", // none, counted from the last
+		"8.0.0.1",
+	}
+	if got := result.Certificates[result.Endpoints[0].LeafSHA256].Names; !slices.Equal(got, want) {
+		t.Errorf("names = %q, want %q", got, want)
 	}
 }
 
@@ -183,7 +268,7 @@ func TestCheckResultFormat(t *testing.T) {
 			vantage: Vantage{Region: "us-central1", ProbeVersion: "0.1.0", RootBundle: "2026-12-22"},
 			roots:   roots, lookup: lookup, dial: network.dial,
 		}
-		result, err := checker.Check(t.Context(), Request{Host: "WWW.tlswatch-test.com.", Port: 443, Protocol: "tls", RequestID: "r-7f3a"})
+		result, err := checker.Check(t.Context(), Request{Hostname: "WWW.tlswatch-test.com.", Port: 443, Protocol: "tls", RequestID: "r-7f3a"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -243,7 +328,7 @@ func TestCheckResultFormat(t *testing.T) {
   "schema_version": "1.0",
   "request_id": "r-7f3a",
   "target": {
-    "host": "www.tlswatch-test.com",
+    "hostname": "www.tlswatch-test.com",
     "port": 443,
     "protocol": "tls"
   },
@@ -293,7 +378,23 @@ func TestCheckResultFormat(t *testing.T) {
   "certificates": {
 %s
   },
-  "certificates_omitted": 0
+  "certificates_omitted": 0,
+  "ruleset_version": "1",
+  "findings": [
+    {
+      "code": "endpoint_failed",
+      "severity": "warning",
+      "cause": "refused",
+      "ips": [
+        "8.0.0.2"
+      ]
+    },
+    {
+      "code": "dns_partial",
+      "severity": "warning",
+      "ips": []
+    }
+  ]
 }`, leafSum, leafSum, strings.Repeat(",\n        \""+rootSum+"\"", 9), strings.Join(entries, ",\n"))
 		if string(got) != want {
 			t.Errorf("result = %s\nwant %s", got, want)

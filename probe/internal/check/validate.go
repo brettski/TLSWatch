@@ -20,8 +20,12 @@ func validate(chain []*x509.Certificate, host string, roots *x509.CertPool, now 
 	return Validation{
 		Trusted:   trusted(chain, roots, now),
 		NameMatch: leaf.VerifyHostname(host) == nil,
-		InDate:    !now.Before(leaf.NotBefore) && !now.After(leaf.NotAfter),
+		InDate:    inDate(leaf, now),
 	}
+}
+
+func inDate(cert *x509.Certificate, now time.Time) bool {
+	return !now.Before(cert.NotBefore) && !now.After(cert.NotAfter)
 }
 
 func trusted(chain []*x509.Certificate, roots *x509.CertPool, now time.Time) bool {
