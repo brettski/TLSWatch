@@ -39,13 +39,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: web
-          # The package files install the same Wrangler in the deploy job.
           path: |
             web/dist/
             web/public/
-            web/wrangler.jsonc
-            web/package.json
-            web/package-lock.json
           # public/ can hold .assetsignore.
           include-hidden-files: true
           if-no-files-found: error

@@ -618,6 +618,8 @@ The ruleset for `main` requires the `probe` and `web` checks. Both jobs run on e
 
 **Why:** until now the checks ran but did not block a merge.
 
+**Superseded:** the names of the checks, by 2027-01-01, One build template for each part, called by its PR and deploy workflows
+
 ### 2026-12-29: Lean `CLAUDE.md`, ready for parallel agents
 
 **Type:** process · **Decided by:** owner; the layout and rules by Claude, accepted on merge
