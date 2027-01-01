@@ -23,7 +23,7 @@ func main() {
 	}
 	if err := run(os.Args[1]); err != nil {
 		fmt.Fprintln(os.Stderr, "check:", err)
-		if errors.Is(err, check.ErrInvalidHostname) {
+		if errors.Is(err, check.ErrInvalidHostname) || errors.Is(err, check.ErrReservedHostname) {
 			os.Exit(2)
 		}
 		os.Exit(1)

@@ -12,6 +12,9 @@ import (
 // ErrInvalidHostname reports a hostname that the probe does not check.
 var ErrInvalidHostname = errors.New("invalid hostname")
 
+// ErrReservedHostname reports a hostname that never names a public host.
+var ErrReservedHostname = errors.New("reserved hostname")
+
 // reservedDomains never name a public server. Domains such as example.com are
 // absent because they resolve and serve certificates.
 var reservedDomains = []string{
@@ -45,7 +48,7 @@ func normalizeHost(host string) (string, error) {
 	}
 	for _, domain := range reservedDomains {
 		if name == domain || strings.HasSuffix(name, "."+domain) {
-			return "", fmt.Errorf("%w: %q is reserved", ErrInvalidHostname, host)
+			return "", fmt.Errorf("%w: %q", ErrReservedHostname, host)
 		}
 	}
 	return name, nil

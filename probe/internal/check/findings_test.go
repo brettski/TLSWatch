@@ -335,8 +335,9 @@ func TestUntrustedChainFindings(t *testing.T) {
 		}, []string{"critical chain_untrusted likely_incomplete [1] leaf=a"}},
 		{"expired intermediate", func(s *site) {
 			s.ca.reissueIntermediate(s.T, time.Now().Add(-time.Second))
-			s.serve(s.leaf("a", -10*day, 80*day))
-		}, []string{"critical chain_untrusted expired_intermediate [1] leaf=a " + testIntermediate + " " + until}},
+			cert := s.leaf("a", -10*day, 80*day)
+			s.serve(cert, cert)
+		}, []string{"critical chain_untrusted expired_intermediate [1 2] leaf=a " + testIntermediate + " " + until}},
 		{"expired intermediate on one of two addresses with the same leaf", func(s *site) {
 			key, valid := s.ca.key, s.ca.intermediate
 			expired := sign(s.T, caTemplate("Test Intermediate", time.Now().Add(-time.Second)), s.ca.root, key.Public(), s.ca.rootKey)
@@ -581,49 +582,58 @@ func TestAddressFindings(t *testing.T) {
 
 // The time zone in a certificate can push a date outside the years that JSON can
 // hold. One host must not be able to hide the results of the others that way.
-func TestCheckEncodesExtremeDates(t *testing.T) {
+func TestCheckEncodesCertificateDates(t *testing.T) {
 	ca := newTestCA(t)
-	key := ecdsaKey(t)
+	key, issuerKey := ecdsaKey(t), ecdsaKey(t)
 	good := ca.issue(t, leafTemplate(), key)
+	issuer := sign(t, caTemplate("Private CA", time.Now().Add(day)), ca.root, issuerKey.Public(), ca.rootKey)
+	leaf := sign(t, leafTemplate(), issuer, key.Public(), issuerKey)
 
-	// CreateCertificate writes neither date, so change the encoding. The broken
-	// signature makes the chain untrusted, and the first date also expired.
-	issuer := caTemplate("Private CA", time.Now().Add(day))
-	issuerKey := ecdsaKey(t)
-	issuerCert := sign(t, issuer, ca.root, issuerKey.Public(), ca.rootKey)
-	leaf := sign(t, leafTemplate(), issuerCert, key.Public(), issuerKey)
-	var reported []string
-	for _, tt := range []struct{ date, want string }{
-		{"00000101000000+0100", "0000-01-01T00:00:00Z"},
-		{"99991231235959-0100", "9999-12-31T23:59:59Z"},
-	} {
-		extreme := withEndDate(t, issuerCert.Raw, tt.date)
-		network := testNetwork{
-			"8.0.0.1": serveTLS(t, &tls.Config{Certificates: []tls.Certificate{good}}),
-			"8.0.0.2": serveTLS(t, &tls.Config{Certificates: []tls.Certificate{{Certificate: [][]byte{leaf.Raw, extreme}, PrivateKey: key}}}),
-		}
-		result := mustCheck(t, &Checker{roots: ca.roots, lookup: staticDNS("8.0.0.1", "8.0.0.2"), dial: network.dial})
-		if _, err := json.Marshal(result); err != nil {
-			t.Errorf("end date %s: encoding the result: %v", tt.date, err)
-		}
-		sums := result.Endpoints[1].ChainSHA256
-		if len(sums) != 2 {
-			t.Fatalf("end date %s: endpoint = %q with %d certificates, want 2", tt.date, outcome(result.Endpoints[1]), len(sums))
-		}
-		if got := result.Certificates[sums[1]].NotAfter.Format(time.RFC3339); got != tt.want {
-			t.Errorf("end date %s = %s, want %s", tt.date, got, tt.want)
-		}
-		if expired := result.Findings[0].ExpiredIntermediate; expired != nil {
-			reported = append(reported, expired.NotAfter.Format(time.RFC3339))
-		}
+	tests := []struct {
+		name               string
+		start, end         string // as the intermediate has them
+		wantStart, wantEnd string
+		wantExpired        bool
+	}{
+		{"before the year 0", "00000101000000+0100", "00000101000000+0100", "0000-01-01T00:00:00Z", "0000-01-01T00:00:00Z", true},
+		{"after the year 9999", "99991231235959-0100", "99991231235959-0100", "9999-12-31T23:59:59Z", "9999-12-31T23:59:59Z", false},
+		{"in the year 9999", "20200601000000+0100", "99990601000000+0100", "2020-05-31T23:00:00Z", "9999-05-31T23:00:00Z", false},
+		{"expired, in another time zone", "20200601000000+0100", "20210601000000+0100", "2020-05-31T23:00:00Z", "2021-05-31T23:00:00Z", true},
 	}
-	if want := []string{"0000-01-01T00:00:00Z"}; !slices.Equal(reported, want) {
-		t.Errorf("expired intermediates end at %q, want %q", reported, want)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			served := tls.Certificate{Certificate: [][]byte{leaf.Raw, withDates(t, issuer.Raw, tt.start, tt.end)}, PrivateKey: key}
+			network := testNetwork{
+				"8.0.0.1": serveTLS(t, &tls.Config{Certificates: []tls.Certificate{good}}),
+				"8.0.0.2": serveTLS(t, &tls.Config{Certificates: []tls.Certificate{served}}),
+			}
+			result := mustCheck(t, &Checker{roots: ca.roots, lookup: staticDNS("8.0.0.1", "8.0.0.2"), dial: network.dial})
+			if _, err := json.Marshal(result); err != nil {
+				t.Errorf("encoding the result: %v", err)
+			}
+			sums := result.Endpoints[1].ChainSHA256
+			if len(sums) != 2 {
+				t.Fatalf("endpoint = %q with %d certificates, want 2", outcome(result.Endpoints[1]), len(sums))
+			}
+			got := result.Certificates[sums[1]]
+			if start, end := got.NotBefore.Format(time.RFC3339), got.NotAfter.Format(time.RFC3339); start != tt.wantStart || end != tt.wantEnd {
+				t.Errorf("certificate = %s to %s, want %s to %s", start, end, tt.wantStart, tt.wantEnd)
+			}
+			expired := result.Findings[0].ExpiredIntermediate
+			if (expired != nil) != tt.wantExpired {
+				t.Fatalf("expired intermediate = %+v, want one: %t", expired, tt.wantExpired)
+			}
+			if expired != nil && expired.NotAfter.Format(time.RFC3339) != tt.wantEnd {
+				t.Errorf("expired intermediate ends %v, want %s", expired.NotAfter, tt.wantEnd)
+			}
+		})
 	}
 }
 
-// withEndDate returns the certificate in der with another end date.
-func withEndDate(t *testing.T, der []byte, date string) []byte {
+// withDates returns the certificate in der with other dates, which
+// CreateCertificate would refuse. Its signature is then broken, so the chain is
+// untrusted.
+func withDates(t *testing.T, der []byte, start, end string) []byte {
 	t.Helper()
 	parts := func(der []byte) (parts []asn1.RawValue) {
 		if _, err := asn1.Unmarshal(der, &parts); err != nil {
@@ -640,9 +650,11 @@ func withEndDate(t *testing.T, der []byte, date string) []byte {
 	}
 	cert := parts(der)
 	body := parts(cert[0].FullBytes)
-	validity := parts(body[4].FullBytes) // after the version, serial number, algorithm and issuer
-	validity[1] = asn1.RawValue{Tag: asn1.TagGeneralizedTime, Bytes: []byte(date)}
-	body[4] = join(validity)
+	// The dates come after the version, serial number, algorithm and issuer.
+	body[4] = join([]asn1.RawValue{
+		{Tag: asn1.TagGeneralizedTime, Bytes: []byte(start)},
+		{Tag: asn1.TagGeneralizedTime, Bytes: []byte(end)},
+	})
 	cert[0] = join(body)
 	return join(cert).FullBytes
 }

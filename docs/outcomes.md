@@ -203,7 +203,7 @@ There is no result and no finding. The status codes and the response belong to `
 | When | What the visitor reads | Shown |
 | --- | --- | --- |
 | Not a full hostname, or an IP address (`invalid_hostname`) | Enter a full hostname, such as www.example.com. IP addresses and single words cannot be checked. | Under the field |
-| A [reserved name](spec.md#hostnames), such as `nas.local` (`invalid_hostname`) | This name is reserved or works only inside a private network. Enter a public hostname. | Under the field |
+| A [reserved name](spec.md#hostnames), such as `nas.local` (`reserved_hostname`) | This name is reserved or works only inside a private network. Enter a public hostname. | Under the field |
 | Over the limit for the visitor | This check did not run. Too many checks came from your network. Wait a few minutes, then try again. | Band |
 | Over the limit for the hostname | This check did not run. This hostname was checked too often. Wait a few minutes, then try again. | Band |
 | Over the daily total | This check did not run. The checker has reached its limit for today. Try again tomorrow. | Band |
