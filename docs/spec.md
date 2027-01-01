@@ -136,7 +136,7 @@ The example is illustrative and lists only the leaf certificate.
   | `blocked` | `address_not_public` |
   | `not_tested` | `ipv6_unavailable`, `time_limit`, `probe_error` (a fault in the probe itself, including a crash while it checked this address) |
 
-- **Versioning:** new optional fields raise the minor version, and consumers ignore fields they do not recognise. Removing a field or changing its meaning raises the major version. A new value of `code`, `cause`, `status`, `reason` or `dns.status` raises the minor version, and the page handles one it does not know (see [Values the page does not know](outcomes.md#values-the-page-does-not-know)).
+- **Versioning:** new optional fields raise the minor version, and consumers ignore fields they do not recognise. Removing a field or changing its meaning raises the major version. A new value of `code`, `cause`, `severity`, `status`, `reason` or `dns.status` raises the minor version, and the page handles one it does not know (see [Values the page does not know](outcomes.md#values-the-page-does-not-know)).
 - **Storage fit:** each entry in `endpoints` becomes a check result row, and each entry in `certificates` a certificate row.
 - **Key exchange:** recorded because the handshake already reveals it. It is not shown in the checker.
 
@@ -258,17 +258,17 @@ The checker connects to hosts chosen by strangers. How these rules are enforced 
 - Refuse a hostname that has opted out. An opt-out covers the hostname and every name below it: one for `example.com` also covers `www.example.com`.
 - Apply a daily total.
 - Require a new bot check for each message sent with the contact form, with or without a check before it. Limit messages per visitor IP and per day in total, separately from checks.
-- If the bot check or a limit cannot be verified, refuse the check, record the request, and show "try again later".
+- If the bot check, a limit or the opt-out cannot be verified, refuse the check, record the request, and show "try again later".
 - A message over a limit, or whose bot check or limit cannot be verified, is refused. The page says that it was not sent and why, and keeps what the visitor typed.
 
 **Order of the steps:** each request stops at the first step that refuses or answers it, so the first problem decides the message.
 
 1. The hostname is reduced from a URL, converted to `xn--` form, normalised and checked for [syntax](#hostnames). Reserved names are left to the probe, which holds the list.
-2. Opt-out.
-3. Bot check.
-4. Limit for the visitor.
+2. Bot check.
+3. Limit for the visitor.
+4. Opt-out.
 5. Cache.
-6. Limit for the hostname, then the daily total. A cached answer does not count toward either, because no host is contacted.
+6. Limit for the hostname, then the daily total. A cached answer does not count toward either, because no host is contacted. A reserved name does, because only the probe knows the list.
 7. The probe.
 
 **Visitor access:** no sign-up or email address is needed to run a check. People on a shared network share one IP allowance, so it should be generous.

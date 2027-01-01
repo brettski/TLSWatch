@@ -50,8 +50,8 @@ Routes 1 and 2 need no authentication code in the probe. Route 3 does, so it is 
 | The rule | Place |
 | --- | --- |
 | States a fact about a host, or concludes something from one result | Probe |
-| Protects the hosts we connect to | Probe, for every caller |
-| Depends on who asks, how often, or what is stored | `web/src/worker/` |
+| Limits which addresses and ports are contacted, and for how long | Probe, for every caller |
+| Depends on who asks, how often, or what is stored, such as an opt-out. The later application needs its own | `web/src/worker/` |
 | Counts, merges or words the conclusions | `web/src/shared/` |
 | Decides how it looks | `web/src/page/` |
 | Needs history, several regions or a customer's preference | Later application |

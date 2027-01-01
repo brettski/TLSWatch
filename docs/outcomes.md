@@ -50,8 +50,8 @@ The most severe finding sets it. If addresses were found and none is `ok`, the t
 | When | Text |
 | --- | --- |
 | One or more addresses need attention. Leaving out those not tested, there is at least one other, and all the others are `ok` with the same leaf | "The other 3 serve the same valid certificate." With one other: "The other address serves a valid certificate." |
-| No address needs attention, at least one is `ok`, and all of those serve the same leaf | "It is valid until 20 March 2027.", then "Nothing to fix." if there is no `dns_partial` |
-| No address needs attention, and `leaf_differs` applies | "None of them expires soon.", then "Nothing to fix." if there is no `dns_partial` |
+| No address needs attention, at least one is `ok`, and all of those serve the same leaf | "It is valid until 20 March 2027.", then "Nothing to fix." if there is no Warning or Critical finding |
+| No address needs attention, and `leaf_differs` applies | "None of them expires soon.", then "Nothing to fix." if there is no Warning or Critical finding |
 | Some addresses are `not_tested`, and another is not | "2 more were not tested, because our IPv6 connection is down. The fault is ours, not the site's." The cause is the `reason`: `ipv6_unavailable` as shown, `time_limit` "the check ran out of time", `probe_error` "our checker had an error". With several causes: "because of a problem on our side" |
 | `addresses_skipped` is above 0 | "4 were skipped, because we check at most 16." This is no finding |
 | `dns.status` is `partial` | "The IPv6 lookup failed, so some addresses may be missing." |
@@ -72,8 +72,8 @@ If at least one address is `ok`, a small line in the band says: "We checked shop
 - **Order:** `all_endpoints_failed`, the Critical rows of [Certificates](#certificates), `older_cert_served`, `cert_expiring_soon`, `endpoint_failed`, `endpoint_blocked`, `dns_partial`, `leaf_differs`. Within one code, the order of its rows.
 - **Address table:** a line shows every status that applies, in the same order. Without any, it shows "Not tested" for a `not_tested` address, and "Valid" only for an `ok` address whose three `validation` fields are all true. Anything else is handled as a [value the page does not know](#values-the-page-does-not-know).
 - **Fixes** are as short as possible. They do not assume a web service, because a proxy or load balancer may serve the certificate, and do not say to reload or to check again, unless checking again is the fix. "This host" becomes "these hosts" when an entry has several addresses.
-- **Days** are counted from `started_at`, not from the visitor's clock, and rounded up.
-- **Our limits** in a text, such as "at most 16" and "100 names", are counted from the result, because the probe sets them. Only the 100 KiB for a chain is written into the text.
+- **Days,** the percent used and the lifetime bar are counted from `started_at`, not from the visitor's clock. Days are rounded up.
+- **Our limits** in the text of a result, such as "at most 16" and "100 names", are counted from the result, because the probe sets them. Only the 100 KiB for a chain is written into the text.
 - **Different certificates in one entry:** what it means is given once for each certificate. A headline that gives days uses the earliest.
 
 **Words:** a "host" is whatever answers at an address: a server, proxy, load balancer, firewall or other device. Every text on the page says "host", not "server", except in "name server", "server certificate" and "Why we contacted your server". The checked name is always a "hostname", never a "host".
@@ -82,16 +82,15 @@ Text from a certificate, such as a name, is untrusted. A part that is missing is
 
 ### Values the page does not know
 
-The probe and the web are deployed separately, so a result can hold a `code`, `cause`, `status` or `reason` that the page has no text for. It never looks like a pass.
+The probe and the web are deployed separately, so a result can hold a value that the page has no text for ([which ones](spec.md#result-format)). An unknown problem never looks like a pass: the band is never green.
 
-| The result has | The page shows |
-| --- | --- |
-| An unknown `code`, or an unknown `cause` of a known code | An entry "Other problem", with the severity and addresses of the finding, in its place in the order. Status: "Other problem". Headline: "`<count>` has a problem that this page cannot explain yet." What it means: "Our checker found something that this page has no text for." Fix: "See the raw result." |
-| The same, with the severity Information | The same entry under "Good to know", titled "Other information". The address keeps its status |
-| An unknown severity | It counts as a Warning |
-| An address without a finding that is neither "Valid" nor "Not tested" | Status "Other problem". It needs attention, as a Warning |
-| An unknown `reason` of a `not_tested` address | "because of a problem on our side" |
-| No address, and an unknown `dns.status` | www.example.com could not be checked. The band and entry follow the finding, or are a Warning without one |
+- **What counts as unknown:** a finding with an unknown `code` or `cause`; an address that has no finding and is neither "Valid" nor "Not tested"; and an unknown `dns.status` without an unknown finding beside it.
+- **Severity:** Critical if the finding says so. Otherwise Warning, even if the finding says Information. An address or `dns.status` without a finding counts as one in every rule here.
+- **Entry:** all of them share one entry, "Other problem", in the place of the first and with the highest severity. It counts as one kind of problem. What it means: "Our checker found something that this page has no text for." Fix: "See the raw result."
+- **Addresses:** those concerned get the status "Other problem" and need attention.
+- **Headline:** "`<count>` has a problem that this page cannot explain yet." Without addresses, it is not a kind, like `dns_partial`. If no address needs attention, the headline is then "Our checker found a problem that this page cannot explain yet."
+- **No address found:** "www.example.com could not be checked, because of a problem that this page cannot explain yet."
+- **An unknown `reason`** of a `not_tested` address is no problem of the site: the line below the headline says "because of a problem on our side".
 
 ### Names on the certificate
 
@@ -175,6 +174,7 @@ These headlines apply when addresses were found and none is `ok`. The page never
 
 | When, first match | Headline | Band |
 | --- | --- | --- |
+| An address has an unknown `status`, or its failure an unknown `cause` | down.example.com could not be checked, because of a problem that this page cannot explain yet. | Red for a Critical finding, otherwise Amber |
 | At least one failed, and all that failed have the status "No answer" | down.example.com could not be checked, because no address answered. | Red |
 | The same, with "Refused" | down.example.com could not be checked, because every connection was refused. | Red |
 | The same, with "TLS failed" | down.example.com could not be checked, because no secure connection could be completed. | Red |
@@ -208,7 +208,7 @@ There is no result and no finding. The status codes and the response belong to `
 | Over the limit for the hostname | This check did not run. This hostname was checked too often. Wait a few minutes, then try again. | Band |
 | Over the daily total | This check did not run. The checker has reached its limit for today. Try again tomorrow. | Band |
 | The bot check failed | This check did not run. We could not confirm that you are a person. Try again. | Band |
-| The bot check or a limit could not be verified | This check did not run. The fault is ours, not your site's. Try again later. | Band |
+| The bot check, a limit or the opt-out could not be verified | This check did not run. The fault is ours, not your site's. Try again later. | Band |
 | The hostname has opted out | This check did not run. The owner of this hostname asked us not to check it. | Band |
 | The probe did not answer, or rejected our own call (`invalid_request`, `port_not_allowed`) | This check did not run. The fault is ours, not your site's. Try again in a minute. | Band |
 

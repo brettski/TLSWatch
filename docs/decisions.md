@@ -24,7 +24,7 @@ The owner asked for a review of every rule in the probe and the web. None moves 
 
 **Type:** spec · **Decided by:** Claude, accepted on merge
 
-Syntax, opt-out, bot check, visitor limit, cache, hostname limit, daily total, probe ([spec](spec.md#abuse-controls)).
+Syntax, bot check, visitor limit, opt-out, cache, hostname limit, daily total, probe ([spec](spec.md#abuse-controls)). If the opt-out cannot be read, the check is refused, like the bot check and the limits.
 
 **Why:** the order was not defined, and it decides which message a visitor reads. A cached answer contacts no host, so it does not use up the hostname's limit or the daily total.
 
@@ -56,7 +56,7 @@ The hostname and every name below it. The web enforces it. How to ask for one is
 
 **Type:** spec · **Decided by:** owner, on Claude's proposal; the wording by Claude, accepted on merge
 
-The page shows a general entry and never a pass. When a value is added, the web is deployed before the probe.
+The page shows a general entry and never a green band, even if the finding is only information. When a value is added, the web is deployed before the probe.
 
 **Why:** the two are deployed separately, so a new probe can send a finding that the page has no text for.
 
