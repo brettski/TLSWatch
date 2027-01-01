@@ -11,8 +11,8 @@ set -euo pipefail
 url="$1"
 tries="${TRIES:-12}" wait="${WAIT:-5}"
 
-# POST /v1/check is not built yet. The change that builds it must put 200 here,
-# and test the result: until then, its deploy stops before it gets traffic.
+# POST /v1/check is not built yet. The change that builds it must put 200 here
+# and in test.sh, and test the result: until then, its deploy stops before it gets traffic.
 check_status=501
 
 # expect DESCRIPTION STATUS CURL-ARGUMENTS...: tries again, because a new URL

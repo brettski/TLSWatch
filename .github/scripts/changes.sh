@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# Prints which parts a push changed, as "probe=true" and "web=false" lines.
+# Prints which parts changed between two commits, as "probe=true" and "web=false" lines.
 # Without a usable earlier commit, both count as changed.
 #
 # Usage: changes.sh BEFORE AFTER

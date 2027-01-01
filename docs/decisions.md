@@ -28,7 +28,8 @@ The probe scales to zero, also at the start of the public release. The owner dec
 One workflow deploys the web, then the probe, once the checks on `main` pass, with no further approval. How it works is in [Architecture](architecture.md#deployment).
 
 - The jobs are skipped until the variable `DEPLOY_ENABLED` is set.
-- A run started by hand deploys all of `main` again. It is needed for the first deploy and after a failed one.
+- Changes are counted from the last successful run, so a failed deploy is made up by the next one.
+- A run started by hand deploys all of `main` again. The first deploy needs one.
 - The expected answer of `POST /v1/check` is 501 for now. The change that builds it must update that, or its own deploy stops before it gets traffic.
 - The deploy jobs for Google may request an identity token. Every other job keeps read-only permissions.
 - CI now builds the container image, so that a broken `Dockerfile` fails before the merge.

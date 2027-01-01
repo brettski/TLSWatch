@@ -67,6 +67,10 @@ jobs:
     needs: [probe, web]
     if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # finds the last successful run
     outputs:
       probe: ${{ steps.changes.outputs.probe }}
       web: ${{ steps.changes.outputs.web }}
@@ -74,16 +78,26 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      # Compares with the last run that succeeded, not with the previous push:
+      # what a failed run left out is then deployed by the next one. A run
+      # started by hand compares with nothing, and deploys both.
       - id: changes
         env:
-          # Empty when the run was started by hand: then both are deployed.
-          BEFORE: ${{ github.event.before }}
-        run: .github/scripts/changes.sh "$BEFORE" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          before=""
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            # A fork's branch can be called main too, so its runs are left out.
+            before="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&status=success&per_page=100" \
+              --jq '[.workflow_runs[] | select(.event == "push" or .event == "workflow_dispatch")][0].head_sha // ""')"
+          fi
+          .github/scripts/changes.sh "$before" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
 
   deploy-web:
     needs: changes
     if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: production
     defaults:
       run:
@@ -93,8 +107,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - run: npm ci
-      # Only this step sees the token, not the install scripts of the packages.
+      # No install scripts: one could change wrangler, which gets the token.
+      - run: npm ci --ignore-scripts
       - run: npx wrangler deploy --message "$GITHUB_SHA"
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -106,6 +120,7 @@ jobs:
     # Runs when the web was skipped, but not when it failed.
     if: ${{ !failure() && !cancelled() && needs.changes.outputs.probe == 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment: production
     permissions:
       contents: read
@@ -120,23 +135,30 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker build --tag "$IMAGE" probe
-      - id: auth
-        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: deployer@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com
-          # For the calls in verify-probe.sh.
-          token_format: id_token
-          id_token_audience: ${{ vars.PROBE_URL }}
       - run: gcloud auth configure-docker "$REGION-docker.pkg.dev"
       - run: docker push "$IMAGE"
       - name: Deploy without traffic
         run: >-
           gcloud run deploy probe --region "$REGION" --image "$IMAGE"
           --revision-suffix "$REVISION_SUFFIX" --tag candidate --no-traffic
+      # The token for verify-probe.sh, which lasts only a few minutes.
+      - id: caller
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: deployer@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com
+          token_format: id_token
+          id_token_audience: ${{ vars.PROBE_URL }}
+          id_token_include_email: true
+          create_credentials_file: false
+          export_environment_variables: false
       - name: Verify the new revision
         env:
-          ID_TOKEN: ${{ steps.auth.outputs.id_token }}
+          ID_TOKEN: ${{ steps.caller.outputs.id_token }}
         run: |
           url="$(gcloud run services describe probe --region "$REGION" --format=json |
             jq -er '.status.traffic[] | select(.tag == "candidate") | .url')"

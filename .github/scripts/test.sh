@@ -39,6 +39,7 @@ changes() { "$here/changes.sh" "$1" HEAD~"$2" | xargs; }
 
 same "only the probe changed" "probe=true web=false" "$(changes HEAD~3 2)"
 same "only the web changed" "probe=false web=true" "$(changes HEAD~2 1)"
+same "documents, after a failed deploy of the web" "probe=false web=true" "$(changes HEAD~2 0)"
 same "only documents changed" "probe=false web=false" "$(changes HEAD~1 0)"
 same "several commits in one push" "probe=true web=true" "$(changes HEAD~3 0)"
 same "started by hand" "probe=true web=true" "$(changes "" 0)"
@@ -49,7 +50,7 @@ same "earlier commit unknown" "probe=true web=true" \
 
 # A stand-in for Cloud Run: /MODE/health and /MODE/v1/check.
 cat >server.py <<'PY'
-import http.server, sys
+import http.server
 
 seen = {}
 
@@ -66,7 +67,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif path == "health":
             status = 503 if mode == "unhealthy" else 200
         else:
-            status = 500 if mode == "broken" else int(sys.argv[1])
+            # Written out: the status that the probe's POST /v1/check has today.
+            status = 501 if self.command == "POST" and mode != "broken" else 500
         self.send_response(status)
         self.end_headers()
 
@@ -79,8 +81,7 @@ httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
 print(httpd.server_port, flush=True)
 httpd.serve_forever()
 PY
-check_status="$(sed -n 's/^check_status=//p' "$here/verify-probe.sh")"
-python3 server.py "$check_status" >port &
+python3 server.py >port &
 server=$!
 for _ in {1..50}; do
   if [[ -s port ]]; then break; fi
