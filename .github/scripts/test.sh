@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# Tests changes.sh and verify-probe.sh. Needs git, curl and python3.
+# Tests the scripts beside it. Needs git, curl, jq and python3.
 
 set -euo pipefail
 
@@ -45,6 +45,42 @@ same "several commits in one push" "probe=true web=true" "$(changes HEAD~3 0)"
 same "started by hand" "probe=true web=true" "$(changes "" 0)"
 same "earlier commit unknown" "probe=true web=true" \
   "$(changes 0000000000000000000000000000000000000000 0)"
+
+# --- last-deployed.sh ---
+
+# A stand-in for gh: prints runs.json, or the job "changes" as in jobs/<run>.
+mkdir bin jobs
+cat >bin/gh <<'SH'
+#!/usr/bin/env bash
+case "$2" in
+  */workflows/ci.yml/runs*) cat runs.json ;;
+  */jobs*)
+    id="${2%/jobs*}"
+    printf '{"jobs":[{"name":"probe","conclusion":"success"},{"name":"changes","conclusion":"%s"}]}' \
+      "$(cat "jobs/${id##*/}")"
+    ;;
+esac
+SH
+chmod +x bin/gh
+echo success >jobs/1
+echo success >jobs/2
+echo skipped >jobs/3
+# last RUN...: each is NUMBER:EVENT:CONCLUSION, and its commit is "c<number>".
+last() {
+  printf '%s\n' "$@" | jq -Rn '{workflow_runs: [inputs | split(":") | {
+    id: (.[0] | tonumber), run_number: (.[0] | tonumber), event: .[1],
+    conclusion: (if .[2] == "" then null else .[2] end), head_sha: "c\(.[0])"}]}' >runs.json
+  PATH="$work/bin:$PATH" GITHUB_REPOSITORY=o/r GITHUB_RUN_NUMBER=9 "$here/last-deployed.sh"
+}
+
+same "previous run deployed" c2 "$(last 9:push: 2:push:success 1:push:success)"
+same "previous run started by hand" c2 "$(last 2:workflow_dispatch:success 1:push:success)"
+same "previous run failed" "" "$(last 2:push:failure 1:push:success)"
+same "previous run not finished" "" "$(last 2:push: 1:push:success)"
+same "deploys were off in the previous run" "" "$(last 3:push:success 2:push:success)"
+same "pull request from a fork's main" c1 "$(last 2:pull_request:success 1:push:success)"
+same "newer run ignored" c1 "$(last 10:push:success 1:push:success)"
+same "no earlier run" "" "$(last 9:push:)"
 
 # --- verify-probe.sh ---
 

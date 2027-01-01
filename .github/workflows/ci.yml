@@ -14,8 +14,8 @@ on:
 permissions:
   contents: read
 
-# Runs on main wait for each other, so that an older commit never goes live after
-# a newer one. "queue: max" keeps every waiting run; by default only the last stays.
+# Runs on main wait for each other, so that an older commit does not go live
+# after a newer one. "queue: max" keeps every waiting run; by default only the last stays.
 concurrency:
   group: ci-${{ github.ref == 'refs/heads/main' && 'main' || github.run_id }}
   queue: max
@@ -39,7 +39,7 @@ jobs:
       - run: go test -race ./...
       - run: .github/scripts/test.sh
         working-directory: .
-      # The deploy builds the same image.
+      # The deploy builds the image again, from the same Dockerfile.
       - run: docker build .
 
   web:
@@ -70,7 +70,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      actions: read # finds the last successful run
+      actions: read # reads the previous run
     outputs:
       probe: ${{ steps.changes.outputs.probe }}
       web: ${{ steps.changes.outputs.web }}
@@ -78,18 +78,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      # Compares with the last run that succeeded, not with the previous push:
-      # what a failed run left out is then deployed by the next one. A run
-      # started by hand compares with nothing, and deploys both.
+      # Started by hand, or unsure what is live: deploys both.
       - id: changes
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           before=""
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
-            # A fork's branch can be called main too, so its runs are left out.
-            before="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&status=success&per_page=100" \
-              --jq '[.workflow_runs[] | select(.event == "push" or .event == "workflow_dispatch")][0].head_sha // ""')"
+            before="$(.github/scripts/last-deployed.sh)"
           fi
           .github/scripts/changes.sh "$before" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
 
@@ -117,8 +113,10 @@ jobs:
   # After the web, so that the page knows every value that the probe can send.
   deploy-probe:
     needs: [changes, deploy-web]
-    # Runs when the web was skipped, but not when it failed.
-    if: ${{ !failure() && !cancelled() && needs.changes.outputs.probe == 'true' }}
+    # Runs when the web was skipped, but not when it failed or ran out of time.
+    if: >-
+      ${{ !cancelled() && needs.changes.outputs.probe == 'true' &&
+      (needs.deploy-web.result == 'success' || needs.deploy-web.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production

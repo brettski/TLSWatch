@@ -7,7 +7,7 @@ If both go back, do the probe first, so that the page still knows every value th
 1. `gcloud run revisions list --service probe --region us-central1`
 2. `gcloud run services update-traffic probe --region us-central1 --to-revisions REVISION=100`
 
-Pick one that passed: the number in `probe-r<run>-<attempt>` is a run, and its `deploy-probe` job must be green (`gh run view <run>`, which also shows the commit). A revision that failed its check is in the list too, and so is the placeholder from the setup, `probe-00001-...`.
+Pick one that passed: in `probe-r<run>-<attempt>`, the `deploy-probe` job of that run and attempt must have succeeded. `gh run view <run> --attempt <attempt> --json headSha,jobs` shows it, with the commit. A revision that failed its check is in the list too, and so is the placeholder from the setup, `probe-00001-...`.
 
 **Web,** in `web/`
 
