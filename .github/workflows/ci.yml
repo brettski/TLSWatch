@@ -142,6 +142,7 @@ jobs:
       - name: Deploy without traffic
         run: >-
           gcloud run deploy probe --region "$REGION" --image "$IMAGE"
+          --execution-environment gen2
           --revision-suffix "$REVISION_SUFFIX" --tag candidate --no-traffic
       # The token for verify-probe.sh, which lasts only a few minutes.
       - id: caller

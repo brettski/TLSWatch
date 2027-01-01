@@ -63,6 +63,7 @@ Measurements are in the [IPv6 test record](ipv6-test.md).
 
 - **Order:** only the parts changed since the previous run are deployed, the web before the probe. If the web fails, the probe is not deployed. After a run that failed or had deploys off, the next one deploys both parts. Runs on `main` wait for each other, so that a newer commit is not replaced by an older one.
 - **Probe:** a new revision starts without traffic. It gets all traffic only after it refuses a caller without a token, reports that it is healthy and answers a check. Until `POST /v1/check` is built, the expected answer is 501.
+- **Execution environment:** every deploy sets the second generation of Cloud Run, the only one in which outbound IPv4 and IPv6 were tested. No network is attached to the service.
 - **Sign-in to Google:** [Workload Identity Federation](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines), with no stored key. It accepts only this repository, by its numeric ID, on `main`, in the `production` environment, for a push or a run started by hand. The account can deploy and call this one service, push images, and nothing else.
 - **Sign-in to Cloudflare:** a stored API token that can change only this one Worker, readable only by jobs on `main`. No sign-in without a stored token was found for `wrangler`.
 - **Pull requests** run the checks. They get no secrets and cannot deploy.

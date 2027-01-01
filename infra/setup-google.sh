@@ -95,6 +95,7 @@ step "Cloud Run service"
 if ! gcloud run services describe "$SERVICE" --region "$REGION" >/dev/null 2>&1; then
   retry gcloud run deploy "$SERVICE" --region "$REGION" \
     --image us-docker.pkg.dev/cloudrun/container/hello \
+    --execution-environment gen2 \
     --service-account "$runtime" --no-allow-unauthenticated --max 2
 fi
 

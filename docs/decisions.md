@@ -4,6 +4,14 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-31: Set the second generation execution environment
+
+**Type:** architecture · **Decided by:** Claude, accepted on merge
+
+The setup and every deploy set it, with no network attached to the service.
+
+**Why:** if it is not set, Cloud Run chooses, and outbound IPv4 and IPv6 without Cloud NAT were tested only there.
+
 ### 2026-12-31: Record how long the probe took to answer
 
 **Type:** data · **Decided by:** Claude, accepted on merge; the fields stay proposed until step 5
