@@ -30,12 +30,11 @@ IMAGE="$REGION-docker.pkg.dev/$PROJECT_ID/$NAME/$NAME:test"
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RESULTS="$HERE/results.txt" # paste this
-LOG="$HERE/setup.log"       # full gcloud and docker output
+LOG="$HERE/setup.log"       # full gcloud output
 WORK="$(mktemp -d)"
 PROJECT_REQUESTED=false
 
 export CLOUDSDK_CORE_DISABLE_PROMPTS=1
-export DOCKER_CONFIG="$WORK/docker" # keeps the registry token out of $HOME
 
 say() { echo "$*" | tee -a "$RESULTS"; }
 
@@ -113,9 +112,18 @@ cleanup() {
   echo "========= copy to here ========="
 }
 
-registry_login() {
-  gcloud auth print-access-token |
-    docker login -u oauth2accesstoken --password-stdin "https://$REGION-docker.pkg.dev"
+# The account that runs builds depends on the project's organization policies.
+find_build_account() {
+  BUILD_ACCOUNT="$(gcloud builds get-default-service-account \
+    --format='value(serviceAccountEmail)')" || return 1
+  BUILD_ACCOUNT="${BUILD_ACCOUNT##*/}"
+  echo "Build account: $BUILD_ACCOUNT"
+  [[ "$BUILD_ACCOUNT" == *@* ]]
+}
+
+grant_build_account() {
+  gcloud projects add-iam-policy-binding "$PROJECT_ID" --condition=None \
+    --member="serviceAccount:$BUILD_ACCOUNT" --role=roles/cloudbuild.builds.builder
 }
 
 grant_service_agent() {
@@ -179,11 +187,10 @@ summary_line() {
 
 # --- Checks before anything is created ---------------------------------------
 
-for tool in gcloud docker curl; do
+for tool in gcloud curl; do
   command -v "$tool" >/dev/null || { echo "$tool is required; use Cloud Shell." >&2; exit 1; }
 done
 
-docker info >/dev/null 2>&1 || { echo "Docker is not running; use Cloud Shell." >&2; exit 1; }
 ACCOUNT="$(gcloud config get-value account 2>/dev/null)"
 [[ -n "$ACCOUNT" ]] || { echo "gcloud is not signed in. Run: gcloud auth login" >&2; exit 1; }
 
@@ -209,7 +216,7 @@ This will:
   - test it from up to $((1 + PRIVATE_ROUNDS + ALL_ROUNDS)) instances in turn, in up to three network setups
   - delete the whole project at the end, or if anything fails
 
-Cost: expected \$0, inside Cloud Run's monthly free tier. If that is used up, under \$0.25.
+Cost: expected \$0, inside Google's monthly free tiers. If those are used up, under \$0.25.
 Time: 20 to 60 minutes. Keep this window open.
 
 EOF
@@ -227,10 +234,6 @@ say "Cloud Run IPv6 test without NAT, $(date -u +%Y-%m-%dT%H:%MZ), region $REGIO
 
 # --- Setup -------------------------------------------------------------------
 
-# Built first, so that a build failure costs nothing.
-step "Building the container" \
-  docker build --platform=linux/amd64 --tag="$IMAGE" "$HERE"
-
 # Creation is not retried: a second try would fail on the existing ID.
 echo "Creating the project ..."
 PROJECT_REQUESTED=true
@@ -247,13 +250,27 @@ step "Linking billing" \
   gcloud billing projects link "$PROJECT_ID" --billing-account="$BILLING_ACCOUNT"
 step "Enabling APIs" \
   gcloud services enable run.googleapis.com compute.googleapis.com \
-  artifactregistry.googleapis.com iam.googleapis.com cloudresourcemanager.googleapis.com
+  artifactregistry.googleapis.com iam.googleapis.com cloudresourcemanager.googleapis.com \
+  cloudbuild.googleapis.com storage.googleapis.com
 # An API can still refuse calls after it is reported as enabled.
 step "Checking the Compute Engine API" gcloud compute networks list
 step "Checking the Cloud Run API" gcloud run services list --region="$REGION"
 step "Checking the Artifact Registry API" gcloud artifacts repositories list --location="$REGION"
 step "Checking the IAM API" gcloud iam service-accounts list
+step "Checking the Cloud Build API" gcloud builds list --limit=1
+step "Checking the Cloud Storage API" gcloud storage buckets list
 PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
+
+# Google builds and stores the image. Pushing it from Cloud Shell failed with
+# "connection refused" on 2027-01-01, as others report:
+# https://discuss.google.dev/t/cloud-shell-docker-push-to-artifact-registry-fails-with-connection-refused/421575
+step "Creating the image repository" \
+  gcloud artifacts repositories create "$NAME" --repository-format=docker --location="$REGION"
+step "Finding the account that runs builds" find_build_account
+step "Allowing that account to build" grant_build_account
+# New permissions can take several minutes to apply.
+TRIES=15 step "Building the container in Cloud Build" \
+  gcloud builds submit "$HERE" --tag="$IMAGE"
 
 step "Creating the network" \
   gcloud compute networks create "$NAME" --subnet-mode=custom
@@ -268,11 +285,6 @@ say "Subnet IPv6 range: $IPV6_RANGE"
 
 step "Creating an identity without permissions for the container" \
   gcloud iam service-accounts create "$NAME"
-
-step "Creating the image repository" \
-  gcloud artifacts repositories create "$NAME" --repository-format=docker --location="$REGION"
-step "Signing in to the image repository" registry_login
-step "Uploading the container" docker push "$IMAGE"
 
 # --- Deployment --------------------------------------------------------------
 

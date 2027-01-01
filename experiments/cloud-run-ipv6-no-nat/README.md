@@ -15,6 +15,7 @@ experiments/cloud-run-ipv6-no-nat/run.sh
 It shows what it will create and waits for `yes`. With several billing accounts, it lists them and asks for one. Afterwards, share the text between the `copy` markers, also saved in `results.txt`. After a setup failure it can include Google Cloud error text, which may name the account, so read it before posting it publicly.
 
 - **Cost:** expected $0. It uses about an hour of one vCPU at most, inside the [Cloud Run free tier](https://cloud.google.com/run/pricing), and [external IPv6 addresses are free](https://cloud.google.com/vpc/pricing). Without the free tier, under $0.25.
+- **Container:** Cloud Build builds and stores it, inside [its free tier](https://cloud.google.com/build/pricing). The first run failed because pushing the image from Cloud Shell was refused.
 - **Cleanup:** it creates its own project, and removes billing from it and deletes it at the end, also after an error or Ctrl-C. It deletes only a project that carries this run's label. If Cloud Shell itself is lost, use the `gcloud projects delete` command it printed.
 
 ## What it tests
