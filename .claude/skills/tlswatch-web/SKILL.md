@@ -40,7 +40,7 @@ The owner knows JavaScript well and TypeScript less. Prefer plain code over clev
 
 - **Types do not exist at runtime.** Data from visitors, the probe, Turnstile or D1 can have any shape. Read it as `unknown` and check it once, where it enters. Inside, trust the type.
 - **Follow the spec's versioning** when checking probe results: ignore unknown fields, and reject an unknown major version. An unknown value, such as a new `code`, is not an error: turn it into a case of its own where the result enters ([what the page then shows](../../../docs/outcomes.md#values-the-page-does-not-know)).
-- **Do not decide again what the probe decided.** Use its severity, its `cause` and its order. Never group `reason`, sort names, or compare certificate dates with a limit.
+- **Do not decide again what the probe decided.** Use its severity, its `cause` and its order, except for values the page does not know. Never group `reason`, sort names, or compare certificate dates with a limit.
 - **No `any`, no `!`, and no `as`** to silence an error. Each one turns the compiler off at that spot. `as const` is fine.
 - **Model outcomes as separate cases** with a shared `status` field, not as one object full of optional fields. End a `switch` over them so that a new case fails to compile:
 

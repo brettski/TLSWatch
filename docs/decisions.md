@@ -54,9 +54,9 @@ The hostname and every name below it. The web enforces it. How to ask for one is
 
 ### 2026-12-31: Values the page does not know
 
-**Type:** spec · **Decided by:** owner, on Claude's proposal; the wording by Claude, accepted on merge
+**Type:** spec · **Decided by:** owner, on Claude's proposal; the wording, and counting unknown information as a warning, by Claude, accepted on merge
 
-The page shows a general entry and never a green band, even if the finding is only information. When a value is added, the web is deployed before the probe.
+The page shows a general entry and never a green band. When a value is added, the web is deployed before the probe.
 
 **Why:** the two are deployed separately, so a new probe can send a finding that the page has no text for.
 
