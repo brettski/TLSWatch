@@ -5,7 +5,7 @@ description: TLSWatch's own TypeScript rules for structure, coupling, types, err
 
 # TLSWatch web rules
 
-The goal is code that is easy to change in six months. Load `workers-best-practices` as well: it covers the Cloudflare platform, and this file covers how our code is written. Order of precedence: `docs/spec.md`, `docs/architecture.md` and the `CLAUDE.md` files, then this file, then `workers-best-practices`. The sibling skills it mentions (`durable-objects`, `cf-cli`, `wrangler`) are not installed; ignore those references.
+The goal is code that is easy to change in six months. Load `workers-best-practices` as well: it covers the Cloudflare platform, and this file covers how our code is written. Order of precedence: `docs/spec.md`, `docs/outcomes.md`, `docs/architecture.md` and the `CLAUDE.md` files, then this file, then `workers-best-practices`. The sibling skills it mentions (`durable-objects`, `cf-cli`, `wrangler`) are not installed; ignore those references.
 
 The owner knows JavaScript well and TypeScript less. Prefer plain code over clever types, and explain a type feature in the pull request the first time it is used.
 
@@ -22,7 +22,7 @@ The owner knows JavaScript well and TypeScript less. Prefer plain code over clev
 | --- | --- | --- |
 | `src/worker/` | API endpoints. One file for each outside system: probe, D1, limits, Turnstile | `shared` |
 | `src/page/` | Browser code | `shared` |
-| `src/shared/` | Result types and pure logic, such as the verdict. No network, database or DOM | nothing |
+| `src/shared/` | Result types and pure logic: hostname syntax, headline, counts, merging, and the texts of findings. No network, database or DOM | nothing |
 
 - The page and the Worker run in different environments, so each has its own `tsconfig`. Browser globals must not compile in the Worker, nor Worker bindings in the page.
 - One concern per file, named for it. Split by concern, never by line count. No `utils.ts`, `helpers.ts` or `types.ts`, and no `index.ts` that only re-exports.
@@ -39,7 +39,8 @@ The owner knows JavaScript well and TypeScript less. Prefer plain code over clev
 ## Types
 
 - **Types do not exist at runtime.** Data from visitors, the probe, Turnstile or D1 can have any shape. Read it as `unknown` and check it once, where it enters. Inside, trust the type.
-- **Follow the spec's versioning** when checking probe results: ignore unknown fields, and reject an unknown major version.
+- **Follow the spec's versioning** when checking probe results: ignore unknown fields, and reject an unknown major version. An unknown value, such as a new `code`, is not an error: turn it into a case of its own where the result enters ([what the page then shows](../../../docs/outcomes.md#values-the-page-does-not-know)).
+- **Do not decide again what the probe decided.** Use its severity, its `cause` and its order, except for values the page does not know. Never group `reason`, sort names, or compare certificate dates with a limit.
 - **No `any`, no `!`, and no `as`** to silence an error. Each one turns the compiler off at that spot. `as const` is fine.
 - **Model outcomes as separate cases** with a shared `status` field, not as one object full of optional fields. End a `switch` over them so that a new case fails to compile:
 
@@ -81,7 +82,7 @@ The rules are the same as for Go. A test exists to catch a specific regression: 
 - **Never weaken, skip or delete a test to get a pass.**
 - **Pure logic** gets plain tests with data in and data out. Most tests belong here.
 - **Endpoints** run in the real Workers runtime with a local D1. Use a fake only for the probe and Turnstile, passed in as an argument. Cover their failures: timeout, error status and malformed body.
-- **One sample probe result**, a single shared file, is tested by both the Go and the TypeScript code, so that the two cannot drift apart.
+- **Shared test files** are read by both the Go and the TypeScript tests, so that the two cannot drift apart: hostnames, and one probe result for each row of the findings in `docs/outcomes.md` (see step 5 in `docs/plan.md`). Write the expected values by hand, never from the output of the code.
 - No test may use the internet.
 
 ## Before each commit

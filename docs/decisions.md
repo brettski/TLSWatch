@@ -4,6 +4,62 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-31: Where each rule lives
+
+**Type:** architecture · **Decided by:** owner, including the shared texts; the details below by Claude, accepted on merge
+
+The owner asked for a review of every rule in the probe and the web. None moves between them. [`architecture.md`](architecture.md#rules-and-where-they-live) states the split. The headline, the counts and the texts of findings go in `web/src/shared/`, not in the page.
+
+- "Valid" needs an `ok` address with all three `validation` fields true, not only the absence of a finding.
+- Days are counted from the time of the check, not from the visitor's clock.
+- Limits in the page's texts are counted from the result, where it shows them.
+- Go and TypeScript read the same files of test cases, instead of one sample result.
+- The port allowlist will be the same for every caller, because the probe must not depend on who called it.
+- The routine for the trusted roots also covers the blocked address ranges and the reserved names.
+- Rules written in both `outcomes.md` and `visual-design.md` stay in `outcomes.md` only.
+
+**Why:** a rule with two homes drifts apart. Alerts of the later application need the same counts and texts as the page.
+
+### 2026-12-31: Order of the steps before a check
+
+**Type:** spec · **Decided by:** Claude, accepted on merge
+
+Syntax, bot check, visitor limit, opt-out, cache, hostname limit, daily total, probe ([spec](spec.md#abuse-controls)). If the opt-out cannot be read, the check is refused, like the bot check and the limits.
+
+**Why:** the order was not defined, and it decides which message a visitor reads. A cached answer contacts no host, so it does not use up the hostname's limit or the daily total.
+
+### 2026-12-31: Cache only complete results
+
+**Type:** spec · **Decided by:** owner, on Claude's proposal
+
+A result with an untested address or a failed DNS lookup is not cached.
+
+**Why:** the page offers Try again for these, and the cache would return the same answer for 60 seconds.
+
+### 2026-12-31: Stored results keep their findings
+
+**Type:** spec · **Decided by:** owner, on Claude's proposal
+
+Changed rules apply to new checks only. The spec had said that stored observations can be re-evaluated.
+
+**Why:** trust cannot be evaluated again, because the full certificates are not stored.
+
+### 2026-12-31: What an opt-out covers
+
+**Type:** spec · **Decided by:** owner, on Claude's proposal; the D1 table by Claude, accepted on merge
+
+The hostname and every name below it. The web enforces it. How to ask for one is an open decision.
+
+**Why:** the scope was not defined.
+
+### 2026-12-31: Values the page does not know
+
+**Type:** spec · **Decided by:** owner, on Claude's proposal; the wording, and counting unknown information as a warning, by Claude, accepted on merge
+
+The page shows a general entry and never a green band. When a value is added, the web is deployed before the probe.
+
+**Why:** the two are deployed separately, so a new probe can send a finding that the page has no text for.
+
 ### 2026-12-31: Reserved names get their own error code
 
 **Type:** spec · **Decided by:** owner
