@@ -115,7 +115,7 @@ jobs:
     needs: [changes, deploy-web]
     # Runs when the web was skipped, but not when it failed or ran out of time.
     if: >-
-      ${{ !cancelled() && needs.changes.outputs.probe == 'true' &&
+      ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.probe == 'true' &&
       (needs.deploy-web.result == 'success' || needs.deploy-web.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
