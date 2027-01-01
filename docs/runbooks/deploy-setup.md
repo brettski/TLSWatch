@@ -1,0 +1,30 @@
+# Set up the deploys
+
+Once, before the first deploy. Until the last step, CI skips every deploy job. How deploys work is in [Architecture](../architecture.md#deployment).
+
+**1. Google Cloud**
+
+1. Create a project for the probe alone, with billing.
+2. In Cloud Shell, in a clone of `main`: `infra/setup-google.sh PROJECT_ID`
+3. Run the three `gh variable set` commands that it prints.
+
+**2. GitHub**
+
+1. Settings > Environments: create `production`. Under "Deployment branches and tags", choose selected branches and add only `main`. Do this before any secret is added.
+2. Settings > Actions > General: require approval for all external contributors.
+
+**3. Cloudflare**
+
+1. In `web/`: `npm ci`, `npx wrangler login`, then `npx wrangler deploy`. CI cannot create the Worker, because its token is limited to one that exists. This puts the page online.
+2. Create an [API token](https://developers.cloudflare.com/workers/authorization/workers/) with the Editor role on the single Worker `tlswatch-web`, and nothing else. Give it an end date.
+3. Store it in the environment, not the repository: `gh secret set CLOUDFLARE_API_TOKEN --env production`
+4. `gh variable set CLOUDFLARE_ACCOUNT_ID --body ACCOUNT_ID`
+
+**4. Turn on**
+
+1. `gh variable set DEPLOY_ENABLED --body true`
+2. `gh workflow run ci.yml` deploys both.
+
+**Check:** `deploy-web` and `deploy-probe` are green, and the Cloud Run service sends all traffic to a revision named `probe-r...`.
+
+**When the token expires:** repeat steps 2 and 3 of Cloudflare.

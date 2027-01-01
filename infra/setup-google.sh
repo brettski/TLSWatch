@@ -1,0 +1,144 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Prepares a Google Cloud project for the deploy jobs in .github/workflows/ci.yml.
+# Run it in Google Cloud Shell, as an owner of the project. It can be run again:
+# it keeps what exists, and sets the sign-in rules and roles again.
+#
+# It creates an image repository, a private Cloud Run service with a placeholder
+# image, two service accounts, and the sign-in for GitHub Actions. No key is
+# created. Steps before and after it: docs/runbooks/deploy-setup.md.
+#
+# Usage: infra/setup-google.sh PROJECT_ID
+
+set -euo pipefail
+
+# The numeric ID of brettski/tlswatch. Unlike the name, it can never be reused:
+# gh api repos/brettski/tlswatch --jq .id
+GITHUB_REPOSITORY_ID=54330965
+
+# The same names are used in ci.yml.
+REGION=us-central1
+SERVICE=probe
+REPOSITORY=probe
+DEPLOYER=deployer
+
+RUNTIME=probe-runtime
+POOL=github
+PROVIDER=github
+
+project="${1:?Usage: infra/setup-google.sh PROJECT_ID}"
+export CLOUDSDK_CORE_PROJECT="$project"
+export CLOUDSDK_CORE_DISABLE_PROMPTS=1
+
+step() { printf '\n== %s\n' "$*"; }
+
+# retry COMMAND...: a new account or service takes time to become usable.
+retry() {
+  local try
+  for try in 1 2 3 4 5 6; do
+    if "$@" >/dev/null; then return 0; fi
+    if ((try < 6)); then
+      echo "Not ready, trying again."
+      sleep "${WAIT:-10}"
+    fi
+  done
+  echo "Failed: $*" >&2
+  return 1
+}
+
+ensure_account() {
+  local email="$1@$project.iam.gserviceaccount.com"
+  if ! gcloud iam service-accounts describe "$email" >/dev/null 2>&1; then
+    gcloud iam service-accounts create "$1" --display-name "$2"
+  fi
+}
+
+number="$(gcloud projects describe "$project" --format='value(projectNumber)')"
+deployer="$DEPLOYER@$project.iam.gserviceaccount.com"
+runtime="$RUNTIME@$project.iam.gserviceaccount.com"
+
+step "Turning on the APIs"
+gcloud services enable run.googleapis.com artifactregistry.googleapis.com \
+  iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com
+
+step "Image repository"
+if ! gcloud artifacts repositories describe "$REPOSITORY" --location "$REGION" >/dev/null 2>&1; then
+  gcloud artifacts repositories create "$REPOSITORY" --location "$REGION" \
+    --repository-format docker
+fi
+policy="$(mktemp)"
+trap 'rm -f "$policy"' EXIT
+# A rollback needs the image, so the newest ones are kept whatever their age.
+cat >"$policy" <<'JSON'
+[
+  {
+    "name": "delete-old",
+    "action": { "type": "Delete" },
+    "condition": { "tagState": "any", "olderThan": "30d" }
+  },
+  {
+    "name": "keep-newest",
+    "action": { "type": "Keep" },
+    "mostRecentVersions": { "keepCount": 10 }
+  }
+]
+JSON
+gcloud artifacts repositories set-cleanup-policies "$REPOSITORY" \
+  --location "$REGION" --policy "$policy" --no-dry-run
+
+step "Service accounts"
+ensure_account "$RUNTIME" "Probe, without any role"
+ensure_account "$DEPLOYER" "Deploys the probe from GitHub Actions"
+
+step "Cloud Run service"
+if ! gcloud run services describe "$SERVICE" --region "$REGION" >/dev/null 2>&1; then
+  retry gcloud run deploy "$SERVICE" --region "$REGION" \
+    --image us-docker.pkg.dev/cloudrun/container/hello \
+    --service-account "$runtime" --no-allow-unauthenticated --max 2
+fi
+
+step "Roles of the deployer"
+retry gcloud run services add-iam-policy-binding "$SERVICE" --region "$REGION" \
+  --member "serviceAccount:$deployer" --role roles/run.developer
+# For the calls in verify-probe.sh.
+retry gcloud run services add-iam-policy-binding "$SERVICE" --region "$REGION" \
+  --member "serviceAccount:$deployer" --role roles/run.invoker
+retry gcloud artifacts repositories add-iam-policy-binding "$REPOSITORY" \
+  --location "$REGION" \
+  --member "serviceAccount:$deployer" --role roles/artifactregistry.writer
+retry gcloud iam service-accounts add-iam-policy-binding "$runtime" \
+  --member "serviceAccount:$deployer" --role roles/iam.serviceAccountUser
+
+step "Sign-in for GitHub Actions"
+if ! gcloud iam workload-identity-pools describe "$POOL" --location global >/dev/null 2>&1; then
+  gcloud iam workload-identity-pools create "$POOL" --location global
+fi
+action=create-oidc
+if gcloud iam workload-identity-pools providers describe "$PROVIDER" \
+  --workload-identity-pool "$POOL" --location global >/dev/null 2>&1; then
+  action=update-oidc
+fi
+# The event is checked too, because a pull_request_target run also has the ref
+# of main, although a stranger can start it.
+condition="assertion.repository_id == '$GITHUB_REPOSITORY_ID'"
+condition+=" && assertion.ref == 'refs/heads/main'"
+condition+=" && assertion.environment == 'production'"
+condition+=" && assertion.event_name in ['push', 'workflow_dispatch']"
+retry gcloud iam workload-identity-pools providers "$action" "$PROVIDER" \
+  --workload-identity-pool "$POOL" --location global \
+  --issuer-uri https://token.actions.githubusercontent.com \
+  --attribute-mapping "google.subject=assertion.sub,attribute.repository_id=assertion.repository_id" \
+  --attribute-condition "$condition"
+pool="projects/$number/locations/global/workloadIdentityPools/$POOL"
+retry gcloud iam service-accounts add-iam-policy-binding "$deployer" \
+  --member "principalSet://iam.googleapis.com/$pool/attribute.repository_id/$GITHUB_REPOSITORY_ID" \
+  --role roles/iam.workloadIdentityUser
+
+url="$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')"
+step "Done. Set these repository variables:"
+cat <<EOF
+gh variable set GCP_PROJECT_ID --repo brettski/tlswatch --body '$project'
+gh variable set GCP_WORKLOAD_IDENTITY_PROVIDER --repo brettski/tlswatch --body '$pool/providers/$PROVIDER'
+gh variable set PROBE_URL --repo brettski/tlswatch --body '$url'
+EOF

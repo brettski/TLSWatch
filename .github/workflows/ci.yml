@@ -8,9 +8,17 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Checks and deploys all of main again. See docs/runbooks/deploy.md.
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+# Runs on main wait for each other, so that an older commit never goes live after
+# a newer one. "queue: max" keeps every waiting run; by default only the last stays.
+concurrency:
+  group: ci-${{ github.ref == 'refs/heads/main' && 'main' || github.run_id }}
+  queue: max
 
 jobs:
   probe:
@@ -29,6 +37,10 @@ jobs:
       - run: go vet ./...
       - run: go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...
       - run: go test -race ./...
+      - run: .github/scripts/test.sh
+        working-directory: .
+      # The deploy builds the same image.
+      - run: docker build .
 
   web:
     runs-on: ubuntu-latest
@@ -48,3 +60,88 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
+
+  # Deploys run only on main, and only once the repository variable
+  # DEPLOY_ENABLED is "true". Setup: docs/runbooks/deploy-setup.md.
+  changes:
+    needs: [probe, web]
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      probe: ${{ steps.changes.outputs.probe }}
+      web: ${{ steps.changes.outputs.web }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - id: changes
+        env:
+          # Empty when the run was started by hand: then both are deployed.
+          BEFORE: ${{ github.event.before }}
+        run: .github/scripts/changes.sh "$BEFORE" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+
+  deploy-web:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci
+      # Only this step sees the token, not the install scripts of the packages.
+      - run: npx wrangler deploy --message "$GITHUB_SHA"
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+  # After the web, so that the page knows every value that the probe can send.
+  deploy-probe:
+    needs: [changes, deploy-web]
+    # Runs when the web was skipped, but not when it failed.
+    if: ${{ !failure() && !cancelled() && needs.changes.outputs.probe == 'true' }}
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write # signs in to Google without a stored key
+    env:
+      REGION: us-central1
+      IMAGE: us-central1-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/probe/probe:${{ github.sha }}
+      # A rerun needs a new name.
+      REVISION_SUFFIX: r${{ github.run_id }}-${{ github.run_attempt }}
+      CLOUDSDK_CORE_PROJECT: ${{ vars.GCP_PROJECT_ID }}
+      CLOUDSDK_CORE_DISABLE_PROMPTS: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build --tag "$IMAGE" probe
+      - id: auth
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: deployer@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com
+          # For the calls in verify-probe.sh.
+          token_format: id_token
+          id_token_audience: ${{ vars.PROBE_URL }}
+      - run: gcloud auth configure-docker "$REGION-docker.pkg.dev"
+      - run: docker push "$IMAGE"
+      - name: Deploy without traffic
+        run: >-
+          gcloud run deploy probe --region "$REGION" --image "$IMAGE"
+          --revision-suffix "$REVISION_SUFFIX" --tag candidate --no-traffic
+      - name: Verify the new revision
+        env:
+          ID_TOKEN: ${{ steps.auth.outputs.id_token }}
+        run: |
+          url="$(gcloud run services describe probe --region "$REGION" --format=json |
+            jq -er '.status.traffic[] | select(.tag == "candidate") | .url')"
+          .github/scripts/verify-probe.sh "$url"
+      - name: Send all traffic to the new revision
+        run: >-
+          gcloud run services update-traffic probe --region "$REGION"
+          --to-revisions "probe-$REVISION_SUFFIX=100"

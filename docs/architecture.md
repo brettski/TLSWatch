@@ -57,6 +57,18 @@ Routes 1 and 2 need no authentication code in the probe. Route 3 does, so it is 
 
 Measurements are in the [IPv6 test record](ipv6-test.md).
 
+## Deployment
+
+`.github/workflows/ci.yml` deploys both parts after a push to `main`, once the `probe` and `web` checks pass. Procedures: [set up](runbooks/deploy-setup.md), [deploy](runbooks/deploy.md), [roll back](runbooks/roll-back.md).
+
+- **Order:** only changed parts are deployed, the web before the probe. If the web fails, the probe is not deployed. Runs on `main` wait for each other, so an older commit never replaces a newer one.
+- **Probe:** a new revision starts without traffic. It gets all traffic only after it refuses a caller without a token, reports that it is healthy and answers a check. Until `POST /v1/check` is built, the expected answer is 501.
+- **Sign-in to Google:** [Workload Identity Federation](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines), with no stored key. It accepts only this repository, by its numeric ID, on `main`, in the `production` environment, for a push or a run started by hand. The account can deploy and call this one service, push images, and nothing else.
+- **Sign-in to Cloudflare:** a stored API token that can change only this one Worker, readable only by jobs on `main`. No sign-in without a stored token was found for `wrangler`.
+- **Pull requests** run the checks. They get no secrets and cannot deploy.
+- **Database changes** may only add, because a rollback of the web does not undo them.
+- **Scaling:** no instance is kept warm, so the first check after a quiet period also waits for a new instance.
+
 ## Storage
 
 The edge writes to Cloudflare D1. It already knows the visitor and receives the full probe result, so the probe stores nothing.

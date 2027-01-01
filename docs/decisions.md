@@ -4,6 +4,38 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2026-12-31: Record how long the probe took to answer
+
+**Type:** data · **Decided by:** Claude, accepted on merge; the fields stay proposed until step 5
+
+A request record also holds the wait for the probe and the cause of a failure ([fields](spec.md#request-records-and-contacts)).
+
+**Why:** the owner decides about a warm instance from how often checks time out, and the records could not show it: `duration_ms` starts only once an instance runs, and a failed check had no cause.
+
+### 2026-12-31: No instance is kept warm
+
+**Type:** architecture · **Decided by:** owner
+
+The probe scales to zero, also at the start of the public release. The owner decides again if the site times out too often.
+
+**Why:** the delay is acceptable at first, and real use shows how bad it is.
+**Rejected:** one instance kept warm.
+
+### 2026-12-31: GitHub Actions deploys both parts after a merge
+
+**Type:** architecture · **Decided by:** owner, on Claude's proposal; the details in the list by Claude, accepted on merge
+
+One workflow deploys the web, then the probe, once the checks on `main` pass, with no further approval. How it works is in [Architecture](architecture.md#deployment).
+
+- The jobs are skipped until the variable `DEPLOY_ENABLED` is set.
+- A run started by hand deploys all of `main` again. It is needed for the first deploy and after a failed one.
+- The expected answer of `POST /v1/check` is 501 for now. The change that builds it must update that, or its own deploy stops before it gets traffic.
+- The deploy jobs for Google may request an identity token. Every other job keeps read-only permissions.
+- CI now builds the container image, so that a broken `Dockerfile` fails before the merge.
+
+**Why:** one point of control can keep the order of web and probe. Development is trunk-based, so merged code is ready to go live; if it is not, a test is missing.
+**Rejected:** the deploy tools of Cloudflare and Google, which run independently of each other, and Cloudflare's default token can do more; an approval before each deploy.
+
 ### 2026-12-31: Reserved names get their own error code
 
 **Type:** spec · **Decided by:** owner

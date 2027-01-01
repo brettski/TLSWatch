@@ -227,11 +227,14 @@ One record is stored for each request to check a hostname. Contact messages foll
 | Hostname | As entered, and as normalised |
 | Result | The full result in the format above |
 | Outcome (proposed) | Completed, served from cache, limited, refused or failed |
+| Probe wait (proposed) | Milliseconds from the call to the probe until its answer, or until the edge gave up. Empty if the probe was not called |
+| Failure cause (proposed) | If the outcome is failed: the probe did not answer in time, could not be reached, or answered with an error |
 | Country, browser, referring page (proposed) | Context about the visit |
 | Delete-after date (proposed) | Drives automatic deletion |
 
 - **A failed check still leaves a record.** A failed write never blocks the visitor.
 - **Correlation:** the edge creates one request id for each request. It appears in the request record, the probe call, the probe logs, the result and the record of any message sent from that result. A cached answer also stores the id of the original check.
+- **Start-up delay:** the probe wait minus the result's `duration_ms` is the time that the visitor waited outside the check itself. It shows how often, and for how long, a new instance delays a visitor.
 - **Refused requests:** every request that reaches the edge code is recorded, including refused ones, to support troubleshooting and abuse analysis.
 - **Retention:** records are deleted automatically past their date. The proposed period is 90 days.
 - **Privacy:** IP addresses and contact details can be personal data under laws such as the GDPR. The page needs a privacy statement that covers what is stored, why and for how long, including how long deleted rows [stay recoverable](architecture.md#storage).
