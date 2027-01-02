@@ -32,6 +32,15 @@ Entries dated before 2026-12-29 were added afterwards, from the design, pull req
 **Rejected:** more memory or fewer requests for each instance, which the owner had set; one limit for all handshakes, because a few stalled servers would hold up every check; no limit for each check, because one hostile host could then hold up the others.
 **Trade-off:** when the probe is busy, hosts that send more than 6 KiB can wait, or be `not_tested`. Others are not affected. A check of such a site takes longer if some of its addresses stall. If several do, the total limit can leave others `not_tested`.
 
+### 2027-01-02: The domain of the web is set by hand
+
+**Type:** fix · **Decided by:** owner
+
+`tlswatch.com` is connected in the Cloudflare dashboard, and `web/wrangler.jsonc` no longer names it. The `workers.dev` address stays off.
+
+**Why:** the first deploy that named the domain went live but failed at the domain, with "The zone does not exist on your account" (code 10084), although the domain was already connected. The token of the deploy is limited to the Worker. No test can catch this before a deploy.
+**Rejected:** a token that may change the domains of the zone.
+
 ### 2027-01-02: The web is served on tlswatch.com only
 
 **Type:** architecture · **Decided by:** owner
@@ -40,6 +49,7 @@ Entries dated before 2026-12-29 were added afterwards, from the design, pull req
 
 **Why:** the domain was connected in the dashboard, and settings belong in the repository. One address is enough.
 **Rejected:** a token that may change the domains of the zone. If Cloudflare refuses the limited token even for an unchanged domain, the domain becomes a manual setting only.
+**Superseded:** the domain in `wrangler.jsonc`, by 2027-01-02, The domain of the web is set by hand
 
 ### 2027-01-02: The health check reports the running version
 
