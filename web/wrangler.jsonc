@@ -23,7 +23,7 @@
     {
       "binding": "DB",
       "database_name": "tlswatch",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "dcd644e1-0fa8-4b1c-9d90-fbcdd2628db3",
     },
   ],
   // Signs in to the probe with no stored key. Who may call it is set by
