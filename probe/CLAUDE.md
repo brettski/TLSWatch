@@ -6,7 +6,7 @@ For any Go work, load the `go` and `tlswatch-go` skills. `tlswatch-go` wins wher
 
 Run from `probe/`.
 
-- `go test -race ./...`; one test: `go test ./cmd/probe -run TestRoutes`
+- `go test -race ./...`; one test: `go test ./cmd/probe -run TestRoutes`. After editing only `testdata/`, add `-count=1`: Go does not notice that change.
 - Fuzz after changing DNS or certificate parsing: `go test -run '^$' -fuzz FuzzCertificate -fuzztime 2m ./internal/check` (also `FuzzDNSResponse`)
 - `go vet ./...`, `gofmt -d .`, `go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...`
 - `go run ./cmd/check <hostname>`: one check, as JSON

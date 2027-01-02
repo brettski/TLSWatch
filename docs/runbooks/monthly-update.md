@@ -29,7 +29,7 @@ Each step starts with where to do it. **Computer** is a terminal in your clone o
    | [IPv6 special-purpose addresses](https://www.iana.org/assignments/iana-ipv6-special-registry/iana-ipv6-special-registry.xhtml) | 2025-10-09 | The same. Only ranges inside `2000::/3` matter, because the rest is refused |
    | [Special-use domain names](https://www.iana.org/assignments/special-use-domain-names/special-use-domain-names.xhtml) | 2026-12-10 | `reservedDomains` in `probe/internal/check/host.go`, and [Hostnames](../spec.md#hostnames) |
 
-2. **Editor:** change the code, its tests and the table.
+2. **Editor:** change the code, its tests and the table. The cases for names are in `testdata/hostnames.json`.
    - **Addresses:** every range that is not "Globally Reachable" must be blocked. Never remove a range only because the registry does not list it: multicast and the addresses of cloud platforms come from other sources.
    - **Names:** add a name that never belongs to a public server. Leave out `example.com`, `.net` and `.org`, which are real sites, and the names below `arpa` other than `home.arpa`, which are for lookups between machines. `internal` is not in the registry: [ICANN reserved it in 2024](https://www.icann.org/en/board-activities-and-meetings/materials/approved-resolutions-special-meeting-of-the-icann-board-29-07-2024-en#section2.a).
 

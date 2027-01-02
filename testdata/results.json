@@ -1,0 +1,6652 @@
+[
+  {
+    "name": "no findings",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 4,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.3",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.4",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": []
+    },
+    "page": {
+      "band": "green",
+      "headline": "All 4 addresses serve the same valid certificate.",
+      "facts": ["It is valid until 20 March 2027.", "Nothing to fix."],
+      "problems": [],
+      "statuses": [["Valid"], ["Valid"], ["Valid"], ["Valid"]]
+    }
+  },
+  {
+    "name": "one valid address",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 1,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": []
+    },
+    "page": {
+      "band": "green",
+      "headline": "The only address serves a valid certificate.",
+      "facts": ["It is valid until 20 March 2027.", "Nothing to fix."],
+      "problems": [],
+      "statuses": [["Valid"]]
+    }
+  },
+  {
+    "name": "cert_expired",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 1,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "old",
+          "chain_sha256": ["old", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": false
+          }
+        }
+      ],
+      "certificates": {
+        "old": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-10-08T00:00:00Z",
+          "not_after": "2027-01-06T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "cert_expired",
+          "severity": "critical",
+          "ips": ["192.0.2.1"],
+          "leaf_sha256": "old"
+        }
+      ]
+    },
+    "page": {
+      "band": "red",
+      "headline": "The only address serves an expired certificate.",
+      "facts": [],
+      "problems": [
+        {
+          "severity": "critical",
+          "title": "Expired",
+          "ips": ["192.0.2.1"],
+          "meanings": [
+            "It expired 5 days ago, on 6 January 2027. Browsers show visitors a security warning."
+          ],
+          "fix": "Install a current certificate."
+        }
+      ],
+      "statuses": [["Expired"]]
+    }
+  },
+  {
+    "name": "cert_expired, replaced elsewhere",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 4,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "ok",
+          "leaf_sha256": "old",
+          "chain_sha256": ["old", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": false
+          }
+        },
+        {
+          "ip": "192.0.2.3",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.4",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        },
+        "old": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-10-08T00:00:00Z",
+          "not_after": "2027-01-06T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "cert_expired",
+          "severity": "critical",
+          "ips": ["192.0.2.2"],
+          "leaf_sha256": "old",
+          "newer_leaf_sha256": "new"
+        }
+      ]
+    },
+    "page": {
+      "band": "red",
+      "headline": "1 of 4 addresses serves an expired certificate.",
+      "facts": ["The other 3 serve the same valid certificate."],
+      "problems": [
+        {
+          "severity": "critical",
+          "title": "Expired",
+          "ips": ["192.0.2.2"],
+          "meanings": [
+            "It expired 5 days ago, on 6 January 2027. Browsers show visitors a security warning. Another address serves a new, valid certificate."
+          ],
+          "fix": "Install the new certificate on this host."
+        }
+      ],
+      "statuses": [["Valid"], ["Expired"], ["Valid"], ["Valid"]]
+    }
+  },
+  {
+    "name": "cert_not_yet_valid",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 2,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "ok",
+          "leaf_sha256": "next",
+          "chain_sha256": ["next", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": false
+          }
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        },
+        "next": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2027-01-12T00:00:00Z",
+          "not_after": "2027-04-12T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "cert_not_yet_valid",
+          "severity": "critical",
+          "ips": ["192.0.2.2"],
+          "leaf_sha256": "next"
+        }
+      ]
+    },
+    "page": {
+      "band": "red",
+      "headline": "1 of 2 addresses serves a certificate that is not valid yet.",
+      "facts": ["The other address serves a valid certificate."],
+      "problems": [
+        {
+          "severity": "critical",
+          "title": "Not valid yet",
+          "ips": ["192.0.2.2"],
+          "meanings": [
+            "It starts on 12 January 2027. Until then, browsers show visitors a security warning."
+          ],
+          "fix": "Install a certificate that is already valid."
+        }
+      ],
+      "statuses": [["Valid"], ["Not valid yet"]]
+    }
+  },
+  {
+    "name": "name_mismatch",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "billing.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 2,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "x",
+          "chain_sha256": ["x", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": false,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "ok",
+          "leaf_sha256": "x",
+          "chain_sha256": ["x", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": false,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "x": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com", "example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "name_mismatch",
+          "severity": "critical",
+          "ips": ["192.0.2.1", "192.0.2.2"],
+          "leaf_sha256": "x"
+        }
+      ]
+    },
+    "page": {
+      "band": "red",
+      "headline": "Both addresses serve a certificate for a different name.",
+      "facts": [],
+      "problems": [
+        {
+          "severity": "critical",
+          "title": "Wrong name",
+          "ips": ["192.0.2.1", "192.0.2.2"],
+          "meanings": [
+            "It covers www.example.com and example.com, not billing.example.com. Browsers show visitors a security warning."
+          ],
+          "fix": "Install a certificate that includes billing.example.com."
+        }
+      ],
+      "statuses": [["Wrong name"], ["Wrong name"]]
+    }
+  },
+  {
+    "name": "name_mismatch with many names, and without any",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 3,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "x",
+          "chain_sha256": ["x", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": false,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "ok",
+          "leaf_sha256": "y",
+          "chain_sha256": ["y", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": false,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.3",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "x": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": [
+            "a.example.com",
+            "b.example.com",
+            "c.example.com",
+            "d.example.net",
+            "e.example.net"
+          ],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z",
+          "names_omitted": 10
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        },
+        "y": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "name_mismatch",
+          "severity": "critical",
+          "ips": ["192.0.2.1"],
+          "leaf_sha256": "x"
+        },
+        {
+          "code": "name_mismatch",
+          "severity": "critical",
+          "ips": ["192.0.2.2"],
+          "leaf_sha256": "y"
+        }
+      ]
+    },
+    "page": {
+      "band": "red",
+      "headline": "2 of 3 addresses serve a certificate for a different name.",
+      "facts": ["The other address serves a valid certificate."],
+      "problems": [
+        {
+          "severity": "critical",
+          "title": "Wrong name",
+          "ips": ["192.0.2.1", "192.0.2.2"],
+          "meanings": [
+            "It covers a.example.com, b.example.com, c.example.com and 12 more, not www.example.com. Browsers show visitors a security warning.",
+            "It lists no hostname. Browsers show visitors a security warning."
+          ],
+          "fix": "Install a certificate that includes www.example.com."
+        }
+      ],
+      "statuses": [["Wrong name"], ["Wrong name"], ["Valid"]]
+    }
+  },
+  {
+    "name": "chain_untrusted, self_signed",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 1,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "self",
+          "chain_sha256": ["self"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": false,
+            "name_match": true,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "self": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "www.example.com"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "chain_untrusted",
+          "severity": "critical",
+          "cause": "self_signed",
+          "ips": ["192.0.2.1"],
+          "leaf_sha256": "self"
+        }
+      ]
+    },
+    "page": {
+      "band": "red",
+      "headline": "The only address serves a self-signed certificate.",
+      "facts": [],
+      "problems": [
+        {
+          "severity": "critical",
+          "title": "Self-signed certificate",
+          "ips": ["192.0.2.1"],
+          "meanings": [
+            "No certificate authority vouches for it. Browsers show visitors a security warning."
+          ],
+          "fix": "Install a certificate from a certificate authority."
+        }
+      ],
+      "statuses": [["Not trusted"]]
+    }
+  },
+  {
+    "name": "chain_untrusted, incomplete",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 2,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": false,
+            "name_match": true,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "chain_untrusted",
+          "severity": "critical",
+          "cause": "incomplete",
+          "ips": ["192.0.2.2"],
+          "leaf_sha256": "new"
+        }
+      ]
+    },
+    "page": {
+      "band": "red",
+      "headline": "1 of 2 addresses serves an incomplete chain.",
+      "facts": ["The other address serves a valid certificate."],
+      "problems": [
+        {
+          "severity": "critical",
+          "title": "Incomplete chain",
+          "ips": ["192.0.2.2"],
+          "meanings": [
+            "The host does not send \"Example CA R3\". Some browsers, and many apps and scripts, refuse to connect."
+          ],
+          "fix": "Install the full chain file from your certificate provider (often named fullchain.pem)."
+        }
+      ],
+      "statuses": [["Valid"], ["Not trusted"]]
+    }
+  },
+  {
+    "name": "chain_untrusted, likely_incomplete",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 1,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": false,
+            "name_match": true,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "chain_untrusted",
+          "severity": "critical",
+          "cause": "likely_incomplete",
+          "ips": ["192.0.2.1"],
+          "leaf_sha256": "new"
+        }
+      ]
+    },
+    "page": {
+      "band": "red",
+      "headline": "The only address serves a certificate that is not trusted.",
+      "facts": [],
+      "problems": [
+        {
+          "severity": "critical",
+          "title": "Likely incomplete chain",
+          "ips": ["192.0.2.1"],
+          "meanings": [
+            "The missing certificate is likely \"Example CA R3\". If that is a private authority, only devices set up to trust it will connect."
+          ],
+          "fix": "Install the full chain file from your certificate provider (often named fullchain.pem)."
+        }
+      ],
+      "statuses": [["Not trusted"]]
+    }
+  },
+  {
+    "name": "both kinds of incomplete chain are one problem",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 3,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": false,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.3",
+          "status": "ok",
+          "leaf_sha256": "priv",
+          "chain_sha256": ["priv"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": false,
+            "name_match": true,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        },
+        "priv": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "Corp Issuing",
+            "organization": "Corp"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "chain_untrusted",
+          "severity": "critical",
+          "cause": "incomplete",
+          "ips": ["192.0.2.2"],
+          "leaf_sha256": "new"
+        },
+        {
+          "code": "chain_untrusted",
+          "severity": "critical",
+          "cause": "likely_incomplete",
+          "ips": ["192.0.2.3"],
+          "leaf_sha256": "priv"
+        }
+      ]
+    },
+    "page": {
+      "band": "red",
+      "headline": "2 of 3 addresses serve a certificate that is not trusted.",
+      "facts": ["The other address serves a valid certificate."],
+      "problems": [
+        {
+          "severity": "critical",
+          "title": "Likely incomplete chain",
+          "ips": ["192.0.2.2", "192.0.2.3"],
+          "meanings": [
+            "The host does not send \"Example CA R3\". Some browsers, and many apps and scripts, refuse to connect.",
+            "The missing certificate is likely \"Corp Issuing\". If that is a private authority, only devices set up to trust it will connect."
+          ],
+          "fix": "Install the full chain file from your certificate provider (often named fullchain.pem)."
+        }
+      ],
+      "statuses": [["Valid"], ["Not trusted"], ["Not trusted"]]
+    }
+  },
+  {
+    "name": "chain_untrusted, expired_intermediate",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 1,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "oldca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": false,
+            "name_match": true,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "oldca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2027-01-06T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "chain_untrusted",
+          "severity": "critical",
+          "cause": "expired_intermediate",
+          "ips": ["192.0.2.1"],
+          "leaf_sha256": "new",
+          "expired_intermediate": {
+            "subject": {
+              "common_name": "R3",
+              "organization": "Example CA"
+            },
+            "not_after": "2027-01-06T00:00:00Z"
+          }
+        }
+      ]
+    },
+    "page": {
+      "band": "red",
+      "headline": "The only address serves a chain with an expired certificate.",
+      "facts": [],
+      "problems": [
+        {
+          "severity": "critical",
+          "title": "Expired intermediate",
+          "ips": ["192.0.2.1"],
+          "meanings": [
+            "The intermediate certificate \"Example CA R3\" expired on 6 January 2027."
+          ],
+          "fix": "Install the current full chain file."
+        }
+      ],
+      "statuses": [["Not trusted"]]
+    }
+  },
+  {
+    "name": "chain_untrusted, other",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 1,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": false,
+            "name_match": true,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "chain_untrusted",
+          "severity": "critical",
+          "cause": "other",
+          "ips": ["192.0.2.1"],
+          "leaf_sha256": "new"
+        }
+      ]
+    },
+    "page": {
+      "band": "red",
+      "headline": "The only address serves a certificate that is not trusted.",
+      "facts": [],
+      "problems": [
+        {
+          "severity": "critical",
+          "title": "Not trusted",
+          "ips": ["192.0.2.1"],
+          "meanings": [
+            "We could not link it to a public authority that is trusted for websites. If it is from a private authority, only devices set up to trust it will connect."
+          ],
+          "fix": "Install a server certificate from a public certificate authority, with its full chain file."
+        }
+      ],
+      "statuses": [["Not trusted"]]
+    }
+  },
+  {
+    "name": "cert_expiring_soon",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 2,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "soon",
+          "chain_sha256": ["soon", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "ok",
+          "leaf_sha256": "soon",
+          "chain_sha256": ["soon", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "soon": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-10-21T00:00:00Z",
+          "not_after": "2027-01-19T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "cert_expiring_soon",
+          "severity": "warning",
+          "ips": ["192.0.2.1", "192.0.2.2"],
+          "leaf_sha256": "soon"
+        }
+      ]
+    },
+    "page": {
+      "band": "amber",
+      "headline": "Both addresses serve a certificate that expires soon.",
+      "facts": [],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "Expires soon",
+          "ips": ["192.0.2.1", "192.0.2.2"],
+          "meanings": ["It is still valid for 9 days, until 19 January 2027."],
+          "fix": "Renew the certificate."
+        }
+      ],
+      "statuses": [["Expires soon"], ["Expires soon"]]
+    }
+  },
+  {
+    "name": "older_cert_served",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 3,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "ok",
+          "leaf_sha256": "old",
+          "chain_sha256": ["old", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.3",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        },
+        "old": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-02T00:00:00Z",
+          "not_after": "2027-03-02T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "older_cert_served",
+          "severity": "warning",
+          "ips": ["192.0.2.2"],
+          "leaf_sha256": "old",
+          "newer_leaf_sha256": "new"
+        }
+      ]
+    },
+    "page": {
+      "band": "amber",
+      "headline": "1 of 3 addresses serves an older certificate.",
+      "facts": ["The other 2 serve the same valid certificate."],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "Older certificate",
+          "ips": ["192.0.2.2"],
+          "meanings": [
+            "It was issued on 2 December 2026, the new one on 20 December 2026."
+          ],
+          "fix": "Install the new certificate on this host, unless each host has its own on purpose."
+        }
+      ],
+      "statuses": [["Valid"], ["Older certificate"], ["Valid"]]
+    }
+  },
+  {
+    "name": "older_cert_served with cert_expiring_soon",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 3,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "ok",
+          "leaf_sha256": "soon",
+          "chain_sha256": ["soon", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.3",
+          "status": "ok",
+          "leaf_sha256": "soon",
+          "chain_sha256": ["soon", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        },
+        "soon": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-10-21T00:00:00Z",
+          "not_after": "2027-01-19T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "older_cert_served",
+          "severity": "warning",
+          "ips": ["192.0.2.2", "192.0.2.3"],
+          "leaf_sha256": "soon",
+          "newer_leaf_sha256": "new"
+        },
+        {
+          "code": "cert_expiring_soon",
+          "severity": "warning",
+          "ips": ["192.0.2.2", "192.0.2.3"],
+          "leaf_sha256": "soon"
+        }
+      ]
+    },
+    "page": {
+      "band": "amber",
+      "headline": "2 of 3 addresses serve an older certificate that expires in 9 days.",
+      "facts": ["The other address serves a valid certificate."],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "Older certificate, expires soon",
+          "ips": ["192.0.2.2", "192.0.2.3"],
+          "meanings": [
+            "It was issued on 21 October 2026, the new one on 20 December 2026. It expires on 19 January 2027."
+          ],
+          "fix": "Install the new certificate on these hosts."
+        }
+      ],
+      "statuses": [
+        ["Valid"],
+        ["Older certificate", "Expires soon"],
+        ["Older certificate", "Expires soon"]
+      ]
+    }
+  },
+  {
+    "name": "only some older certificates expire soon",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 3,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "ok",
+          "leaf_sha256": "soon",
+          "chain_sha256": ["soon", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.3",
+          "status": "ok",
+          "leaf_sha256": "old",
+          "chain_sha256": ["old", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        },
+        "soon": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-10-21T00:00:00Z",
+          "not_after": "2027-01-19T00:00:00Z"
+        },
+        "old": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-02T00:00:00Z",
+          "not_after": "2027-03-02T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "older_cert_served",
+          "severity": "warning",
+          "ips": ["192.0.2.2"],
+          "leaf_sha256": "soon",
+          "newer_leaf_sha256": "new"
+        },
+        {
+          "code": "older_cert_served",
+          "severity": "warning",
+          "ips": ["192.0.2.3"],
+          "leaf_sha256": "old",
+          "newer_leaf_sha256": "new"
+        },
+        {
+          "code": "cert_expiring_soon",
+          "severity": "warning",
+          "ips": ["192.0.2.2"],
+          "leaf_sha256": "soon"
+        }
+      ]
+    },
+    "page": {
+      "band": "amber",
+      "headline": "2 of 3 addresses need attention.",
+      "facts": ["The other address serves a valid certificate."],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "Older certificate",
+          "ips": ["192.0.2.3"],
+          "meanings": [
+            "It was issued on 2 December 2026, the new one on 20 December 2026."
+          ],
+          "fix": "Install the new certificate on this host, unless each host has its own on purpose."
+        },
+        {
+          "severity": "warning",
+          "title": "Older certificate, expires soon",
+          "ips": ["192.0.2.2"],
+          "meanings": [
+            "It was issued on 21 October 2026, the new one on 20 December 2026. It expires on 19 January 2027."
+          ],
+          "fix": "Install the new certificate on this host."
+        }
+      ],
+      "statuses": [
+        ["Valid"],
+        ["Older certificate", "Expires soon"],
+        ["Older certificate"]
+      ]
+    }
+  },
+  {
+    "name": "several older certificates that expire soon",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 3,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "ok",
+          "leaf_sha256": "soon",
+          "chain_sha256": ["soon", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.3",
+          "status": "ok",
+          "leaf_sha256": "sooner",
+          "chain_sha256": ["sooner", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        },
+        "soon": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-10-21T00:00:00Z",
+          "not_after": "2027-01-19T00:00:00Z"
+        },
+        "sooner": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-10-13T00:00:00Z",
+          "not_after": "2027-01-11T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "older_cert_served",
+          "severity": "warning",
+          "ips": ["192.0.2.2"],
+          "leaf_sha256": "soon",
+          "newer_leaf_sha256": "new"
+        },
+        {
+          "code": "older_cert_served",
+          "severity": "warning",
+          "ips": ["192.0.2.3"],
+          "leaf_sha256": "sooner",
+          "newer_leaf_sha256": "new"
+        },
+        {
+          "code": "cert_expiring_soon",
+          "severity": "warning",
+          "ips": ["192.0.2.2"],
+          "leaf_sha256": "soon"
+        },
+        {
+          "code": "cert_expiring_soon",
+          "severity": "warning",
+          "ips": ["192.0.2.3"],
+          "leaf_sha256": "sooner"
+        }
+      ]
+    },
+    "page": {
+      "band": "amber",
+      "headline": "2 of 3 addresses serve an older certificate that expires in 1 day.",
+      "facts": ["The other address serves a valid certificate."],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "Older certificate, expires soon",
+          "ips": ["192.0.2.2", "192.0.2.3"],
+          "meanings": [
+            "It was issued on 21 October 2026, the new one on 20 December 2026. It expires on 19 January 2027.",
+            "It was issued on 13 October 2026, the new one on 20 December 2026. It expires on 11 January 2027."
+          ],
+          "fix": "Install the new certificate on these hosts."
+        }
+      ],
+      "statuses": [
+        ["Valid"],
+        ["Older certificate", "Expires soon"],
+        ["Older certificate", "Expires soon"]
+      ]
+    }
+  },
+  {
+    "name": "leaf_differs, an RSA and ECDSA pair",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 4,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "ok",
+          "leaf_sha256": "rsa",
+          "chain_sha256": ["rsa", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.3",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.4",
+          "status": "ok",
+          "leaf_sha256": "rsa",
+          "chain_sha256": ["rsa", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        },
+        "rsa": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "RSA-2048",
+          "not_before": "2026-12-19T00:00:00Z",
+          "not_after": "2027-03-19T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "leaf_differs",
+          "severity": "information",
+          "ips": ["192.0.2.1", "192.0.2.2", "192.0.2.3", "192.0.2.4"]
+        }
+      ]
+    },
+    "page": {
+      "band": "green",
+      "headline": "The 4 addresses serve 2 different valid certificates.",
+      "facts": ["None of them expires soon.", "Nothing to fix."],
+      "problems": [
+        {
+          "severity": "information",
+          "title": "Different certificates",
+          "ips": ["192.0.2.1", "192.0.2.2", "192.0.2.3", "192.0.2.4"],
+          "meanings": [
+            "Some sites do this on purpose, such as an RSA and ECDSA pair, to support older devices."
+          ],
+          "fix": ""
+        }
+      ],
+      "statuses": [["Valid"], ["Valid"], ["Valid"], ["Valid"]]
+    }
+  },
+  {
+    "name": "endpoint_failed, no_answer",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 2,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "timeout",
+          "reason": "connect_timeout"
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "endpoint_failed",
+          "severity": "warning",
+          "cause": "no_answer",
+          "ips": ["192.0.2.2"]
+        }
+      ]
+    },
+    "page": {
+      "band": "amber",
+      "headline": "1 of 2 addresses does not answer.",
+      "facts": ["The other address serves a valid certificate."],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "No answer",
+          "ips": ["192.0.2.2"],
+          "meanings": [
+            "No connection on port 443. Visitors sent there may see the site fail."
+          ],
+          "fix": "Check the host and its firewall, or remove its address from DNS."
+        }
+      ],
+      "statuses": [["Valid"], ["No answer"]]
+    }
+  },
+  {
+    "name": "endpoint_failed, refused",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 2,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "connect_failed",
+          "reason": "connection_refused"
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "endpoint_failed",
+          "severity": "warning",
+          "cause": "refused",
+          "ips": ["192.0.2.2"]
+        }
+      ]
+    },
+    "page": {
+      "band": "amber",
+      "headline": "1 of 2 addresses refuses the connection.",
+      "facts": ["The other address serves a valid certificate."],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "Refused",
+          "ips": ["192.0.2.2"],
+          "meanings": ["The host refuses connections on port 443."],
+          "fix": "Check that something is listening on port 443."
+        }
+      ],
+      "statuses": [["Valid"], ["Refused"]]
+    }
+  },
+  {
+    "name": "endpoint_failed, not_tls",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 2,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "tls_failed",
+          "reason": "not_tls"
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "endpoint_failed",
+          "severity": "warning",
+          "cause": "not_tls",
+          "ips": ["192.0.2.2"]
+        }
+      ]
+    },
+    "page": {
+      "band": "amber",
+      "headline": "1 of 2 addresses does not complete a secure connection.",
+      "facts": ["The other address serves a valid certificate."],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "No TLS on port 443",
+          "ips": ["192.0.2.2"],
+          "meanings": ["Port 443 answers, but not with TLS."],
+          "fix": "Turn on TLS for port 443."
+        }
+      ],
+      "statuses": [["Valid"], ["TLS failed"]]
+    }
+  },
+  {
+    "name": "endpoint_failed, certificate_unreadable",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 2,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "tls_failed",
+          "reason": "chain_too_large"
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "endpoint_failed",
+          "severity": "warning",
+          "cause": "certificate_unreadable",
+          "ips": ["192.0.2.2"]
+        }
+      ]
+    },
+    "page": {
+      "band": "amber",
+      "headline": "1 of 2 addresses does not complete a secure connection.",
+      "facts": ["The other address serves a valid certificate."],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "Unreadable certificate",
+          "ips": ["192.0.2.2"],
+          "meanings": [
+            "The host sends a certificate that we could not read, or more than 100 KiB of certificates, which is our limit."
+          ],
+          "fix": "Replace the certificate or chain file."
+        }
+      ],
+      "statuses": [["Valid"], ["TLS failed"]]
+    }
+  },
+  {
+    "name": "endpoint_failed, failed_after_certificate",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 2,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "tls_failed",
+          "reason": "alert_internal_error",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "endpoint_failed",
+          "severity": "warning",
+          "cause": "failed_after_certificate",
+          "ips": ["192.0.2.2"]
+        }
+      ]
+    },
+    "page": {
+      "band": "amber",
+      "headline": "1 of 2 addresses does not complete a secure connection.",
+      "facts": ["The other address serves a valid certificate."],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "TLS failed after the certificate",
+          "ips": ["192.0.2.2"],
+          "meanings": [
+            "The host sends its certificate, but the secure connection then fails."
+          ],
+          "fix": "Check that the private key matches the certificate."
+        }
+      ],
+      "statuses": [["Valid"], ["TLS failed"]]
+    }
+  },
+  {
+    "name": "endpoint_failed, unknown",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 2,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "tls_failed",
+          "reason": "handshake_error"
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "endpoint_failed",
+          "severity": "warning",
+          "cause": "unknown",
+          "ips": ["192.0.2.2"]
+        }
+      ]
+    },
+    "page": {
+      "band": "amber",
+      "headline": "1 of 2 addresses does not complete a secure connection.",
+      "facts": ["The other address serves a valid certificate."],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "TLS failed, cause unknown",
+          "ips": ["192.0.2.2"],
+          "meanings": [
+            "We could not complete the TLS handshake. The cause can be the host, or a limit of our checker, such as a very large key."
+          ],
+          "fix": "Check the host's TLS settings and the size of its key."
+        }
+      ],
+      "statuses": [["Valid"], ["TLS failed"]]
+    }
+  },
+  {
+    "name": "endpoint_failed, handshake_failed",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 2,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "timeout",
+          "reason": "handshake_timeout"
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "endpoint_failed",
+          "severity": "warning",
+          "cause": "handshake_failed",
+          "ips": ["192.0.2.2"]
+        }
+      ]
+    },
+    "page": {
+      "band": "amber",
+      "headline": "1 of 2 addresses does not complete a secure connection.",
+      "facts": ["The other address serves a valid certificate."],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "TLS failed",
+          "ips": ["192.0.2.2"],
+          "meanings": [
+            "The host accepts the connection on port 443, but does not complete the TLS handshake."
+          ],
+          "fix": "Check the host's TLS settings."
+        }
+      ],
+      "statuses": [["Valid"], ["TLS failed"]]
+    }
+  },
+  {
+    "name": "all_endpoints_failed, no answer",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "down.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 2,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "timeout",
+          "reason": "connect_timeout"
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "connect_failed",
+          "reason": "unreachable"
+        }
+      ],
+      "certificates": {},
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "all_endpoints_failed",
+          "severity": "critical",
+          "cause": "no_answer",
+          "ips": ["192.0.2.1", "192.0.2.2"]
+        }
+      ]
+    },
+    "page": {
+      "band": "red",
+      "headline": "down.example.com could not be checked, because no address answered.",
+      "facts": [],
+      "problems": [
+        {
+          "severity": "critical",
+          "title": "No answer",
+          "ips": ["192.0.2.1", "192.0.2.2"],
+          "meanings": [
+            "No connection on port 443. Visitors sent there may see the site fail."
+          ],
+          "fix": "Check the hosts and their firewalls, or remove their addresses from DNS."
+        }
+      ],
+      "statuses": [["No answer"], ["No answer"]]
+    }
+  },
+  {
+    "name": "all_endpoints_failed, refused",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "down.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 1,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "connect_failed",
+          "reason": "connection_reset"
+        }
+      ],
+      "certificates": {},
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "all_endpoints_failed",
+          "severity": "critical",
+          "cause": "refused",
+          "ips": ["192.0.2.1"]
+        }
+      ]
+    },
+    "page": {
+      "band": "red",
+      "headline": "down.example.com could not be checked, because every connection was refused.",
+      "facts": [],
+      "problems": [
+        {
+          "severity": "critical",
+          "title": "Refused",
+          "ips": ["192.0.2.1"],
+          "meanings": ["The host refuses connections on port 443."],
+          "fix": "Check that something is listening on port 443."
+        }
+      ],
+      "statuses": [["Refused"]]
+    }
+  },
+  {
+    "name": "all_endpoints_failed, two causes of a TLS failure",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "down.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 2,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "tls_failed",
+          "reason": "not_tls"
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "tls_failed",
+          "reason": "connection_closed"
+        }
+      ],
+      "certificates": {},
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "all_endpoints_failed",
+          "severity": "critical",
+          "cause": "not_tls",
+          "ips": ["192.0.2.1"]
+        },
+        {
+          "code": "all_endpoints_failed",
+          "severity": "critical",
+          "cause": "handshake_failed",
+          "ips": ["192.0.2.2"]
+        }
+      ]
+    },
+    "page": {
+      "band": "red",
+      "headline": "down.example.com could not be checked, because no secure connection could be completed.",
+      "facts": [],
+      "problems": [
+        {
+          "severity": "critical",
+          "title": "No TLS on port 443",
+          "ips": ["192.0.2.1"],
+          "meanings": ["Port 443 answers, but not with TLS."],
+          "fix": "Turn on TLS for port 443."
+        },
+        {
+          "severity": "critical",
+          "title": "TLS failed",
+          "ips": ["192.0.2.2"],
+          "meanings": [
+            "The host accepts the connection on port 443, but does not complete the TLS handshake."
+          ],
+          "fix": "Check the host's TLS settings."
+        }
+      ],
+      "statuses": [["TLS failed"], ["TLS failed"]]
+    }
+  },
+  {
+    "name": "all_endpoints_failed in different ways, one not tested",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "down.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 3,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "timeout",
+          "reason": "connect_timeout"
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "connect_failed",
+          "reason": "connection_refused"
+        },
+        {
+          "ip": "192.0.2.3",
+          "status": "not_tested",
+          "reason": "time_limit"
+        }
+      ],
+      "certificates": {},
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "all_endpoints_failed",
+          "severity": "critical",
+          "cause": "no_answer",
+          "ips": ["192.0.2.1"]
+        },
+        {
+          "code": "all_endpoints_failed",
+          "severity": "critical",
+          "cause": "refused",
+          "ips": ["192.0.2.2"]
+        }
+      ]
+    },
+    "page": {
+      "band": "red",
+      "headline": "down.example.com could not be checked, because every connection failed.",
+      "facts": [
+        "1 more was not tested, because the check ran out of time. The fault is ours, not the site's."
+      ],
+      "problems": [
+        {
+          "severity": "critical",
+          "title": "No answer",
+          "ips": ["192.0.2.1"],
+          "meanings": [
+            "No connection on port 443. Visitors sent there may see the site fail."
+          ],
+          "fix": "Check the host and its firewall, or remove its address from DNS."
+        },
+        {
+          "severity": "critical",
+          "title": "Refused",
+          "ips": ["192.0.2.2"],
+          "meanings": ["The host refuses connections on port 443."],
+          "fix": "Check that something is listening on port 443."
+        }
+      ],
+      "statuses": [["No answer"], ["Refused"], ["Not tested"]]
+    }
+  },
+  {
+    "name": "endpoint_blocked",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 2,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "blocked",
+          "reason": "address_not_public"
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "endpoint_blocked",
+          "severity": "warning",
+          "ips": ["192.0.2.2"]
+        }
+      ]
+    },
+    "page": {
+      "band": "amber",
+      "headline": "1 of 2 addresses is not public.",
+      "facts": ["The other address serves a valid certificate."],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "Not public",
+          "ips": ["192.0.2.2"],
+          "meanings": [
+            "It is a private or reserved address, so visitors on the internet cannot reach it."
+          ],
+          "fix": "Remove the address from public DNS, unless the name is for internal use."
+        }
+      ],
+      "statuses": [["Valid"], ["Not public"]]
+    }
+  },
+  {
+    "name": "every address blocked",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "vpn.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 2,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "blocked",
+          "reason": "address_not_public"
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "blocked",
+          "reason": "address_not_public"
+        }
+      ],
+      "certificates": {},
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "endpoint_blocked",
+          "severity": "warning",
+          "ips": ["192.0.2.1", "192.0.2.2"]
+        }
+      ]
+    },
+    "page": {
+      "band": "amber",
+      "headline": "vpn.example.com could not be checked, because it has no public address.",
+      "facts": [],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "Not public",
+          "ips": ["192.0.2.1", "192.0.2.2"],
+          "meanings": [
+            "It is a private or reserved address, so visitors on the internet cannot reach it."
+          ],
+          "fix": "Remove the addresses from public DNS, unless the name is for internal use."
+        }
+      ],
+      "statuses": [["Not public"], ["Not public"]]
+    }
+  },
+  {
+    "name": "blocked and not tested",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "vpn.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 2,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "blocked",
+          "reason": "address_not_public"
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "not_tested",
+          "reason": "ipv6_unavailable"
+        }
+      ],
+      "certificates": {},
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "endpoint_blocked",
+          "severity": "warning",
+          "ips": ["192.0.2.1"]
+        }
+      ]
+    },
+    "page": {
+      "band": "amber",
+      "headline": "vpn.example.com could not be checked. Some addresses are not public, and we could not test the others.",
+      "facts": [
+        "1 more was not tested, because our IPv6 connection is down. The fault is ours, not the site's."
+      ],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "Not public",
+          "ips": ["192.0.2.1"],
+          "meanings": [
+            "It is a private or reserved address, so visitors on the internet cannot reach it."
+          ],
+          "fix": "Remove the address from public DNS, unless the name is for internal use."
+        }
+      ],
+      "statuses": [["Not public"], ["Not tested"]]
+    }
+  },
+  {
+    "name": "every address not tested",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 1,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "not_tested",
+          "reason": "probe_error"
+        }
+      ],
+      "certificates": {},
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": []
+    },
+    "page": {
+      "band": "neutral",
+      "headline": "www.example.com could not be checked. The fault is ours, not the site's.",
+      "facts": [],
+      "problems": [],
+      "statuses": [["Not tested"]]
+    }
+  },
+  {
+    "name": "some not tested, for several causes",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 4,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.3",
+          "status": "not_tested",
+          "reason": "probe_error"
+        },
+        {
+          "ip": "192.0.2.4",
+          "status": "not_tested",
+          "reason": "time_limit"
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": []
+    },
+    "page": {
+      "band": "green",
+      "headline": "All addresses we checked serve the same valid certificate.",
+      "facts": [
+        "It is valid until 20 March 2027.",
+        "Nothing to fix.",
+        "2 more were not tested, because of a problem on our side. The fault is ours, not the site's."
+      ],
+      "problems": [],
+      "statuses": [["Valid"], ["Valid"], ["Not tested"], ["Not tested"]]
+    }
+  },
+  {
+    "name": "more than 16 addresses",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 20,
+        "addresses_skipped": 4
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.3",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.4",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.5",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.6",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.7",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.8",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.9",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.10",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.11",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.12",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.13",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.14",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.15",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.16",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": []
+    },
+    "page": {
+      "band": "green",
+      "headline": "All addresses we checked serve the same valid certificate.",
+      "facts": [
+        "It is valid until 20 March 2027.",
+        "Nothing to fix.",
+        "4 were skipped, because we check at most 16."
+      ],
+      "problems": [],
+      "statuses": [
+        ["Valid"],
+        ["Valid"],
+        ["Valid"],
+        ["Valid"],
+        ["Valid"],
+        ["Valid"],
+        ["Valid"],
+        ["Valid"],
+        ["Valid"],
+        ["Valid"],
+        ["Valid"],
+        ["Valid"],
+        ["Valid"],
+        ["Valid"],
+        ["Valid"],
+        ["Valid"]
+      ]
+    }
+  },
+  {
+    "name": "several problems at once",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 4,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "ok",
+          "leaf_sha256": "old",
+          "chain_sha256": ["old", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": false,
+            "in_date": false
+          }
+        },
+        {
+          "ip": "192.0.2.3",
+          "status": "timeout",
+          "reason": "connect_timeout"
+        },
+        {
+          "ip": "192.0.2.4",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        },
+        "old": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["shop.example.net"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-10-08T00:00:00Z",
+          "not_after": "2027-01-06T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "cert_expired",
+          "severity": "critical",
+          "ips": ["192.0.2.2"],
+          "leaf_sha256": "old",
+          "newer_leaf_sha256": "new"
+        },
+        {
+          "code": "name_mismatch",
+          "severity": "critical",
+          "ips": ["192.0.2.2"],
+          "leaf_sha256": "old"
+        },
+        {
+          "code": "endpoint_failed",
+          "severity": "warning",
+          "cause": "no_answer",
+          "ips": ["192.0.2.3"]
+        }
+      ]
+    },
+    "page": {
+      "band": "red",
+      "headline": "2 of 4 addresses need attention.",
+      "facts": ["The other 2 serve the same valid certificate."],
+      "problems": [
+        {
+          "severity": "critical",
+          "title": "Expired",
+          "ips": ["192.0.2.2"],
+          "meanings": [
+            "It expired 5 days ago, on 6 January 2027. Browsers show visitors a security warning. Another address serves a new, valid certificate."
+          ],
+          "fix": "Install the new certificate on this host."
+        },
+        {
+          "severity": "critical",
+          "title": "Wrong name",
+          "ips": ["192.0.2.2"],
+          "meanings": [
+            "It covers shop.example.net, not www.example.com. Browsers show visitors a security warning."
+          ],
+          "fix": "Install a certificate that includes www.example.com."
+        },
+        {
+          "severity": "warning",
+          "title": "No answer",
+          "ips": ["192.0.2.3"],
+          "meanings": [
+            "No connection on port 443. Visitors sent there may see the site fail."
+          ],
+          "fix": "Check the host and its firewall, or remove its address from DNS."
+        }
+      ],
+      "statuses": [
+        ["Valid"],
+        ["Expired", "Wrong name"],
+        ["No answer"],
+        ["Valid"]
+      ]
+    }
+  },
+  {
+    "name": "dns_partial",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "partial",
+        "failed_lookups": ["AAAA"],
+        "cnames": [],
+        "addresses_found": 1,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "dns_partial",
+          "severity": "warning",
+          "ips": []
+        }
+      ]
+    },
+    "page": {
+      "band": "amber",
+      "headline": "The only address we checked serves a valid certificate.",
+      "facts": [
+        "It is valid until 20 March 2027.",
+        "The IPv6 lookup failed, so some addresses may be missing."
+      ],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "DNS lookup partly failed",
+          "ips": [],
+          "meanings": [
+            "The IPv6 lookup failed, so some addresses may be missing."
+          ],
+          "fix": "Check again. If it repeats, check the domain's name servers."
+        }
+      ],
+      "statuses": [["Valid"]]
+    }
+  },
+  {
+    "name": "dns_name_not_found",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "shpo.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "name_not_found",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 0,
+        "addresses_skipped": 0
+      },
+      "endpoints": [],
+      "certificates": {},
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "dns_name_not_found",
+          "severity": "critical",
+          "ips": []
+        }
+      ]
+    },
+    "page": {
+      "band": "red",
+      "headline": "shpo.example.com could not be checked, because the name does not exist.",
+      "facts": [],
+      "problems": [
+        {
+          "severity": "critical",
+          "title": "Name not found",
+          "ips": [],
+          "meanings": [
+            "DNS has no record of it, so there is no host to connect to."
+          ],
+          "fix": "Check the spelling. If the name is new, wait a few minutes."
+        }
+      ],
+      "statuses": []
+    }
+  },
+  {
+    "name": "dns_no_addresses",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "no_addresses",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 0,
+        "addresses_skipped": 0
+      },
+      "endpoints": [],
+      "certificates": {},
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "dns_no_addresses",
+          "severity": "critical",
+          "ips": []
+        }
+      ]
+    },
+    "page": {
+      "band": "red",
+      "headline": "www.example.com could not be checked, because the name has no address.",
+      "facts": [],
+      "problems": [
+        {
+          "severity": "critical",
+          "title": "No address",
+          "ips": [],
+          "meanings": ["The name exists in DNS, but has no A or AAAA record."],
+          "fix": "Add an A or AAAA record."
+        }
+      ],
+      "statuses": []
+    }
+  },
+  {
+    "name": "dns_lookup_failed",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "lookup_failed",
+        "failed_lookups": ["A", "AAAA"],
+        "cnames": [],
+        "addresses_found": 0,
+        "addresses_skipped": 0
+      },
+      "endpoints": [],
+      "certificates": {},
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "dns_lookup_failed",
+          "severity": "warning",
+          "ips": []
+        }
+      ]
+    },
+    "page": {
+      "band": "amber",
+      "headline": "www.example.com could not be checked, because DNS did not answer.",
+      "facts": [],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "DNS lookup failed",
+          "ips": [],
+          "meanings": ["The fault may be temporary, or not the site's."],
+          "fix": "Check again. If it repeats, check the domain's name servers."
+        }
+      ],
+      "statuses": []
+    }
+  },
+  {
+    "name": "one problem beside different certificates",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 3,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "ok",
+          "leaf_sha256": "rsa",
+          "chain_sha256": ["rsa", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.3",
+          "status": "timeout",
+          "reason": "connect_timeout"
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        },
+        "rsa": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "RSA-2048",
+          "not_before": "2026-12-19T00:00:00Z",
+          "not_after": "2027-03-19T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "endpoint_failed",
+          "severity": "warning",
+          "cause": "no_answer",
+          "ips": ["192.0.2.3"]
+        },
+        {
+          "code": "leaf_differs",
+          "severity": "information",
+          "ips": ["192.0.2.1", "192.0.2.2"]
+        }
+      ]
+    },
+    "page": {
+      "band": "amber",
+      "headline": "1 of 3 addresses does not answer.",
+      "facts": [],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "No answer",
+          "ips": ["192.0.2.3"],
+          "meanings": [
+            "No connection on port 443. Visitors sent there may see the site fail."
+          ],
+          "fix": "Check the host and its firewall, or remove its address from DNS."
+        },
+        {
+          "severity": "information",
+          "title": "Different certificates",
+          "ips": ["192.0.2.1", "192.0.2.2"],
+          "meanings": [
+            "Some sites do this on purpose, such as an RSA and ECDSA pair, to support older devices."
+          ],
+          "fix": ""
+        }
+      ],
+      "statuses": [["Valid"], ["Valid"], ["No answer"]]
+    }
+  },
+  {
+    "name": "one problem beside dns_partial",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "partial",
+        "failed_lookups": ["A"],
+        "cnames": [],
+        "addresses_found": 2,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "connect_failed",
+          "reason": "connection_refused"
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "endpoint_failed",
+          "severity": "warning",
+          "cause": "refused",
+          "ips": ["192.0.2.2"]
+        },
+        {
+          "code": "dns_partial",
+          "severity": "warning",
+          "ips": []
+        }
+      ]
+    },
+    "page": {
+      "band": "amber",
+      "headline": "1 of 2 addresses refuses the connection.",
+      "facts": [
+        "The other address serves a valid certificate.",
+        "The IPv4 lookup failed, so some addresses may be missing."
+      ],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "Refused",
+          "ips": ["192.0.2.2"],
+          "meanings": ["The host refuses connections on port 443."],
+          "fix": "Check that something is listening on port 443."
+        },
+        {
+          "severity": "warning",
+          "title": "DNS lookup partly failed",
+          "ips": [],
+          "meanings": [
+            "The IPv4 lookup failed, so some addresses may be missing."
+          ],
+          "fix": "Check again. If it repeats, check the domain's name servers."
+        }
+      ],
+      "statuses": [["Valid"], ["Refused"]]
+    }
+  },
+  {
+    "name": "fixes for several hosts",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 7,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "ok",
+          "leaf_sha256": "old",
+          "chain_sha256": ["old", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": false
+          }
+        },
+        {
+          "ip": "192.0.2.3",
+          "status": "ok",
+          "leaf_sha256": "old",
+          "chain_sha256": ["old", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": false
+          }
+        },
+        {
+          "ip": "192.0.2.4",
+          "status": "tls_failed",
+          "reason": "handshake_error"
+        },
+        {
+          "ip": "192.0.2.5",
+          "status": "tls_failed",
+          "reason": "handshake_error"
+        },
+        {
+          "ip": "192.0.2.6",
+          "status": "timeout",
+          "reason": "handshake_timeout"
+        },
+        {
+          "ip": "192.0.2.7",
+          "status": "timeout",
+          "reason": "handshake_timeout"
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        },
+        "old": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-10-08T00:00:00Z",
+          "not_after": "2027-01-06T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "cert_expired",
+          "severity": "critical",
+          "ips": ["192.0.2.2", "192.0.2.3"],
+          "leaf_sha256": "old",
+          "newer_leaf_sha256": "new"
+        },
+        {
+          "code": "endpoint_failed",
+          "severity": "warning",
+          "cause": "unknown",
+          "ips": ["192.0.2.4", "192.0.2.5"]
+        },
+        {
+          "code": "endpoint_failed",
+          "severity": "warning",
+          "cause": "handshake_failed",
+          "ips": ["192.0.2.6", "192.0.2.7"]
+        }
+      ]
+    },
+    "page": {
+      "band": "red",
+      "headline": "6 of 7 addresses need attention.",
+      "facts": ["The other address serves a valid certificate."],
+      "problems": [
+        {
+          "severity": "critical",
+          "title": "Expired",
+          "ips": ["192.0.2.2", "192.0.2.3"],
+          "meanings": [
+            "It expired 5 days ago, on 6 January 2027. Browsers show visitors a security warning. Another address serves a new, valid certificate."
+          ],
+          "fix": "Install the new certificate on these hosts."
+        },
+        {
+          "severity": "warning",
+          "title": "TLS failed, cause unknown",
+          "ips": ["192.0.2.4", "192.0.2.5"],
+          "meanings": [
+            "We could not complete the TLS handshake. The cause can be the host, or a limit of our checker, such as a very large key."
+          ],
+          "fix": "Check the TLS settings of these hosts and the size of their keys."
+        },
+        {
+          "severity": "warning",
+          "title": "TLS failed",
+          "ips": ["192.0.2.6", "192.0.2.7"],
+          "meanings": [
+            "The host accepts the connection on port 443, but does not complete the TLS handshake."
+          ],
+          "fix": "Check the TLS settings of these hosts."
+        }
+      ],
+      "statuses": [
+        ["Valid"],
+        ["Expired"],
+        ["Expired"],
+        ["TLS failed"],
+        ["TLS failed"],
+        ["TLS failed"],
+        ["TLS failed"]
+      ]
+    }
+  },
+  {
+    "name": "issuers without a name",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 2,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "anon",
+          "chain_sha256": ["anon"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": false,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "ok",
+          "leaf_sha256": "anon2",
+          "chain_sha256": ["anon2", "anonca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": false,
+            "name_match": true,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "anon": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {},
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "anon2": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {},
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-21T00:00:00Z",
+          "not_after": "2027-03-21T00:00:00Z"
+        },
+        "anonca": {
+          "subject": {},
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2027-01-06T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "chain_untrusted",
+          "severity": "critical",
+          "cause": "likely_incomplete",
+          "ips": ["192.0.2.1"],
+          "leaf_sha256": "anon"
+        },
+        {
+          "code": "chain_untrusted",
+          "severity": "critical",
+          "cause": "expired_intermediate",
+          "ips": ["192.0.2.2"],
+          "leaf_sha256": "anon2",
+          "expired_intermediate": {
+            "subject": {},
+            "not_after": "2027-01-06T00:00:00Z"
+          }
+        }
+      ]
+    },
+    "page": {
+      "band": "red",
+      "headline": "Both addresses need attention.",
+      "facts": [],
+      "problems": [
+        {
+          "severity": "critical",
+          "title": "Likely incomplete chain",
+          "ips": ["192.0.2.1"],
+          "meanings": [
+            "The host does not send the certificate that issued this one. If that is a private authority, only devices set up to trust it will connect."
+          ],
+          "fix": "Install the full chain file from your certificate provider (often named fullchain.pem)."
+        },
+        {
+          "severity": "critical",
+          "title": "Expired intermediate",
+          "ips": ["192.0.2.2"],
+          "meanings": [
+            "An intermediate certificate expired on 6 January 2027."
+          ],
+          "fix": "Install the current full chain file."
+        }
+      ],
+      "statuses": [["Not trusted"], ["Not trusted"]]
+    }
+  },
+  {
+    "name": "one not tested, because of an error",
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 2,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "not_tested",
+          "reason": "probe_error"
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": []
+    },
+    "page": {
+      "band": "green",
+      "headline": "The only address we checked serves a valid certificate.",
+      "facts": [
+        "It is valid until 20 March 2027.",
+        "Nothing to fix.",
+        "1 more was not tested, because our checker had an error. The fault is ours, not the site's."
+      ],
+      "problems": [],
+      "statuses": [["Valid"], ["Not tested"]]
+    }
+  },
+  {
+    "name": "unknown code, even as information",
+    "web_only": true,
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 2,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "new_code",
+          "severity": "information",
+          "ips": ["192.0.2.2"]
+        }
+      ]
+    },
+    "page": {
+      "band": "amber",
+      "headline": "1 of 2 addresses has a problem that this page cannot explain yet.",
+      "facts": ["The other address serves a valid certificate."],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "Other problem",
+          "ips": ["192.0.2.2"],
+          "meanings": [
+            "Our checker found something that this page has no text for."
+          ],
+          "fix": "See the raw result."
+        }
+      ],
+      "statuses": [["Valid"], ["Other problem"]]
+    }
+  },
+  {
+    "name": "unknown code without addresses",
+    "web_only": true,
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 1,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "new_code",
+          "severity": "critical",
+          "ips": []
+        }
+      ]
+    },
+    "page": {
+      "band": "red",
+      "headline": "Our checker found a problem that this page cannot explain yet.",
+      "facts": ["It is valid until 20 March 2027."],
+      "problems": [
+        {
+          "severity": "critical",
+          "title": "Other problem",
+          "ips": [],
+          "meanings": [
+            "Our checker found something that this page has no text for."
+          ],
+          "fix": "See the raw result."
+        }
+      ],
+      "statuses": [["Valid"]]
+    }
+  },
+  {
+    "name": "unknown causes share one entry",
+    "web_only": true,
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 3,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "timeout",
+          "reason": "connect_timeout"
+        },
+        {
+          "ip": "192.0.2.3",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "chain_untrusted",
+          "severity": "critical",
+          "cause": "new_cause",
+          "ips": ["192.0.2.3"],
+          "leaf_sha256": "new"
+        },
+        {
+          "code": "endpoint_failed",
+          "severity": "warning",
+          "cause": "new_cause",
+          "ips": ["192.0.2.2"]
+        }
+      ]
+    },
+    "page": {
+      "band": "red",
+      "headline": "2 of 3 addresses have a problem that this page cannot explain yet.",
+      "facts": ["The other address serves a valid certificate."],
+      "problems": [
+        {
+          "severity": "critical",
+          "title": "Other problem",
+          "ips": ["192.0.2.2", "192.0.2.3"],
+          "meanings": [
+            "Our checker found something that this page has no text for."
+          ],
+          "fix": "See the raw result."
+        }
+      ],
+      "statuses": [["Valid"], ["Other problem"], ["Other problem"]]
+    }
+  },
+  {
+    "name": "unknown severity of a known code",
+    "web_only": true,
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 2,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "ok",
+          "leaf_sha256": "old",
+          "chain_sha256": ["old", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": false
+          }
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        },
+        "old": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-10-08T00:00:00Z",
+          "not_after": "2027-01-06T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "cert_expired",
+          "severity": "new_severity",
+          "ips": ["192.0.2.2"],
+          "leaf_sha256": "old"
+        }
+      ]
+    },
+    "page": {
+      "band": "amber",
+      "headline": "1 of 2 addresses serves an expired certificate.",
+      "facts": ["The other address serves a valid certificate."],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "Expired",
+          "ips": ["192.0.2.2"],
+          "meanings": [
+            "It expired 5 days ago, on 6 January 2027. Browsers show visitors a security warning."
+          ],
+          "fix": "Install a current certificate."
+        }
+      ],
+      "statuses": [["Valid"], ["Expired"]]
+    }
+  },
+  {
+    "name": "unknown status, even with a valid certificate",
+    "web_only": true,
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 2,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "new_status",
+          "reason": "new_reason",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": []
+    },
+    "page": {
+      "band": "amber",
+      "headline": "1 of 2 addresses has a problem that this page cannot explain yet.",
+      "facts": ["The other address serves a valid certificate."],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "Other problem",
+          "ips": ["192.0.2.2"],
+          "meanings": [
+            "Our checker found something that this page has no text for."
+          ],
+          "fix": "See the raw result."
+        }
+      ],
+      "statuses": [["Valid"], ["Other problem"]]
+    }
+  },
+  {
+    "name": "only an unknown status",
+    "web_only": true,
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 1,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "new_status",
+          "reason": "new_reason"
+        }
+      ],
+      "certificates": {},
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": []
+    },
+    "page": {
+      "band": "amber",
+      "headline": "www.example.com could not be checked, because of a problem that this page cannot explain yet.",
+      "facts": [],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "Other problem",
+          "ips": ["192.0.2.1"],
+          "meanings": [
+            "Our checker found something that this page has no text for."
+          ],
+          "fix": "See the raw result."
+        }
+      ],
+      "statuses": [["Other problem"]]
+    }
+  },
+  {
+    "name": "unknown status beside no answer",
+    "web_only": true,
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 2,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "new_status",
+          "reason": "new_reason"
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "timeout",
+          "reason": "connect_timeout"
+        }
+      ],
+      "certificates": {},
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "all_endpoints_failed",
+          "severity": "critical",
+          "cause": "no_answer",
+          "ips": ["192.0.2.2"]
+        }
+      ]
+    },
+    "page": {
+      "band": "red",
+      "headline": "www.example.com could not be checked, because every connection failed.",
+      "facts": [],
+      "problems": [
+        {
+          "severity": "critical",
+          "title": "No answer",
+          "ips": ["192.0.2.2"],
+          "meanings": [
+            "No connection on port 443. Visitors sent there may see the site fail."
+          ],
+          "fix": "Check the host and its firewall, or remove its address from DNS."
+        },
+        {
+          "severity": "warning",
+          "title": "Other problem",
+          "ips": ["192.0.2.1"],
+          "meanings": [
+            "Our checker found something that this page has no text for."
+          ],
+          "fix": "See the raw result."
+        }
+      ],
+      "statuses": [["Other problem"], ["No answer"]]
+    }
+  },
+  {
+    "name": "an invalid certificate without a finding",
+    "web_only": true,
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 1,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": false,
+            "name_match": true,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": []
+    },
+    "page": {
+      "band": "amber",
+      "headline": "The only address has a problem that this page cannot explain yet.",
+      "facts": [],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "Other problem",
+          "ips": ["192.0.2.1"],
+          "meanings": [
+            "Our checker found something that this page has no text for."
+          ],
+          "fix": "See the raw result."
+        }
+      ],
+      "statuses": [["Other problem"]]
+    }
+  },
+  {
+    "name": "unknown dns.status",
+    "web_only": true,
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "new_status",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 1,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": []
+    },
+    "page": {
+      "band": "amber",
+      "headline": "Our checker found a problem that this page cannot explain yet.",
+      "facts": ["It is valid until 20 March 2027."],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "Other problem",
+          "ips": [],
+          "meanings": [
+            "Our checker found something that this page has no text for."
+          ],
+          "fix": "See the raw result."
+        }
+      ],
+      "statuses": [["Valid"]]
+    }
+  },
+  {
+    "name": "unknown dns.status, and nothing tested",
+    "web_only": true,
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "new_status",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 1,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "not_tested",
+          "reason": "time_limit"
+        }
+      ],
+      "certificates": {},
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": []
+    },
+    "page": {
+      "band": "neutral",
+      "headline": "www.example.com could not be checked. The fault is ours, not the site's.",
+      "facts": [],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "Other problem",
+          "ips": [],
+          "meanings": [
+            "Our checker found something that this page has no text for."
+          ],
+          "fix": "See the raw result."
+        }
+      ],
+      "statuses": [["Not tested"]]
+    }
+  },
+  {
+    "name": "unknown dns.status without addresses",
+    "web_only": true,
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "new_status",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 0,
+        "addresses_skipped": 0
+      },
+      "endpoints": [],
+      "certificates": {},
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": []
+    },
+    "page": {
+      "band": "amber",
+      "headline": "www.example.com could not be checked, because of a problem that this page cannot explain yet.",
+      "facts": [],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "Other problem",
+          "ips": [],
+          "meanings": [
+            "Our checker found something that this page has no text for."
+          ],
+          "fix": "See the raw result."
+        }
+      ],
+      "statuses": []
+    }
+  },
+  {
+    "name": "unknown reason of an untested address",
+    "web_only": true,
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 2,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "not_tested",
+          "reason": "new_reason"
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": []
+    },
+    "page": {
+      "band": "green",
+      "headline": "The only address we checked serves a valid certificate.",
+      "facts": [
+        "It is valid until 20 March 2027.",
+        "Nothing to fix.",
+        "1 more was not tested, because of a problem on our side. The fault is ours, not the site's."
+      ],
+      "problems": [],
+      "statuses": [["Valid"], ["Not tested"]]
+    }
+  },
+  {
+    "name": "a wrong name and an expired certificate without a finding",
+    "web_only": true,
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 2,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": false,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": false
+          }
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": []
+    },
+    "page": {
+      "band": "amber",
+      "headline": "Both addresses have a problem that this page cannot explain yet.",
+      "facts": [],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "Other problem",
+          "ips": ["192.0.2.1", "192.0.2.2"],
+          "meanings": [
+            "Our checker found something that this page has no text for."
+          ],
+          "fix": "See the raw result."
+        }
+      ],
+      "statuses": [["Other problem"], ["Other problem"]]
+    }
+  },
+  {
+    "name": "unknown code with the worst severity last",
+    "web_only": true,
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 2,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "ok",
+          "leaf_sha256": "new",
+          "chain_sha256": ["new", "ca"],
+          "tls_version": "1.3",
+          "cipher": "TLS_AES_128_GCM_SHA256",
+          "validation": {
+            "trusted": true,
+            "name_match": true,
+            "in_date": true
+          }
+        }
+      ],
+      "certificates": {
+        "new": {
+          "subject": {
+            "common_name": "www.example.com"
+          },
+          "issuer": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "names": ["www.example.com"],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2026-12-20T00:00:00Z",
+          "not_after": "2027-03-20T00:00:00Z"
+        },
+        "ca": {
+          "subject": {
+            "common_name": "R3",
+            "organization": "Example CA"
+          },
+          "issuer": {
+            "common_name": "Root",
+            "organization": "Example CA"
+          },
+          "names": [],
+          "key_algorithm": "ECDSA-P256",
+          "not_before": "2025-01-01T00:00:00Z",
+          "not_after": "2030-01-01T00:00:00Z"
+        }
+      },
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "new_code",
+          "severity": "warning",
+          "ips": ["192.0.2.1"]
+        },
+        {
+          "code": "new_code",
+          "severity": "critical",
+          "ips": ["192.0.2.2"]
+        }
+      ]
+    },
+    "page": {
+      "band": "red",
+      "headline": "Both addresses have a problem that this page cannot explain yet.",
+      "facts": [],
+      "problems": [
+        {
+          "severity": "critical",
+          "title": "Other problem",
+          "ips": ["192.0.2.1", "192.0.2.2"],
+          "meanings": [
+            "Our checker found something that this page has no text for."
+          ],
+          "fix": "See the raw result."
+        }
+      ],
+      "statuses": [["Other problem"], ["Other problem"]]
+    }
+  },
+  {
+    "name": "only an unknown status, critical",
+    "web_only": true,
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 1,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "new_status",
+          "reason": "new_reason"
+        }
+      ],
+      "certificates": {},
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "new_code",
+          "severity": "critical",
+          "ips": ["192.0.2.1"]
+        }
+      ]
+    },
+    "page": {
+      "band": "red",
+      "headline": "www.example.com could not be checked, because of a problem that this page cannot explain yet.",
+      "facts": [],
+      "problems": [
+        {
+          "severity": "critical",
+          "title": "Other problem",
+          "ips": ["192.0.2.1"],
+          "meanings": [
+            "Our checker found something that this page has no text for."
+          ],
+          "fix": "See the raw result."
+        }
+      ],
+      "statuses": [["Other problem"]]
+    }
+  },
+  {
+    "name": "unknown code beside a blocked address",
+    "web_only": true,
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 1,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "blocked",
+          "reason": "address_not_public"
+        }
+      ],
+      "certificates": {},
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "endpoint_blocked",
+          "severity": "warning",
+          "ips": ["192.0.2.1"]
+        },
+        {
+          "code": "new_code",
+          "severity": "critical",
+          "ips": []
+        }
+      ]
+    },
+    "page": {
+      "band": "red",
+      "headline": "www.example.com could not be checked, because of a problem that this page cannot explain yet.",
+      "facts": [],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "Not public",
+          "ips": ["192.0.2.1"],
+          "meanings": [
+            "It is a private or reserved address, so visitors on the internet cannot reach it."
+          ],
+          "fix": "Remove the address from public DNS, unless the name is for internal use."
+        },
+        {
+          "severity": "critical",
+          "title": "Other problem",
+          "ips": [],
+          "meanings": [
+            "Our checker found something that this page has no text for."
+          ],
+          "fix": "See the raw result."
+        }
+      ],
+      "statuses": [["Not public"]]
+    }
+  },
+  {
+    "name": "unknown code beside blocked and not tested",
+    "web_only": true,
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 2,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "blocked",
+          "reason": "address_not_public"
+        },
+        {
+          "ip": "192.0.2.2",
+          "status": "not_tested",
+          "reason": "time_limit"
+        }
+      ],
+      "certificates": {},
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "endpoint_blocked",
+          "severity": "warning",
+          "ips": ["192.0.2.1"]
+        },
+        {
+          "code": "new_code",
+          "severity": "warning",
+          "ips": []
+        }
+      ]
+    },
+    "page": {
+      "band": "amber",
+      "headline": "www.example.com could not be checked, because of a problem that this page cannot explain yet.",
+      "facts": [
+        "1 more was not tested, because the check ran out of time. The fault is ours, not the site's."
+      ],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "Not public",
+          "ips": ["192.0.2.1"],
+          "meanings": [
+            "It is a private or reserved address, so visitors on the internet cannot reach it."
+          ],
+          "fix": "Remove the address from public DNS, unless the name is for internal use."
+        },
+        {
+          "severity": "warning",
+          "title": "Other problem",
+          "ips": [],
+          "meanings": [
+            "Our checker found something that this page has no text for."
+          ],
+          "fix": "See the raw result."
+        }
+      ],
+      "statuses": [["Not public"], ["Not tested"]]
+    }
+  },
+  {
+    "name": "unknown code for an untested address",
+    "web_only": true,
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 1,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "not_tested",
+          "reason": "time_limit"
+        }
+      ],
+      "certificates": {},
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "new_code",
+          "severity": "warning",
+          "ips": ["192.0.2.1"]
+        }
+      ]
+    },
+    "page": {
+      "band": "amber",
+      "headline": "www.example.com could not be checked, because of a problem that this page cannot explain yet.",
+      "facts": [],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "Other problem",
+          "ips": ["192.0.2.1"],
+          "meanings": [
+            "Our checker found something that this page has no text for."
+          ],
+          "fix": "See the raw result."
+        }
+      ],
+      "statuses": [["Other problem"]]
+    }
+  },
+  {
+    "name": "unknown code without addresses beside no answer",
+    "web_only": true,
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 1,
+        "addresses_skipped": 0
+      },
+      "endpoints": [
+        {
+          "ip": "192.0.2.1",
+          "status": "timeout",
+          "reason": "connect_timeout"
+        }
+      ],
+      "certificates": {},
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": [
+        {
+          "code": "all_endpoints_failed",
+          "severity": "critical",
+          "cause": "no_answer",
+          "ips": ["192.0.2.1"]
+        },
+        {
+          "code": "new_code",
+          "severity": "warning",
+          "ips": []
+        }
+      ]
+    },
+    "page": {
+      "band": "red",
+      "headline": "www.example.com could not be checked, because no address answered.",
+      "facts": [],
+      "problems": [
+        {
+          "severity": "critical",
+          "title": "No answer",
+          "ips": ["192.0.2.1"],
+          "meanings": [
+            "No connection on port 443. Visitors sent there may see the site fail."
+          ],
+          "fix": "Check the host and its firewall, or remove its address from DNS."
+        },
+        {
+          "severity": "warning",
+          "title": "Other problem",
+          "ips": [],
+          "meanings": [
+            "Our checker found something that this page has no text for."
+          ],
+          "fix": "See the raw result."
+        }
+      ],
+      "statuses": [["No answer"]]
+    }
+  },
+  {
+    "name": "no address and no finding",
+    "web_only": true,
+    "result": {
+      "schema_version": "1.0",
+      "request_id": "r-1",
+      "target": {
+        "hostname": "www.example.com",
+        "port": 443,
+        "protocol": "tls"
+      },
+      "vantage": {
+        "region": "us-central1"
+      },
+      "started_at": "2027-01-10T15:00:00Z",
+      "dns": {
+        "status": "ok",
+        "failed_lookups": [],
+        "cnames": [],
+        "addresses_found": 0,
+        "addresses_skipped": 0
+      },
+      "endpoints": [],
+      "certificates": {},
+      "certificates_omitted": 0,
+      "ruleset_version": "1",
+      "findings": []
+    },
+    "page": {
+      "band": "amber",
+      "headline": "www.example.com could not be checked, because of a problem that this page cannot explain yet.",
+      "facts": [],
+      "problems": [
+        {
+          "severity": "warning",
+          "title": "Other problem",
+          "ips": [],
+          "meanings": [
+            "Our checker found something that this page has no text for."
+          ],
+          "fix": "See the raw result."
+        }
+      ],
+      "statuses": []
+    }
+  }
+]
