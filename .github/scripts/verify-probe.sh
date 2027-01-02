@@ -41,7 +41,8 @@ echo "Authorization: Bearer $ID_TOKEN" >"$header"
 with_token() { expect "$@" --header "@$header"; }
 
 with_token "healthy" 200 "$url/health"
-version="$(curl --silent --show-error --fail --max-time 60 --header "@$header" "$url/health" | jq -r .version)"
+version="$(curl --silent --show-error --fail --retry 5 --retry-all-errors \
+  --max-time 60 --header "@$header" "$url/health" | jq -r .version)"
 if [[ "$version" != "$commit" ]]; then
   echo "FAILED: version: got '$version', want '$commit'" >&2
   exit 1
