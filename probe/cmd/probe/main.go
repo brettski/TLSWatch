@@ -13,6 +13,8 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+
+	"github.com/brettski/tlswatch/probe/internal/check"
 )
 
 // version is the commit of the build, set by the Dockerfile.
@@ -36,15 +38,17 @@ func run() error {
 		port = "8080"
 	}
 
-	srv := &http.Server{
-		Addr:              ":" + port,
-		Handler:           newHandler(version),
-		ReadHeaderTimeout: 5 * time.Second,
-		ReadTimeout:       10 * time.Second,
-		// A check may take 15 seconds in total.
-		WriteTimeout: 20 * time.Second,
-		IdleTimeout:  60 * time.Second,
+	// The deploy sets REGION.
+	region := os.Getenv("REGION")
+	if region == "" {
+		region = "local"
 	}
+	checker, err := check.New(region, version)
+	if err != nil {
+		return err
+	}
+
+	srv := newServer(":"+port, newHandler(version, checker.Check))
 
 	errc := make(chan error, 1)
 	go func() { errc <- srv.ListenAndServe() }()
@@ -65,21 +69,40 @@ func run() error {
 	return nil
 }
 
-func newHandler(version string) http.Handler {
+func newServer(addr string, handler http.Handler) *http.Server {
+	return &http.Server{
+		Addr:        addr,
+		Handler:     handler,
+		ReadTimeout: 5 * time.Second,
+		// Starts before the body is read, and a check may take 15 seconds.
+		WriteTimeout: 25 * time.Second,
+		IdleTimeout:  60 * time.Second,
+	}
+}
+
+func newHandler(version string, run checkFunc) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "version": version})
 	})
-	mux.HandleFunc("POST /v1/check", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, http.StatusNotImplemented, map[string]string{"error": "not_implemented"})
-	})
+	mux.HandleFunc("POST /v1/check", handleCheck(run))
 	return mux
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
+	body, err := json.Marshal(v)
+	if err != nil {
+		slog.Error("encode response", "error", err)
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	writeBody(w, status, body)
+}
+
+func writeBody(w http.ResponseWriter, status int, body []byte) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	if err := json.NewEncoder(w).Encode(v); err != nil {
+	if _, err := w.Write(body); err != nil {
 		slog.Error("write response", "error", err)
 	}
 }

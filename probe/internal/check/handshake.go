@@ -80,7 +80,8 @@ func dialTCP(ctx context.Context, addr netip.AddrPort) (net.Conn, error) {
 }
 
 // tryAddress connects to addr and completes one TLS handshake with host as SNI.
-func tryAddress(ctx context.Context, dial dialFunc, host string, addr netip.AddrPort) attempt {
+// The caller releases m once it no longer needs the certificates.
+func tryAddress(ctx context.Context, dial dialFunc, host string, addr netip.AddrPort, m *meter) attempt {
 	start := time.Now()
 	connectCtx, cancel := context.WithTimeout(ctx, connectLimit)
 	defer cancel()
@@ -96,7 +97,7 @@ func tryAddress(ctx context.Context, dial dialFunc, host string, addr netip.Addr
 	handshakeCtx, cancel := context.WithTimeout(ctx, handshakeLimit)
 	defer cancel()
 	var clientCertRequested bool
-	tlsConn := tls.Client(conn, clientConfig(host, &clientCertRequested))
+	tlsConn := tls.Client(&meteredConn{Conn: conn, ctx: handshakeCtx, meter: m}, clientConfig(host, &clientCertRequested))
 	start = time.Now()
 	err = tlsConn.HandshakeContext(handshakeCtx)
 	duration := time.Since(start)
@@ -118,7 +119,8 @@ func tryAddress(ctx context.Context, dial dialFunc, host string, addr netip.Addr
 	switch {
 	case err == nil:
 		tlsConn.Close() // the certificate is already read
-	case isTimeout(err) && endsWithin(ctx, start, handshakeLimit):
+	// The time that the probe was too busy is not the fault of the address.
+	case isTimeout(err) && (m.waited || endsWithin(ctx, start, handshakeLimit)):
 		result.status, result.reason = StatusNotTested, "time_limit"
 	case isTimeout(err):
 		result.status, result.reason = StatusTimeout, "handshake_timeout"
@@ -126,9 +128,15 @@ func tryAddress(ctx context.Context, dial dialFunc, host string, addr netip.Addr
 		reason := handshakeFailure(err)
 		// Before TLS 1.3, a server that requires a client certificate ends the
 		// handshake here. That is not a fault, and its certificate was read.
-		if !clientCertRequested || !slices.Contains(clientRefusals, reason) {
-			result.status, result.reason = StatusTLSFailed, reason
+		if clientCertRequested && slices.Contains(clientRefusals, reason) {
+			break
 		}
+		if m.waited && reason == "connection_closed" {
+			// The server may have given up during the wait.
+			result.status, result.reason = StatusNotTested, "time_limit"
+			break
+		}
+		result.status, result.reason = StatusTLSFailed, reason
 	}
 	return result
 }
@@ -221,6 +229,8 @@ func handshakeFailure(err error) string {
 		return "alert_" + strings.ToLower(strings.ReplaceAll(alert, " ", "_"))
 	}
 	switch {
+	case errors.Is(err, errHandshakeTooLarge):
+		return "chain_too_large"
 	case errors.Is(err, io.EOF), errors.Is(err, io.ErrUnexpectedEOF),
 		errors.Is(err, syscall.ECONNRESET), errors.Is(err, syscall.EPIPE):
 		return "connection_closed"

@@ -26,9 +26,10 @@ const (
 	maxAddresses  = 16
 	maxParallel   = 8
 	maxChainBytes = 100 << 10
-
-	maxRequestIDBytes = 128
 )
+
+// MaxRequestIDBytes is the longest request ID that Check accepts.
+const MaxRequestIDBytes = 128
 
 var (
 	// ErrPortNotAllowed reports a port outside the allowlist.
@@ -135,8 +136,8 @@ func (c *Checker) Check(ctx context.Context, req Request) (*Result, error) {
 	if !slices.Contains(allowedPorts, req.Port) {
 		return nil, fmt.Errorf("%w: %d", ErrPortNotAllowed, req.Port)
 	}
-	if len(req.RequestID) > maxRequestIDBytes {
-		return nil, fmt.Errorf("%w: request ID longer than %d bytes", ErrInvalidRequest, maxRequestIDBytes)
+	if len(req.RequestID) > MaxRequestIDBytes {
+		return nil, fmt.Errorf("%w: request ID longer than %d bytes", ErrInvalidRequest, MaxRequestIDBytes)
 	}
 	host, err := normalizeHost(req.Hostname)
 	if err != nil {
@@ -152,10 +153,12 @@ func (c *Checker) Check(ctx context.Context, req Request) (*Result, error) {
 	for i, ip := range ips {
 		addrs[i] = netip.AddrPortFrom(ip, req.Port)
 	}
-	attempts := tryAll(checkCtx, c.dial, host, addrs)
+	// The findings must agree with the time that the result reports.
+	now := started.UTC().Truncate(time.Second)
+	found := c.tryAll(checkCtx, host, addrs, now)
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 
-	return c.newResult(req, host, started, dns, ips, attempts)
+	return c.newResult(req, host, started, now, dns, found)
 }

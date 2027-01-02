@@ -66,7 +66,7 @@ jobs:
             --execution-environment gen2  # the only one tested for IPv4 and IPv6
             --cpu 1
             --memory 512Mi                # the least that gen2 accepts
-            --concurrency 40              # estimate: under 10 MiB for each check
+            --concurrency 40              # measured with hostile hosts: up to 400 MiB for all
             --no-session-affinity         # an instance keeps nothing between checks
             --timeout 30                  # twice the limit for one check
             --min 0
@@ -80,7 +80,10 @@ jobs:
             --startup-probe "tcpSocket.port=8080,timeoutSeconds=240,periodSeconds=240,failureThreshold=1"
             --ingress all                 # Cloudflare calls from the internet
             --clear-network --clear-vpc-connector
-            --clear-env-vars --clear-secrets
+            # Replaces all others. Without GOMEMLIMIT, Go does not know the limit
+            # above and could exceed it. The rest is for memory outside its heap.
+            --set-env-vars "REGION=$REGION,GOMEMLIMIT=400MiB"
+            --clear-secrets
             --service-account "probe-runtime@$CLOUDSDK_CORE_PROJECT.iam.gserviceaccount.com"
           )
           gcloud run deploy probe --region "$REGION" --image "$IMAGE" \
@@ -103,7 +106,7 @@ jobs:
         run: |
           url="$(gcloud run services describe probe --region "$REGION" --format=json |
             jq -er '.status.traffic[] | select(.tag == "candidate") | .url')"
-          .github/scripts/verify-probe.sh "$url" "$GITHUB_SHA"
+          .github/scripts/verify-probe.sh "$url" "$GITHUB_SHA" "$REGION"
       - name: Send all traffic to the new revision
         run: >-
           gcloud run services update-traffic probe --region "$REGION"

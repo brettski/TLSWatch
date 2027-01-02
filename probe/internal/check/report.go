@@ -23,17 +23,14 @@ const (
 	maxTextRunes         = 256
 )
 
-// newResult describes what the attempts found and evaluates it. It fails if a
-// fault of the probe prevents the findings.
-func (c *Checker) newResult(req Request, host string, started time.Time, dns DNS, ips []netip.Addr, attempts []attempt) (*Result, error) {
-	// The findings must agree with the time that the result reports. started
-	// keeps its monotonic clock, which measures the duration.
-	now := started.UTC().Truncate(time.Second)
-	endpoints := make([]Endpoint, len(ips))
-	chains := make([][]Certificate, len(ips))
-	observations := make([]observation, len(ips))
-	for i, a := range attempts {
-		d := c.describe(host, ips[i], a, now)
+// newResult evaluates what the attempts found. It fails if a fault of the probe
+// prevents the findings. started keeps its monotonic clock, which measures the
+// duration.
+func (c *Checker) newResult(req Request, host string, started, now time.Time, dns DNS, found []described) (*Result, error) {
+	endpoints := make([]Endpoint, len(found))
+	chains := make([][]Certificate, len(found))
+	observations := make([]observation, len(found))
+	for i, d := range found {
 		endpoints[i], chains[i], observations[i] = d.endpoint, d.chain, d.observation
 	}
 	certificates, omitted := collectCertificates(endpoints, chains)
@@ -57,17 +54,25 @@ func (c *Checker) newResult(req Request, host string, started time.Time, dns DNS
 	}, nil
 }
 
-// described is an observation with the certificates that its chain lists.
+// described is an observation with the certificates that its chain lists. It
+// holds no certificate as served.
 type described struct {
 	observation
-	chain []Certificate
+	chain   []Certificate
+	reached bool // see attempt
+}
+
+func withoutCertificate(ip netip.Addr, status Status, reason string) described {
+	return described{observation: observation{endpoint: Endpoint{IP: ip, Status: status, Reason: reason}}}
 }
 
 // describe turns the outcome for one address into its part of the result.
 func (c *Checker) describe(host string, ip netip.Addr, a attempt, now time.Time) described {
-	failed := described{observation: observation{endpoint: Endpoint{IP: ip, Status: StatusNotTested, Reason: "probe_error"}}}
+	failed := withoutCertificate(ip, StatusNotTested, "probe_error")
+	failed.reached = a.reached
 	return orOnPanic(failed, func() described {
-		d := described{observation: observation{endpoint: Endpoint{IP: ip, Status: a.status, Reason: a.reason}}}
+		d := withoutCertificate(ip, a.status, a.reason)
+		d.reached = a.reached
 		if a.session == nil {
 			return d
 		}

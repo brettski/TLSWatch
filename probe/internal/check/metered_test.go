@@ -1,0 +1,173 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
+package check
+
+import (
+	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"errors"
+	"io"
+	"net"
+	"net/netip"
+	"runtime"
+	"testing"
+	"testing/synctest"
+	"time"
+	"weak"
+)
+
+// largeChain is over the size that is read without a place among the large
+// handshakes, and under the limit for a chain.
+func largeChain(t *testing.T, ca *testCA) *tls.Config {
+	t.Helper()
+	cert := ca.issue(t, leafTemplate(), ecdsaKey(t))
+	cert.Certificate = append(cert.Certificate, certificateOfSize(t, 20<<10))
+	return &tls.Config{Certificates: []tls.Certificate{cert}}
+}
+
+// fillLargeHandshakes takes every place, as hostile servers could, and returns
+// a function that frees one. The channel is new, because synctest needs one
+// made inside its bubble.
+func fillLargeHandshakes(t *testing.T) (free func()) {
+	t.Helper()
+	before := largeHandshakes
+	t.Cleanup(func() { largeHandshakes = before })
+	busy := make(chan struct{}, cap(before))
+	// Written out, so that a higher limit fails the tests.
+	for range 8 {
+		busy <- struct{}{}
+	}
+	largeHandshakes = busy
+	return func() { <-busy }
+}
+
+func TestLargeHandshakeWaitsForPlace(t *testing.T) {
+	ca := newTestCA(t)
+	large := largeChain(t, ca)
+	small := &tls.Config{Certificates: []tls.Certificate{ca.issue(t, leafTemplate(), ecdsaKey(t))}}
+	tests := []struct {
+		name     string
+		config   *tls.Config
+		freed    time.Duration // when a place is freed; 0 is never
+		want     string
+		wantTime time.Duration
+	}{
+		{"small chain needs no place", small, 0, "ok", 0},
+		{"place freed in time", large, 3 * time.Second, "ok", 3 * time.Second},
+		// The probe is busy, so the site must not be blamed. No retry either.
+		{"no place", large, 0, "not_tested time_limit", 5 * time.Second},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				free := fillLargeHandshakes(t)
+				if tt.freed > 0 {
+					time.AfterFunc(tt.freed, free)
+				}
+				network := &fakeNetwork{config: tt.config, behavior: map[string]string{"8.0.0.1": "serve"}}
+				start := time.Now()
+				got := mustCheck(t, &Checker{roots: ca.roots, lookup: staticDNS("8.0.0.1"), dial: network.dial}).Endpoints[0]
+				if elapsed := time.Since(start); outcome(got) != tt.want || elapsed != tt.wantTime {
+					t.Errorf("endpoint = %q after %v, want %q after %v", outcome(got), elapsed, tt.want, tt.wantTime)
+				}
+				if tt.freed > 0 && len(largeHandshakes) != cap(largeHandshakes)-1 {
+					t.Errorf("%d places taken after the check, want %d", len(largeHandshakes), cap(largeHandshakes)-1)
+				}
+			})
+		})
+	}
+}
+
+// Without a wait, a stall is the fault of the site, and is tried again.
+func TestLargeHandshakeStalls(t *testing.T) {
+	ca := newTestCA(t)
+	config := largeChain(t, ca)
+	config.MaxVersion = tls.VersionTLS12
+	config.VerifyConnection = func(tls.ConnectionState) error {
+		time.Sleep(6 * time.Second) // after the certificate was sent
+		return nil
+	}
+	synctest.Test(t, func(t *testing.T) {
+		fillLargeHandshakes(t)() // one place is free
+		network := &fakeNetwork{config: config, behavior: map[string]string{"8.0.0.1": "serve"}}
+		got := mustCheck(t, &Checker{roots: ca.roots, lookup: staticDNS("8.0.0.1"), dial: network.dial}).Endpoints[0]
+		time.Sleep(5 * time.Second) // the server goroutines must end within the test
+		if outcome(got) != "timeout handshake_timeout" || network.attempts["8.0.0.1"] != 2 {
+			t.Errorf("endpoint = %q after %d attempts, want timeout handshake_timeout after 2", outcome(got), network.attempts["8.0.0.1"])
+		}
+	})
+}
+
+// A server that gives up while the probe is busy is not at fault.
+func TestServerClosesDuringWait(t *testing.T) {
+	ca := newTestCA(t)
+	config := largeChain(t, ca)
+	synctest.Test(t, func(t *testing.T) {
+		free := fillLargeHandshakes(t)
+		time.AfterFunc(3*time.Second, free)
+		dial := func(context.Context, netip.AddrPort) (net.Conn, error) {
+			client, server := net.Pipe()
+			go func() {
+				server.SetDeadline(time.Now().Add(2 * time.Second))
+				tls.Server(server, config).Handshake()
+				server.Close()
+			}()
+			return client, nil
+		}
+		got := mustCheck(t, &Checker{roots: ca.roots, lookup: staticDNS("8.0.0.1"), dial: dial}).Endpoints[0]
+		if outcome(got) != "not_tested time_limit" {
+			t.Errorf("endpoint = %q, want not_tested time_limit", outcome(got))
+		}
+	})
+}
+
+// crypto/tls accepts a certificate message of 256 KiB and parses it before the
+// probe can see its size. The connection must end before that.
+func TestHandshakeSizeLimits(t *testing.T) {
+	read := func(t *testing.T) (int64, error) {
+		client, server := net.Pipe()
+		defer client.Close()
+		go func() {
+			for {
+				if _, err := server.Write(make([]byte, 1000)); err != nil {
+					return
+				}
+			}
+		}()
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel() // do not wait for a place
+		var m meter
+		defer m.release()
+		return io.Copy(io.Discard, &meteredConn{Conn: client, ctx: ctx, meter: &m})
+	}
+	if n, err := read(t); n != 160<<10 || !errors.Is(err, errHandshakeTooLarge) {
+		t.Errorf("with a place: read %d bytes, %v, want %d, %v", n, err, 160<<10, errHandshakeTooLarge)
+	}
+	fillLargeHandshakes(t)
+	if n, err := read(t); n != 6<<10 || !errors.Is(err, context.Canceled) {
+		t.Errorf("without a place: read %d bytes, %v, want %d, %v", n, err, 6<<10, context.Canceled)
+	}
+}
+
+// Keeping the chains of many checks until their end would exhaust the memory.
+func TestDescribeKeepsNoCertificate(t *testing.T) {
+	ca := newTestCA(t)
+	raw := ca.issue(t, leafTemplate(), ecdsaKey(t)).Certificate[0]
+	cert, err := x509.ParseCertificate(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	served := weak.Make(cert)
+	checker := &Checker{roots: ca.roots}
+	d := checker.describe(testHost, netip.MustParseAddr("8.0.0.1"),
+		attempt{status: StatusOK, session: &session{chain: []*x509.Certificate{cert}}}, time.Now())
+	runtime.GC()
+	if served.Value() != nil {
+		t.Error("the certificate is still in memory after describe")
+	}
+	if d.leaf == nil {
+		t.Error("describe returned no certificate facts")
+	}
+	runtime.KeepAlive(d)
+}

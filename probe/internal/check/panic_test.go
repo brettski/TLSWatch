@@ -54,20 +54,23 @@ func TestCheckSurvivesPanic(t *testing.T) {
 		ip := netip.MustParseAddr("8.0.0.1")
 		// A certificate without a serial number, which crypto/x509 never
 		// returns, stands in for one that breaks an assumption of ours.
-		broken := attempt{status: StatusOK, session: &session{chain: []*x509.Certificate{{}}}}
+		broken := attempt{status: StatusOK, reached: true, session: &session{chain: []*x509.Certificate{{}}}}
 		d := new(Checker).describe(testHost, ip, broken, time.Now())
 		got, chain := d.endpoint, d.chain
 		if outcome(got) != "not_tested probe_error" || got.IP != ip || got.LeafSHA256 != "" || chain != nil || d.leaf != nil {
 			t.Errorf("describe = %+v, %v, want not_tested probe_error without a certificate", got, chain)
+		}
+		// The address did answer, which proves that the probe's IPv6 works.
+		if !d.reached {
+			t.Error("describe lost that the address was reached")
 		}
 	})
 
 	// Without its findings, a result would claim that nothing is wrong.
 	t.Run("while evaluating the findings", func(t *testing.T) {
 		// Ok without a certificate, which tryAddress never returns.
-		broken := []attempt{{status: StatusOK}}
-		ips := []netip.Addr{netip.MustParseAddr("8.0.0.1")}
-		if got, err := new(Checker).newResult(Request{}, testHost, time.Now(), DNS{Status: DNSOK}, ips, broken); err == nil {
+		broken := []described{withoutCertificate(netip.MustParseAddr("8.0.0.1"), StatusOK, "")}
+		if got, err := new(Checker).newResult(Request{}, testHost, time.Now(), time.Now(), DNS{Status: DNSOK}, broken); err == nil {
 			t.Errorf("newResult = %+v, want an error", got)
 		}
 	})

@@ -283,6 +283,9 @@ func TestCheckReportsFailure(t *testing.T) {
 
 	cannotSign := valid
 	cannotSign.PrivateKey = failingSigner{key}
+	// More than the probe reads, and less than crypto/tls accepts.
+	longChain := valid
+	longChain.Certificate = append(slices.Clone(valid.Certificate), certificateOfSize(t, 200<<10))
 	// More than crypto/tls accepts.
 	hugeChain := valid
 	hugeChain.Certificate = append(slices.Clone(valid.Certificate), slices.Repeat([][]byte{ca.root.Raw}, 262144/len(ca.root.Raw))...)
@@ -324,6 +327,9 @@ func TestCheckReportsFailure(t *testing.T) {
 		}), StatusTLSFailed, "certificate_unreadable", false},
 		{"chain over the size limit", serveTLS(t, &tls.Config{
 			Certificates: []tls.Certificate{ca.issue(t, manyNames, key)},
+		}), StatusTLSFailed, "chain_too_large", false},
+		{"handshake over the size limit", serveTLS(t, &tls.Config{
+			Certificates: []tls.Certificate{longChain},
 		}), StatusTLSFailed, "chain_too_large", false},
 		{"chain over the limit of crypto/tls", serveTLS(t, &tls.Config{
 			Certificates: []tls.Certificate{hugeChain},

@@ -74,9 +74,12 @@ func summarize(cert *x509.Certificate, host string) Certificate {
 func closestNames(names []string, host string) []string {
 	hostLabels := strings.Split(host, ".")
 	closeness := make(map[string]int, len(names))
+	// Reused, because a hostile certificate can hold 20,000 names.
+	single := &x509.Certificate{DNSNames: make([]string, 1)}
 	for _, name := range names {
 		// The rule for one name must be the rule for the whole certificate.
-		if (&x509.Certificate{DNSNames: []string{name}}).VerifyHostname(host) == nil {
+		single.DNSNames[0] = name
+		if single.VerifyHostname(host) == nil {
 			closeness[name] = len(hostLabels) + 1
 			continue
 		}

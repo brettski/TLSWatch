@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 )
 
 func TestRoutes(t *testing.T) {
@@ -15,11 +16,10 @@ func TestRoutes(t *testing.T) {
 		want               int
 	}{
 		{"health", http.MethodGet, "/health", http.StatusOK},
-		{"check is not implemented", http.MethodPost, "/v1/check", http.StatusNotImplemented},
 		{"check rejects GET", http.MethodGet, "/v1/check", http.StatusMethodNotAllowed},
 		{"unknown path", http.MethodGet, "/other", http.StatusNotFound},
 	}
-	h := newHandler("test")
+	h := newHandler("test", nil)
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
@@ -33,7 +33,7 @@ func TestRoutes(t *testing.T) {
 
 func TestHealthReportsVersion(t *testing.T) {
 	rec := httptest.NewRecorder()
-	newHandler("4f2a9c1").ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/health", nil))
+	newHandler("4f2a9c1", nil).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/health", nil))
 
 	var got struct{ Status, Version string }
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
@@ -41,5 +41,13 @@ func TestHealthReportsVersion(t *testing.T) {
 	}
 	if got.Status != "ok" || got.Version != "4f2a9c1" {
 		t.Errorf("GET /health = %+v, want status ok, version 4f2a9c1", got)
+	}
+}
+
+// The time to answer starts before the request is read.
+func TestServerWaitsForLongestCheck(t *testing.T) {
+	srv := newServer("", nil)
+	if limit := srv.ReadTimeout + 15*time.Second; srv.WriteTimeout <= limit {
+		t.Errorf("WriteTimeout = %v, want more than %v: the time to read a request and a full check", srv.WriteTimeout, limit)
 	}
 }

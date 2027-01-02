@@ -6,6 +6,7 @@ import (
 	"context"
 	"net/netip"
 	"sync"
+	"time"
 )
 
 // timeoutRetries is how often an address that timed out is tried again.
@@ -20,14 +21,16 @@ var ipv6References = []netip.AddrPort{
 }
 
 // tryAll checks every address and returns the outcomes in the same order. One
-// address failing does not affect the others.
-func tryAll(ctx context.Context, dial dialFunc, host string, addrs []netip.AddrPort) []attempt {
-	results := make([]attempt, len(addrs))
+// address failing does not affect the others. Each certificate is described as
+// soon as it is read, because keeping the chains of many checks until their end
+// would take more memory than an instance has.
+func (c *Checker) tryAll(ctx context.Context, host string, addrs []netip.AddrPort, now time.Time) []described {
+	results := make([]described, len(addrs))
 	var allowed []int
 	var hasIPv6 bool
 	for i, addr := range addrs {
 		if !isPublic(addr.Addr()) {
-			results[i] = attempt{status: StatusBlocked, reason: "address_not_public"}
+			results[i] = withoutCertificate(addr.Addr(), StatusBlocked, "address_not_public")
 			continue
 		}
 		allowed = append(allowed, i)
@@ -38,13 +41,16 @@ func tryAll(ctx context.Context, dial dialFunc, host string, addrs []netip.AddrP
 	defer cancel()
 	var ipv6Up <-chan bool
 	if hasIPv6 {
-		ipv6Up = testIPv6(ipv6Ctx, dial)
+		ipv6Up = testIPv6(ipv6Ctx, c.dial)
 	}
 
-	try := func(i int) attempt {
-		return orOnPanic(attempt{status: StatusNotTested, reason: "probe_error"}, func() attempt {
-			return tryAddress(ctx, dial, host, addrs[i])
+	try := func(i int) described {
+		var m meter
+		defer m.release()
+		a := orOnPanic(attempt{status: StatusNotTested, reason: "probe_error"}, func() attempt {
+			return tryAddress(ctx, c.dial, host, addrs[i], &m)
 		}, "host", host, "address", addrs[i])
+		return c.describe(host, addrs[i].Addr(), a, now)
 	}
 	tryEach(allowed, func(i int) { results[i] = try(i) })
 
@@ -57,7 +63,7 @@ func tryAll(ctx context.Context, dial dialFunc, host string, addrs []netip.AddrP
 	for range timeoutRetries {
 		var timedOut []int
 		for _, i := range allowed {
-			if results[i].status == StatusTimeout {
+			if results[i].endpoint.Status == StatusTimeout {
 				timedOut = append(timedOut, i)
 			}
 		}
@@ -65,14 +71,14 @@ func tryAll(ctx context.Context, dial dialFunc, host string, addrs []netip.AddrP
 			again := try(i)
 			// If only one attempt read a certificate, it says more. Otherwise
 			// the retry counts, unless it did not finish.
-			hadCert, hasCert := results[i].session != nil, again.session != nil
+			hadCert, hasCert := results[i].leaf != nil, again.leaf != nil
 			if hasCert != hadCert {
 				if hasCert {
 					results[i] = again
 				}
 				return
 			}
-			if again.status != StatusNotTested {
+			if again.endpoint.Status != StatusNotTested {
 				results[i] = again
 			}
 		})
@@ -96,10 +102,10 @@ func tryEach(indexes []int, try func(i int)) {
 
 // markUntestableIPv6 changes failed IPv6 addresses to not tested if the probe
 // has no working IPv6 connection of its own.
-func markUntestableIPv6(results []attempt, addrs []netip.AddrPort, ipv6Up <-chan bool) {
+func markUntestableIPv6(results []described, addrs []netip.AddrPort, ipv6Up <-chan bool) {
 	var unreached []int
 	for i, addr := range addrs {
-		if !addr.Addr().Is6() || results[i].status == StatusBlocked {
+		if !addr.Addr().Is6() || results[i].endpoint.Status == StatusBlocked {
 			continue
 		}
 		if results[i].reached {
@@ -111,7 +117,7 @@ func markUntestableIPv6(results []attempt, addrs []netip.AddrPort, ipv6Up <-chan
 		return
 	}
 	for _, i := range unreached {
-		results[i] = attempt{status: StatusNotTested, reason: "ipv6_unavailable"}
+		results[i] = withoutCertificate(addrs[i].Addr(), StatusNotTested, "ipv6_unavailable")
 	}
 }
 

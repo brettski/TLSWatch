@@ -40,7 +40,7 @@ One synchronous call, `POST /v1/check`, runs a complete check of one hostname an
 - **Invalid certificates must be readable.** Trust, hostname and dates are checked after the certificate is recorded, against a versioned root bundle, at the time in `started_at`.
 - **Old hosts must be readable.** The probe accepts TLS 1.0 and later. The result is the version negotiated, not a list of versions accepted.
 - **No session resumption.** Each check must receive the certificate again.
-- **Limits:** 3 seconds for DNS, 5 to connect, 5 for the handshake, 15 in total, with 8 addresses in parallel. An address that the total limit cuts off is `not_tested`.
+- **Limits:** 3 seconds for DNS, 5 to connect, 5 for the handshake, 15 in total, with 8 addresses in parallel. An address that the total limit cuts off is `not_tested`, and so is one that failed because the probe was too busy to read its certificate in time.
 - **One retry after a timeout:** an address that timed out is tried once more, after every address had its first attempt and within the total limit. Other failures are not retried. If only one attempt read a certificate, that attempt is reported. Otherwise the retry is reported, unless it ended as `not_tested`.
 - **Which addresses are skipped:** above 16 addresses, IPv4 and IPv6 are selected in turn, so that neither crowds out the other.
 - **Trust does not depend on the leaf's dates.** An expired leaf from a trusted issuer is `trusted` but not `in_date`. Every other certificate must be valid at the time of the check: an expired intermediate makes the chain untrusted, even if it expired after the leaf.
@@ -125,7 +125,8 @@ The example is illustrative and lists only the leaf certificate.
   | `no_addresses` | The name exists, and both lookups were answered without an address |
   | `lookup_failed` | No address was found, and at least one lookup timed out or returned an error, even if the other answered NXDOMAIN. Trying again may work |
 
-- **Rejected requests:** the body is `{"error": "<code>", "request_id": "<id>"}`. The codes are `invalid_request` (malformed body, unknown protocol or a `request_id` that is too long), `invalid_hostname`, `reserved_hostname` (see [Hostnames](#hostnames)) and `port_not_allowed`.
+- **Rejected requests:** HTTP 400, and the body is `{"error": "<code>", "request_id": "<id>"}`. The codes are `invalid_request` (a malformed body, one over 4 KiB, an unknown protocol or a `request_id` that is too long), `invalid_hostname`, `reserved_hostname` (see [Hostnames](#hostnames)) and `port_not_allowed`. `request_id` is empty if it is too long or the body could not be read. Fields that the probe does not know are ignored.
+- **Failed checks:** a fault of the probe that prevents a result gets HTTP 500 and the same body with the code `internal_error`.
 - **Endpoint status:** `ok`, `connect_failed`, `timeout`, `tls_failed`, `blocked` or `not_tested`. `ok` means a certificate was read, not that it is valid. It includes a host that ends the handshake because it requires a client certificate: it asked for one, then closed the connection or sent an alert that fits, such as `bad_certificate` or `handshake_failure`.
 - **Failed handshake after the certificate:** the status is `tls_failed`, `timeout` or, if the total limit cut it off, `not_tested`. The certificate fields are filled in if the certificate was read.
 - **Reason codes:** every status except `ok` has a `reason`.
@@ -254,7 +255,7 @@ The checker connects to hosts chosen by strangers. How these rules are enforced 
 - Refuse private, loopback, link-local, multicast, reserved and cloud metadata addresses, including IPv4 addresses embedded in IPv6.
 - Connect only to an address that passed this check.
 - Enforce the port allowlist, address cap and time limits.
-- Cap the chain at 100 KiB.
+- Cap the chain at 100 KiB, and everything a server sends in the handshake at 160 KiB. Only 8 handshakes at once, over all checks, may go beyond 6 KiB. Others wait.
 
 **At the edge, for the public page**
 
