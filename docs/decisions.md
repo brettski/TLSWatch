@@ -13,6 +13,24 @@ Entries dated before 2026-12-29 were added afterwards, from the design, pull req
 **Why:** the owner wants to verify at any time which version runs. The repository has no release numbers, and a commit names the exact code.
 **Rejected:** the commit that Go records by itself, because the image is built from `probe/`, without the Git history; an environment variable on the service, which can differ from the code in the image; a deploy that stops if the new revision reports another commit (owner).
 
+### 2027-01-01: The checker runs without a network
+
+**Type:** architecture · **Decided by:** owner
+
+The checker's Cloud Run service has no network attached, for now: this is a proof of concept.
+
+**Why:** in a test without Cloud NAT, all 24 IPv6 connections succeeded on eight instances, and none used the attached subnet ([test record](ipv6-test.md)). There is less to set up.
+**Rejected:** a dual-stack subnet with only private ranges sent through it, which added nothing.
+
+### 2027-01-01: A new instance does not test its own connections first
+
+**Type:** architecture · **Decided by:** owner
+
+A new checker instance accepts checks as soon as it listens.
+
+**Why:** the wait was proposed for a delay of 7 to 37 seconds, measured with Cloud NAT. Without it, the first connections worked within 0.1 seconds.
+**Rejected:** accepting checks only after the instance's own IPv4 and IPv6 connections work.
+
 ### 2027-01-01: The Google setup waits for new APIs
 
 **Type:** fix · **Decided by:** Claude, accepted on merge
@@ -678,6 +696,7 @@ The free checker runs without them. Both come with the later application.
 
 **Why:** cost.
 **Unresolved:** IPv6 without Cloud NAT is untested, and Google asks for a dedicated address for scanning. Both are open decisions in `plan.md`.
+**Superseded:** the IPv6 question, by 2027-01-01 "The checker runs without a network".
 
 ### 2026-12-29: Roadmap items for later
 
