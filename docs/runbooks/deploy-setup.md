@@ -30,9 +30,21 @@ Each step starts with where to do it. **Computer** is a terminal in your clone o
 
 **Check:** both `deploy` jobs are green, https://tlswatch.com shows the page, and the Cloud Run service sends all traffic to a revision named `probe-r...`.
 
-**5. Let a Worker call the probe**
+**5. Before the web can run checks**
 
-Not needed until the web calls the probe. Only one Worker has access: the one named last.
+The web deploy fails until Cloudflare Access is on.
+
+1. **Cloudflare dashboard,** Workers & Pages > `tlswatch-web` > Access: protect the Worker, for all traffic. Then limit the policy to your own email address: edit the application in Zero Trust.
+2. **Computer, in `web/`:** `npx wrangler d1 create tlswatch`. Answer no if it offers to change the configuration, and put the ID that it prints in `web/wrangler.jsonc`.
+3. **Computer, in `web/`:** `npx wrangler d1 migrations apply tlswatch --remote`
+4. **Cloudflare dashboard,** Turnstile: create a widget for the hostname `tlswatch.com`. Keep its site key for the page: it is public.
+5. **Computer, in `web/`:** `npx wrangler secret put TURNSTILE_SECRET`, then paste the secret key of the widget.
+
+**Check:** a private browser window on https://tlswatch.com shows a sign-in page, which refuses another email address.
+
+**6. Let a Worker call the probe**
+
+Until this is done, every check fails with `probe_failed`. Only one Worker has access: the one named last.
 
 1. **Repository on GitHub,** Actions: open the web deploy that added the `federated_credentials` binding. Its `wrangler deploy` step prints two IDs: `Issuer: https://oidc.cloudflare.com/accounts/ACCOUNT_ID/federated` and `Subject: worker:WORKER_ID`.
 2. **Cloud Shell:** `infra/setup-google.sh PROJECT_ID ACCOUNT_ID WORKER_ID`

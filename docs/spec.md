@@ -302,7 +302,7 @@ One record is stored for each request to check a hostname. Contact messages foll
 | Time and request id | Links the record to the probe result |
 | Visitor IP | Address that made the request |
 | Hostname | As sent by the page, cut at 256 characters, and as normalised. Empty if the body was refused with `invalid_request` |
-| Result | The full result in the format above |
+| Result | The full result in the format above. Empty for a cached answer, which has the id of the original check |
 | Outcome | `completed`, `cached`, `refused`, `limited` or `failed`. Empty until the request ends, which marks a check that was cut off |
 | Error code | The [code](#post-apicheck) sent to the visitor, if any |
 | Probe wait | Milliseconds from the call to the probe until its answer, or until the edge gave up. Empty if the probe was not called |
