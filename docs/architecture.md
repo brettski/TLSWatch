@@ -74,7 +74,7 @@ Routes 1 and 2 need no authentication code in the probe. Route 3 does, so it is 
 
 ## Web code
 
-`web/src/worker/` holds the API endpoints, `web/src/page/` the browser code, and `web/src/shared/` the result types and pure logic: the hostname syntax, the headline, the count and merging of findings, and their titles, meanings and fixes. The later application's alerts can then use the same logic and texts as the page. The first two may import `shared`, never each other, and there are no runtime dependencies. So far only `web/src/shared/` exists. There is no frontend framework: the page is plain HTML, CSS and browser TypeScript.
+`web/src/worker/` holds the API endpoints, `web/src/page/` the browser code, and `web/src/shared/` the result types and pure logic: the hostname syntax, the headline, the count and merging of findings, and their titles, meanings and fixes. The later application's alerts can then use the same logic and texts as the page. The first two may import `shared`, never each other, and there are no runtime dependencies. So far only `web/src/shared/` exists. Go and TypeScript read the same cases from `testdata/`: `hostnames.json`, and `results.json` with one result for each row of [Findings](outcomes.md#findings) and what the page says about it. There is no frontend framework: the page is plain HTML, CSS and browser TypeScript.
 
 ## Network
 

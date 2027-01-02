@@ -40,7 +40,7 @@ A test exists to catch a specific regression. Before writing one, state the beha
 - Use real TLS handshakes against local servers on loopback, not a faked `tls.Conn`. The minimum set is in "Build order and acceptance", step 2, of `docs/plan.md`.
 - Generate certificates in the test. Do not commit keys.
 - Pass the current time into validation, so that expiry tests do not depend on the date.
-- Files of test cases shared with the web (see step 5 in `docs/plan.md`) hold results, not encoded certificates or keys. Generate those, and compare the findings without their fingerprints.
+- Files of test cases shared with the web (see step 5 in `docs/plan.md`) hold results, not encoded certificates or keys. Generate those, and compare fingerprints by the labels that stand for them in the file.
 - No test may use public DNS or the internet. Supply the resolver.
 - The probe refuses loopback addresses, so tests replace the unexported `dial` function, which maps public addresses to local servers. Vetting stays on in every test. Never add a flag, environment variable or request field that turns it off.
 - Test the real vetting rules separately, with one case for each blocked range, including IPv4 embedded in IPv6.

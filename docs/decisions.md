@@ -4,6 +4,17 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2027-01-02: The page's logic and texts
+
+**Type:** feature · **Decided by:** owner (build step 5); the details by Claude, accepted on merge
+
+- `web/src/shared/` checks a result of the probe, and turns it into the band, the headline, the lines below it, the entries and the statuses of [`outcomes.md`](outcomes.md).
+- `testdata/results.json` has one result for each row of the findings. Go checks that the probe gives those findings, TypeScript what the page says. A Go test fails if a code or cause has no case.
+- **When no address is `ok`:** two gaps are closed. If every address is `not_tested`, the headline says that the fault is ours, even if there is also an unknown problem. A new last row covers anything else.
+- **Small rules** that were missing: plural fixes, when a common name already holds the organization, and a certificate that the result leaves out.
+
+**Why:** the two headlines for no `ok` address could both apply, and some results matched no row.
+
 ### 2027-01-02: Read the hostname from what a visitor types
 
 **Type:** feature · **Decided by:** owner (build step 5); the details by Claude, accepted on merge
