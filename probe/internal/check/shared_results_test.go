@@ -69,6 +69,10 @@ func TestSharedResults(t *testing.T) {
 		})
 		for _, f := range tt.Result.Findings {
 			covered[strings.TrimSpace(f.Code+" "+f.Cause)] = true
+			covered[f.Code] = true
+			if f.Code == "cert_expired" && f.NewerLeafSHA256 != "" {
+				covered["cert_expired, replaced elsewhere"] = true
+			}
 		}
 	}
 	checkCovered(t, covered)
@@ -78,12 +82,8 @@ func TestSharedResults(t *testing.T) {
 // out, because the page's text for it would then be untested.
 func checkCovered(t *testing.T, covered map[string]bool) {
 	t.Helper()
-	want := []string{"dns_name_not_found", "dns_no_addresses", "dns_lookup_failed"}
-	for _, code := range findingCodes {
-		if code != "chain_untrusted" && code != "endpoint_failed" && code != "all_endpoints_failed" {
-			want = append(want, code)
-		}
-	}
+	want := []string{"dns_name_not_found", "dns_no_addresses", "dns_lookup_failed", "cert_expired, replaced elsewhere"}
+	want = append(want, findingCodes...)
 	for _, cause := range findingCauses {
 		switch cause {
 		case causeSelfSigned, causeIncomplete, causeLikelyIncomplete, causeExpiredIntermediate, causeOther:

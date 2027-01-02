@@ -72,6 +72,25 @@ test("leaves out the details of a certificate that the result omits", () => {
   ).toEqual([["Browsers show visitors a security warning."]]);
 });
 
+test("does not guess the days if an older certificate is left out", () => {
+  const older = cases.find(
+    (c) => c.name === "several older certificates that expire soon",
+  );
+  const result = parsed(older?.result);
+  result.certificates.delete("sooner");
+  const problems = problemsOf(result);
+  expect(summarize(result, problems).headline).toBe(
+    "2 of 3 addresses serve an older certificate that expires soon.",
+  );
+  result.certificates.clear();
+  expect(problems.map((p) => problemText(p, result).meanings)).toEqual([[]]);
+});
+
+test("does not say what was checked if no address was ok", () => {
+  const untested = cases.find((c) => c.name === "every address not tested");
+  expect(summarize(parsed(untested?.result), []).onlyThisName).toBe("");
+});
+
 test("ignores unknown fields of a newer minor version", () => {
   expect(
     parseResult({ ...valid?.result, schema_version: "1.7", added: {} }),
@@ -80,6 +99,7 @@ test("ignores unknown fields of a newer minor version", () => {
 
 test.each([
   ["another major version", { schema_version: "2.0" }],
+  ["a major version that starts with 1", { schema_version: "10.0" }],
   ["no findings", { findings: undefined }],
   ["a finding without addresses", { findings: [{ code: "cert_expired" }] }],
   ["an invalid date", { started_at: "soon" }],

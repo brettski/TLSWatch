@@ -180,8 +180,7 @@ function readCertificate(data: unknown): Certificate {
   return {
     subject: readName(certificate.subject),
     issuer: readName(certificate.issuer),
-    // The probe sends null for a certificate without names.
-    names: list(certificate.names ?? []).map(text),
+    names: list(certificate.names).map(text),
     names_omitted: count(certificate.names_omitted ?? 0),
     not_before: date(certificate.not_before),
     not_after: date(certificate.not_after),

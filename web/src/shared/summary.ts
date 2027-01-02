@@ -133,11 +133,14 @@ function predicate(
     case "older_cert_served":
       return `${serve} an older certificate.`;
     case "older_expiring_soon": {
-      const days = problem.parts.flatMap((part) => {
-        const leaf = result.certificates.get(part.leaf_sha256);
-        return leaf ? [daysBetween(result.started_at, leaf.not_after)] : [];
-      });
-      return days.length > 0
+      const leaves = problem.parts.flatMap(
+        (part) => result.certificates.get(part.leaf_sha256) ?? [],
+      );
+      const days = leaves.map((leaf) =>
+        daysBetween(result.started_at, leaf.not_after),
+      );
+      // One that the result leaves out could be the earliest.
+      return leaves.length === problem.parts.length
         ? `${serve} an older certificate that expires in ${formatDays(Math.min(...days))}.`
         : `${serve} an older certificate that expires soon.`;
     }
@@ -301,7 +304,7 @@ function factsOf(result: CheckResult, problems: readonly Problem[]): string[] {
       `${skipped} ${skipped === 1 ? "was" : "were"} skipped, because we check at most ${result.endpoints.length}.`,
     );
   }
-  if (problems.some((p) => p.kind === "dns_partial")) {
+  if (result.dns.status === "partial") {
     facts.push(failedLookup(result));
   }
   return facts;

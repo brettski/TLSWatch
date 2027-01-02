@@ -29,7 +29,7 @@ export function problemText(
   const meanings = problem.parts.map((part) => meaning(part, result));
   return {
     title: titles[problem.kind],
-    meanings: [...new Set(meanings)],
+    meanings: [...new Set(meanings)].filter((text) => text !== ""),
     fix: fix(problem, result.hostname),
   };
 }
