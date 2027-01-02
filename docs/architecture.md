@@ -83,12 +83,31 @@ GitHub Actions checks, builds and deploys the probe and the web, each on its own
 - **Artifacts:** the probe's container image, and the built Worker with its static files. What was checked is what goes live.
 - **One deploy at a time** for each part. If one fails, the version before it keeps serving.
 - **Probe:** a new revision starts without traffic. It gets all traffic only after it refuses a caller without a token, reports that it is healthy and answers a check. Until `POST /v1/check` is built, the expected answer is 501.
-- **Execution environment:** every deploy sets the second generation of Cloud Run, the only one in which outbound IPv4 and IPv6 were tested. No network is attached to the service.
 - **Sign-in to Google:** [Workload Identity Federation](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines), with no stored key. It accepts only this repository, by its numeric ID, on `main`, in the `production` environment, for a push or a run started by hand. The account can deploy and call this one service, push images, and nothing else.
 - **Sign-in to Cloudflare:** a stored API token that can change only this one Worker, readable only by jobs on `main`. No sign-in without a stored token was found for `wrangler`.
 - **Pull requests** run the checks. They get no secrets and cannot deploy.
 - **Database changes** may only add, because a rollback of the web does not undo them.
 - **Scaling:** no instance is kept warm, so the first check after a quiet period also waits for a new instance.
+
+### Settings
+
+Settings live in the repository and change by pull request. Each deploy applies them again, so a change made in a console is lost.
+
+| Settings of | File |
+| --- | --- |
+| The Cloud Run service, each value with its reason | `.github/workflows/probe-deploy.yml` |
+| The Worker: bindings, variables, addresses, logs | `web/wrangler.jsonc` |
+| The Google project: accounts, roles, sign-in, image repository | `infra/setup-google.sh`, run by hand |
+
+Cloud Run uses its second generation environment, the only one in which outbound IPv4 and IPv6 were tested, with no network attached. A setting that the deploy does not name keeps its value, so add it there before using it.
+
+**Set by hand,** because the deploy must not have the rights for it, or has no command for it:
+
+- **Secrets:** the Cloudflare token, and later those of the Worker.
+- **Google:** the project, its billing, and running the setup script. The deployer cannot change who may call the probe, but each deploy checks that a stranger cannot.
+- **Cloudflare:** the account, the first deploy of the Worker, and later the domain.
+- **GitHub:** the ruleset, the `production` environment, the approval of outside contributors, and the variables, `DEPLOY_ENABLED` included.
+- **Rollback:** done by hand because it is urgent, then followed by a revert.
 
 ## Storage
 

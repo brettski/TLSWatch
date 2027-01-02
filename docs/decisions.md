@@ -4,6 +4,18 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2027-01-01: Service settings live in the repository (GitOps)
+
+**Type:** process · **Decided by:** owner; the values and the exceptions by Claude, accepted on merge
+
+Settings such as CPU and memory change by pull request, and each deploy applies them. [`architecture.md`](architecture.md#settings) says where each one is, and what is still set by hand.
+
+- **Cloud Run:** second generation, 1 CPU, 512 MiB, 20 requests for each instance, a 30-second timeout, 0 to 2 instances, and no network. Google's defaults would allow 80 requests, 5 minutes and 100 instances.
+- **Worker:** its `workers.dev` address is on. Addresses for single versions are off, because an old version would stay reachable after a fix.
+
+**Why:** a change is reviewed, has a history and can be reverted, and nobody has to tune a service in a console.
+**Rejected:** a service file in YAML, because applying it also sets the traffic, which the deploy moves only after its check; workflow inputs, which help when several services share a template.
+
 ### 2027-01-01: One build template for each part, called by its PR and deploy workflows
 
 **Type:** tooling · **Decided by:** owner; the keyless sign-in, the check of a new revision and the details below on Claude's proposal
@@ -19,14 +31,6 @@ The probe and the web each have a build template, a pull request workflow and a 
 
 **Why:** path filters and templates are the standard way in GitHub Actions. Development is trunk-based, so merged code is ready to go live; if it is not, a test is missing. This is a small free checker, so a short time with a general entry is acceptable.
 **Rejected:** one workflow that deploys the web before the probe and finds out with scripts what changed; the deploy tools of Cloudflare and Google, which are two more places to manage; an approval before each deploy.
-
-### 2026-12-31: Set the second generation execution environment
-
-**Type:** architecture · **Decided by:** Claude, accepted on merge
-
-The setup and every deploy set it, with no network attached to the service.
-
-**Why:** if it is not set, Cloud Run chooses, and outbound IPv4 and IPv6 without Cloud NAT were tested only there.
 
 ### 2026-12-31: Record how long the probe took to answer
 

@@ -91,12 +91,12 @@ step "Service accounts"
 ensure_account "$RUNTIME" "Probe, without any role"
 ensure_account "$DEPLOYER" "Deploys the probe from GitHub Actions"
 
+# Its other settings are in probe-deploy.yml, and come with the first deploy.
 step "Cloud Run service"
 if ! gcloud run services describe "$SERVICE" --region "$REGION" >/dev/null 2>&1; then
   retry gcloud run deploy "$SERVICE" --region "$REGION" \
     --image us-docker.pkg.dev/cloudrun/container/hello \
-    --execution-environment gen2 \
-    --service-account "$runtime" --no-allow-unauthenticated --max 2
+    --service-account "$runtime" --no-allow-unauthenticated
 fi
 
 step "Roles of the deployer"
