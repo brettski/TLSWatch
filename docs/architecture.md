@@ -92,7 +92,7 @@ Measurements are in the [IPv6 test record](ipv6-test.md).
 
 ## Deployment
 
-GitHub Actions checks, builds and deploys the probe and the web, each on its own. Procedures: [set up](runbooks/deploy-setup.md), [deploy](runbooks/deploy.md), [roll back](runbooks/roll-back.md).
+GitHub Actions checks, builds and deploys the probe and the web, each on its own. Procedures: [set up](runbooks/deploy-setup.md), [deploy](runbooks/deploy.md), [roll back](runbooks/roll-back.md), [respond to alerts](runbooks/respond-to-alerts.md), [monthly update](runbooks/monthly-update.md).
 
 | Workflow in `.github/workflows/` | Runs on | Does |
 | --- | --- | --- |

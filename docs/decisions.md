@@ -4,6 +4,15 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2027-01-02: A monthly update of the probe
+
+**Type:** process · **Decided by:** Claude, accepted on merge
+
+Once a month, the trusted roots are updated, the blocked addresses and reserved names are compared with their registries, and the probe is deployed even if nothing changed. The [runbook](runbooks/monthly-update.md) records up to which date each registry was compared.
+
+**Why:** nothing announces a new list, and four updates of the roots appeared between 2026-10-20 and 2026-12-21. The running probe keeps the Go version it was built with, and the weekly scan cannot see that, because it uses the newest one.
+**Rejected:** Dependabot, which was stopped on 2026-12-24.
+
 ### 2027-01-02: The page's logic and texts
 
 **Type:** feature · **Decided by:** owner (build step 5); the details by Claude, accepted on merge

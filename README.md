@@ -15,7 +15,7 @@ TLSWatch checks which TLS certificate every host behind a hostname actually serv
 | [`docs/plan.md`](docs/plan.md) | Status, build order, open decisions and backlog |
 | [`docs/ipv6-test.md`](docs/ipv6-test.md) | Cloud Run IPv6 test record |
 | [`docs/decisions.md`](docs/decisions.md) | Decision log: what changed, when and why |
-| [`docs/runbooks/`](docs/runbooks) | Operating procedures: set up, deploy, roll back |
+| [`docs/runbooks/`](docs/runbooks) | Operating procedures: set up, deploy, roll back, respond to alerts, monthly update |
 | [`infra/`](infra) | Setup script for the Google Cloud project |
 | [`probe/`](probe) | Probe service: Go, on Google Cloud Run |
 | [`web/`](web) | Page and edge API: Cloudflare Worker, TypeScript |
