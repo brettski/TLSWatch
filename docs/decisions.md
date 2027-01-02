@@ -8,9 +8,9 @@ Entries dated before 2026-12-29 were added afterwards, from the design, pull req
 
 **Type:** fix · **Decided by:** Claude, accepted on merge
 
-On a new project, `infra/setup-google.sh` stopped at the image repository with `SERVICE_DISABLED`, although it had just turned that API on. It now tries every step that creates or changes something again, for about 3 minutes.
+On a new project, `infra/setup-google.sh` stopped at the image repository with `SERVICE_DISABLED`, although it had just turned that API on. After the APIs are on, it now tries each step again for about 3 minutes, and looks on every try whether the thing already exists.
 
-**Why:** Google needs up to a few minutes before a new API works everywhere. No automatic test covers the script; it was run against a stand-in for `gcloud` that refuses each command at first.
+**Why:** Google needs up to a few minutes before a new API works everywhere. It had accepted the request and refused only the question whether it was done, so a plain second create would fail with `ALREADY_EXISTS`. No automatic test covers the script; it was run against a stand-in for `gcloud` that refuses commands at first, and one whose creates work but report an error.
 
 ### 2027-01-01: Service settings live in the repository (GitOps)
 
