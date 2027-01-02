@@ -18,18 +18,14 @@ Steps 1 to 3 are complete. Step 4, the probe service, is built. The rest of its 
    - **Zoom:** at 200% and 400%, nothing is cut off and the page does not scroll sideways.
    - **WCAG scan:** an automated scan for level A and AA, contrast included, finds nothing.
    - **Turnstile:** the bot check is tested on the deployed page, by keyboard and at each zoom level, because it is not in the mockup.
-6. **Public release:** rate limits, the daily totals, automatic deletion, the privacy statement, the terms of use and the opt-out are verified first. The privacy statement says that a message sent from a result links to the record of that check, which includes the visitor's IP address. A message sent without a check stores no IP address.
+6. **Public release:** rate limits, the daily totals, automatic deletion, the privacy statement, the terms of use and the opt-out are verified first. Cloudflare Access is removed last. The privacy statement says that a message sent from a result links to the record of that check, which includes the visitor's IP address. A message sent without a check stores no IP address.
 
 ## Open decisions
 
-- [ ] Set the time limit for the web's call to the probe. It must be longer than the probe's 15 seconds plus any start-up delay. Blocks step 5.
 - [ ] Define how a site owner asks for an opt-out, how we confirm that the hostname is theirs, how it is removed, which names are too broad, such as `co.uk`, and what is stored and for how long. The privacy statement covers it. Blocks step 6.
 - [ ] Set the retention period for request records and contacts (90 days proposed for request records).
-- [ ] Define `POST /api/check` and the endpoint for contact messages: request fields, response, and the status code and message for refused, limited and failed requests. A request id sent with a message comes from the browser, so it proves nothing. Blocks step 5.
 - [ ] Set the numbers for the per-visitor and per-hostname limits, the limits on messages and their length, the daily totals and the instance cap. Blocks step 6.
-- [ ] Confirm the request record and contact fields marked proposed. Blocks step 5.
 - [ ] Settle the launch email list: launch email only (proposed) or product news too; whether an address is confirmed by an emailed link before it is added (proposed), which needs a service that sends email; and how people unsubscribe. Blocks step 6.
-- [ ] Keep strangers off the deployed page between steps 5 and 6, when checks work but the limits do not exist yet. Proposed: Cloudflare Access in front of it until the public release. Blocks step 5.
 - [ ] Find whether Google counts these checks as scanning. If it does, the checker [needs a dedicated address](https://docs.cloud.google.com/run/docs/configuring/static-outbound-ip), which conflicts with running it without one. Blocks step 6.
 
 ## Backlog

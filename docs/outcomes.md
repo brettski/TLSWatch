@@ -199,7 +199,7 @@ If any address is `not_tested` and none failed, the page offers Try again.
 
 ## Checks that did not run
 
-There is no result and no finding. The status codes and the response belong to `POST /api/check`, which is an [open decision](plan.md#open-decisions).
+There is no result and no finding. The status codes are under [`POST /api/check`](spec.md#post-apicheck).
 
 | When | What the visitor reads | Shown |
 | --- | --- | --- |
@@ -212,6 +212,7 @@ There is no result and no finding. The status codes and the response belong to `
 | The bot check, a limit or the opt-out could not be verified | This check did not run. The fault is ours, not your site's. Try again later. | Band |
 | The hostname has opted out | This check did not run. The owner of this hostname asked us not to check it. | Band |
 | The probe did not answer, or rejected our own call (`invalid_request`, `port_not_allowed`) | This check did not run. The fault is ours, not your site's. Try again in a minute. | Band |
+| The browser got no answer from us | This check did not run. Your browser could not reach TLSWatch. Check your connection, then try again. | Band |
 
 Two messages do not stop a check:
 

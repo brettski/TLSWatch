@@ -219,6 +219,70 @@ The link to the source is on the page. The third point reads correctly before an
 
 The page states the region and time of the check. How the page looks is in [`visual-design.md`](visual-design.md).
 
+## Web API
+
+Both endpoints take JSON (`Content-Type: application/json`) and answer JSON. A new `request_id` (a UUID made by the Worker) is in every answer.
+
+### `POST /api/check`
+
+| Request field | Meaning | Limit |
+| --- | --- | --- |
+| `hostname` | As typed; a URL is allowed, and the Worker reduces it | 2,048 characters |
+| `turnstile_token` | From the bot check | 2,048 characters |
+
+**Answer, HTTP 200:**
+
+```json
+{ "request_id": "<uuid>", "cached_seconds": null, "result": { "schema_version": "1.0" } }
+```
+
+- `result` is the probe's result, unchanged except for its `request_id`.
+- `cached_seconds` is the age of a cached result, counted by the Worker because the visitor's clock can be wrong. It is `null` for a new check.
+- In a cached result, `request_id` is replaced by that of the current request, so nobody sees the id of another visitor's check. The record keeps the original id.
+- The page words the headline and findings from `result`.
+
+**Errors:** `{ "error": "<code>", "request_id": "<uuid>" }`
+
+| HTTP | `error` | When | Built in step |
+| --- | --- | --- | --- |
+| 400 | `invalid_request` | Malformed body, a missing field, or a field over its limit | 5 |
+| 400 | `invalid_hostname` | From the Worker or the probe | 5 |
+| 400 | `reserved_hostname` | From the probe | 5 |
+| 403 | `bot_check_failed` | Turnstile refused the token, or it was used or expired | 5 |
+| 403 | `hostname_opted_out` | The owner opted out | 6 |
+| 429 | `visitor_limit` | Too many checks from this network | 6 |
+| 429 | `hostname_limit` | This hostname was checked too often | 6 |
+| 429 | `daily_limit` | The daily total is reached | 6 |
+| 503 | `control_unavailable` | The bot check, a limit or the opt-out could not be verified | 5 (bot check), 6 (rest) |
+| 503 | `probe_failed` | No answer in 25 seconds, unreachable, an error, an unreadable result, or our own call was rejected | 5 |
+| 500 | `internal_error` | A fault of the Worker itself | 5 |
+
+- A 429 has a `Retry-After` header in seconds.
+- Each code maps to one row of "Checks that did not run" in [`outcomes.md`](outcomes.md#checks-that-did-not-run). `internal_error` and a code the page does not know use the text for the probe failure. `invalid_request` uses the same text, because only a fault in our page sends one.
+
+### `POST /api/contact`
+
+| Request field | Required | Limit |
+| --- | --- | --- |
+| `email` | Yes | 254 characters, with an `@` between two parts |
+| `name` | No | 100 characters |
+| `message` | Yes, unless `launch_email` is true | 2,000 characters |
+| `launch_email` | Yes | `true` or `false` |
+| `request_id` | No, only when sent from a result | A UUID, otherwise `invalid_request` |
+| `turnstile_token` | Yes | 2,048 characters |
+
+**Answer, HTTP 200:** `{ "request_id": "<uuid>" }`, only after the message is saved.
+
+| HTTP | `error` | When | Built in step |
+| --- | --- | --- | --- |
+| 400 | `invalid_request` | Malformed body, or a missing or too long field. The page checks the same rules first | 5 |
+| 400 | `invalid_email` | The address has the wrong form | 5 |
+| 403 | `bot_check_failed` | As above | 5 |
+| 429 | `visitor_limit`, `daily_limit` | Too many messages | 6 |
+| 503 | `control_unavailable` | The bot check or a limit could not be verified | 5 (bot check), 6 (limits) |
+| 503 | `not_saved` | The message could not be stored | 5 |
+| 500 | `internal_error` | A fault of the Worker itself | 5 |
+
 ## Request records and contacts
 
 One record is stored for each request to check a hostname. Contact messages follow their own rules, at the end of this section. The probe stores nothing. Storage is described in [Architecture](architecture.md#storage).
@@ -229,19 +293,19 @@ One record is stored for each request to check a hostname. Contact messages foll
 | Visitor IP | Address that made the request |
 | Hostname | As entered, and as normalised |
 | Result | The full result in the format above |
-| Outcome (proposed) | Completed, served from cache, limited, refused or failed |
-| Probe wait (proposed) | Milliseconds from the call to the probe until its answer, or until the edge gave up. Empty if the probe was not called |
-| Failure cause (proposed) | If the outcome is failed: the probe did not answer in time, could not be reached, or answered with an error |
-| Country, browser, referring page (proposed) | Context about the visit |
-| Delete-after date (proposed) | Drives automatic deletion |
+| Outcome | `completed`, `cached`, `refused`, `limited` or `failed`. Empty until the request ends, which marks a check that was cut off |
+| Error code | The [code](#post-apicheck) sent to the visitor, if any |
+| Probe wait | Milliseconds from the call to the probe until its answer, or until the edge gave up. Empty if the probe was not called |
+| Failure cause | If the outcome is `failed`: `timeout`, `unreachable` or `error` |
+| Country and browser | The browser is the `User-Agent` header, cut at 512 characters |
 
 - **A failed check still leaves a record.** A failed write never blocks the visitor.
 - **Correlation:** the edge creates one request id for each request. It appears in the request record, the probe call, the probe logs, the result and the record of any message sent from that result. A cached answer also stores the id of the original check.
 - **Start-up delay:** the probe wait minus the result's `duration_ms` is the time that the visitor waited outside the check itself. It shows how often, and for how long, a new instance delays a visitor.
 - **Refused requests:** every request that reaches the edge code is recorded, including refused ones, to support troubleshooting and abuse analysis.
-- **Retention:** records are deleted automatically past their date. The proposed period is 90 days.
+- **Retention:** records are deleted automatically once they are older than the retention period, counted from their time. The proposed period is 90 days.
 - **Privacy:** IP addresses and contact details can be personal data under laws such as the GDPR. The page needs a privacy statement that covers what is stored, why and for how long, including how long deleted rows [stay recoverable](architecture.md#storage).
-- **Contacts:** stored with the time, the request id if the message was sent from a result, and whether the visitor asked for the launch email. Sending the form is the request to be contacted, so there is no separate box to agree to storage. A note beside the button says what is stored and links to the privacy statement. Proposed fields are email, name (optional) and a message (optional).
+- **Contacts:** stored with the time, the request id if the message was sent from a result, and whether the visitor asked for the launch email. Sending the form is the request to be contacted, so there is no separate box to agree to storage. A note beside the button says what is stored and links to the privacy statement. The fields and their limits are under [`POST /api/contact`](#post-apicontact).
   - **Visitor IP:** not stored with the message. It is used only to count messages for the limit, and is dropped when that limit's period ends.
   - **Sent means stored.** The page says that a message was sent only after it is saved. If saving fails, it says that it was not sent.
   - **A refused message** leaves nothing stored except the count for the limit.

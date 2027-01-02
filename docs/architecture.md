@@ -101,7 +101,7 @@ GitHub Actions checks, builds and deploys the probe and the web, each on its own
 - **Sign-in to Google:** [Workload Identity Federation](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines), with no stored key. It accepts only this repository, by its numeric ID, on `main`, in the `production` environment, for a push or a run started by hand. The account can deploy and call this one service, push images, and nothing else.
 - **Sign-in to Cloudflare:** a stored API token that can change only this one Worker, readable only by jobs on `main`. No sign-in without a stored token was found for `wrangler`.
 - **Pull requests** run the checks. They get no secrets and cannot deploy.
-- **Database changes** may only add, because a rollback of the web does not undo them.
+- **Database changes** are files in the repository, applied by hand before the merge, because Cloudflare lists [D1 rights](https://developers.cloudflare.com/fundamentals/api/reference/permissions/) only for the whole account, and the deploy token must not read visitor data. They may only add, because a rollback of the web does not undo them.
 - **Scaling:** no instance is kept warm, so the first check after a quiet period also waits for a new instance.
 
 ### Settings
@@ -122,6 +122,7 @@ Cloud Run uses its second generation environment: a full Linux kernel in a micro
 - **Google:** the project, its billing, and running the setup script. The deployer cannot change who may call the probe, but each deploy stops if a call without a token is not refused. Running the script again makes the service private and removes every caller it does not name.
 - **Cloudflare:** the account, the first deploy of the Worker, and its domain, `tlswatch.com`, because the token of the deploy may not set it. No deploy notices a domain that was added or removed by hand.
 - **GitHub:** the ruleset, the `production` environment, the approval of outside contributors, and the variables, `DEPLOY_ENABLED` included.
+- **Cloudflare Access and database changes.**
 - **Rollback:** done by hand because it is urgent, then followed by a revert.
 
 ## Storage
@@ -129,12 +130,15 @@ Cloud Run uses its second generation environment: a full Linux kernel in a micro
 The edge writes to Cloudflare D1. It already knows the visitor and receives the full probe result, so the probe stores nothing.
 
 - **Write path:** the edge saves the request before it calls the probe, then adds the result to the same record. A failed or timed-out check therefore still leaves a record. A failed write is logged.
+- **Cache:** the last complete result for the hostname in D1, if it is under 60 seconds old. There is no second store.
 - **Access:** the edge reaches D1 through a binding in its configuration, with no stored key. The probe holds no Cloudflare credentials.
 - **Tables:** contacts and opted-out hostnames are each kept in a table separate from request records.
 - **Capacity:** a completed check writes at least two rows, and indexes add more. Estimated record sizes, before index overhead, are 0.5 KB for a refused request, 3 to 7 KB for a check of 2 to 8 addresses, and 17 KB at the 16-address limit. The probe limits a result to [256 KiB](spec.md#result-format), well under the 2 MB that D1 allows for a row. An alert on daily usage precedes the [D1 plan limits](https://developers.cloudflare.com/d1/platform/limits/).
-- **Deletion:** D1's documentation shows no automatic expiry, so a scheduled job deletes records past their date. Deleted rows stay recoverable through D1's [point-in-time recovery](https://developers.cloudflare.com/d1/platform/limits/) for 7 days on the free plan and 30 on the paid plan.
+- **Deletion:** D1's documentation shows no automatic expiry, so a scheduled job deletes records older than the retention period. Deleted rows stay recoverable through D1's [point-in-time recovery](https://developers.cloudflare.com/d1/platform/limits/) for 7 days on the free plan and 30 on the paid plan.
 
 ## Security
+
+- **Until the public release,** [Cloudflare Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) covers the whole Worker and admits only the owner, because the limits do not exist yet. It is set before the first version that can run checks goes live.
 
 Target safety is enforced in the probe, and volume is limited at the edge. Only the probe can refuse private addresses, because the edge never resolves a hostname. The edge repeats the hostname syntax, because it needs the normalised name for its limits, cache, opt-outs and records, and one shared file of test cases keeps the two equal.
 
@@ -144,6 +148,7 @@ Target safety is enforced in the probe, and volume is limited at the edge. Only 
 - **Certificate fields** are untrusted text, in the page and in logs.
 - **Bot check:** Cloudflare Turnstile. Tokens [last 5 minutes, are single-use and must be validated on the server](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/).
 - **Counters:** the Workers rate limiter is [approximate, counts per location, and is not recommended with IP addresses as keys](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/). The per-IP limits and daily totals, for checks and for messages, therefore need a strict counter, such as a Durable Object.
+- **Time limit:** the edge waits 25 seconds for the probe: 15 for the check, and 10 for the sign-in and a cold start. Cloud Run ends a request at 30.
 - **Cost ceiling:** the daily total and a Cloud Run instance cap.
 - **Scanning rules:** Google directs [authorised scanning to a dedicated IP](https://docs.cloud.google.com/run/docs/configuring/static-outbound-ip) and warns that it may throttle or suspend a workload that scans from the shared address pool. The checker has no dedicated address. One hostname, one port and one handshake per address limit the exposure, but whether Google treats this as scanning is not known (see [Open decisions](plan.md#open-decisions)).
 
