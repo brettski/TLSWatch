@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# Tests verify-probe.sh. Needs curl and python3.
+# Tests verify-probe.sh. Needs curl, jq and python3.
 
 set -euo pipefail
 
@@ -26,6 +26,7 @@ cd "$work"
 # A stand-in for Cloud Run: /MODE/health and /MODE/v1/check.
 cat >server.py <<'PY'
 import http.server
+import json
 
 seen = {}
 
@@ -46,6 +47,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             status = 501 if self.command == "POST" and mode != "broken" else 500
         self.send_response(status)
         self.end_headers()
+        if path == "health":
+            version = "old" if mode == "outdated" else "new"
+            self.wfile.write(json.dumps({"status": "ok", "version": version}).encode())
 
     do_GET = do_POST = answer
 
@@ -65,7 +69,7 @@ done
 
 verify() {
   if NO_PROXY=127.0.0.1 no_proxy=127.0.0.1 TRIES=4 WAIT=0 ID_TOKEN="$2" \
-    "$here/verify-probe.sh" "http://127.0.0.1:$(cat port)/$1" >/dev/null 2>&1; then
+    "$here/verify-probe.sh" "http://127.0.0.1:$(cat port)/$1" new >/dev/null 2>&1; then
     echo passes
   else
     echo fails
@@ -76,6 +80,7 @@ same "good revision" passes "$(verify good secret)"
 same "revision that needs time" passes "$(verify slow secret)"
 same "open to everyone" fails "$(verify public secret)"
 same "unhealthy" fails "$(verify unhealthy secret)"
+same "another commit" fails "$(verify outdated secret)"
 same "check is broken" fails "$(verify broken secret)"
 same "token refused" fails "$(verify good other)"
 

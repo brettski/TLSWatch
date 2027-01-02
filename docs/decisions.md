@@ -4,6 +4,15 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2027-01-02: The health check reports the running version
+
+**Type:** feature · **Decided by:** owner; the commit as the version and the details below by Claude, accepted on merge
+
+`GET /health` of the probe returns the full hash of the commit it was built from. `vantage.probe_version` will hold the same value. A deploy stops before it gets traffic if the new revision reports another commit.
+
+**Why:** the owner wants to verify at any time which version runs. The repository has no release numbers, and a commit names the exact code.
+**Rejected:** the commit that Go records by itself, because the image is built from `probe/`, without the Git history; an environment variable on the service, which can differ from the code in the image.
+
 ### 2027-01-01: Service settings live in the repository (GitOps)
 
 **Type:** process · **Decided by:** owner, with the values of Cloud Run; the exceptions and the values of the Worker by Claude, accepted on merge

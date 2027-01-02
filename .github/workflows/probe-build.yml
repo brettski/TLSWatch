@@ -36,7 +36,7 @@ jobs:
       - run: go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...
       - run: go test -race ./...
       - run: ../.github/scripts/verify-probe-test.sh
-      - run: docker build --tag probe .
+      - run: docker build --build-arg VERSION="$GITHUB_SHA" --tag probe .
       - if: inputs.isForDeploy
         run: docker save --output image.tar probe
       - if: inputs.isForDeploy
