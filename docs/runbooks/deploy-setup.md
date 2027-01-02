@@ -20,7 +20,14 @@ Once, before the first deploy. Until the last step, the deploy jobs are skipped.
 3. Store it in the environment, not the repository: `gh secret set CLOUDFLARE_API_TOKEN --env production`
 4. `gh variable set CLOUDFLARE_ACCOUNT_ID --body ACCOUNT_ID`
 
-**4. Turn on**
+**4. Let a Worker call the probe**
+
+Not needed until the web calls the probe. Only one Worker has access: the one named last.
+
+1. Deploy the Worker with its `federated_credentials` binding. Wrangler prints the account ID in `Issuer` and the Worker ID in `Subject`.
+2. In Cloud Shell: `infra/setup-google.sh PROJECT_ID ACCOUNT_ID WORKER_ID`
+
+**5. Turn on**
 
 1. `gh variable set DEPLOY_ENABLED --body true`
 2. `gh workflow run web-deploy.yml` and `gh workflow run probe-deploy.yml`

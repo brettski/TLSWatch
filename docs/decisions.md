@@ -4,6 +4,15 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2027-01-02: The web signs in to the probe as its own account
+
+**Type:** architecture · **Decided by:** Claude, accepted on merge
+
+`infra/setup-google.sh` creates the service account `web-caller`, which may only call the probe. Given a Cloudflare account ID and a Worker ID, it lets that Worker act as the account, and removes the one named before.
+
+**Why:** the federated credentials binding needs an account to call a private Cloud Run service. The ID of a Worker exists only after its first deploy, so the script takes it as an argument.
+**Rejected:** reusing the deploy's account, which can also replace the probe; trusting every Worker of the Cloudflare account; the pool of GitHub Actions, because the two sign-ins have different rules.
+
 ### 2027-01-02: The probe answers checks over HTTP
 
 **Type:** feature · **Decided by:** owner; the details below by Claude, accepted on merge
