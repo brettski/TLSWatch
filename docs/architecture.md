@@ -83,7 +83,7 @@ GitHub Actions checks, builds and deploys the probe and the web, each on its own
 | `probe-deploy.yml`, `web-deploy.yml` | A push to `main` that changes that part, or by hand | Calls the build with `isForDeploy`, then deploys that artifact |
 
 - **Artifacts:** the probe's container image, and the built Worker with its static files. What was checked is what goes live.
-- **One deploy at a time** for each part. If one fails, the version before it keeps serving. One exception: Wrangler sets the addresses of the web after the new version is live, so a failure there leaves the new version serving.
+- **One deploy at a time** for each part. If one fails, the version before it keeps serving. One exception: Wrangler sets the `workers.dev` address and schedules of the web after the new version is live, so a failure there leaves the new version serving.
 - **Probe:** a new revision starts without traffic. It gets all traffic only after it refuses a caller without a token, reports that it is healthy and answers a check. Until `POST /v1/check` is built, the expected answer is 501.
 - **Sign-in to Google:** [Workload Identity Federation](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines), with no stored key. It accepts only this repository, by its numeric ID, on `main`, in the `production` environment, for a push or a run started by hand. The account can deploy and call this one service, push images, and nothing else.
 - **Sign-in to Cloudflare:** a stored API token that can change only this one Worker, readable only by jobs on `main`. No sign-in without a stored token was found for `wrangler`.
@@ -98,7 +98,7 @@ Settings live in the repository and change by pull request. Each deploy applies 
 | Settings of | File |
 | --- | --- |
 | The Cloud Run service, each value with its reason | `.github/workflows/probe-deploy.yml` |
-| The Worker: bindings, variables, addresses, logs | `web/wrangler.jsonc` |
+| The Worker: bindings, variables, logs, and the `workers.dev` and version addresses, both off | `web/wrangler.jsonc` |
 | The Google project: accounts, roles, sign-in, image repository | `infra/setup-google.sh`, run by hand |
 
 Cloud Run uses its second generation environment: a full Linux kernel in a microVM, and the only one in which outbound IPv4 and IPv6 were tested, with no network attached. Google [suggests the first](https://docs.cloud.google.com/run/docs/configuring/execution-environments) for a service that starts from zero, because it starts faster, so test it if cold starts are too slow. A setting that the deploy does not name keeps its value, so add it there before using it.
@@ -107,7 +107,7 @@ Cloud Run uses its second generation environment: a full Linux kernel in a micro
 
 - **Secrets:** the Cloudflare token, and later those of the Worker.
 - **Google:** the project, its billing, and running the setup script. The deployer cannot change who may call the probe, but each deploy stops if a call without a token is not refused. Running the script again makes the service private and removes every caller it does not name.
-- **Cloudflare:** the account, the first deploy of the Worker, and connecting a domain, because the token of the deploy may not. `wrangler.jsonc` names the domain too, and each deploy sends it again.
+- **Cloudflare:** the account, the first deploy of the Worker, and its domain, `tlswatch.com`, because the token of the deploy may not set it. No deploy notices a domain that was added or removed by hand.
 - **GitHub:** the ruleset, the `production` environment, the approval of outside contributors, and the variables, `DEPLOY_ENABLED` included.
 - **Rollback:** done by hand because it is urgent, then followed by a revert.
 
