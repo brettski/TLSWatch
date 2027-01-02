@@ -8,7 +8,7 @@ Entries dated before 2026-12-29 were added afterwards, from the design, pull req
 
 **Type:** feature · **Decided by:** owner; the commit as the version and the details below by Claude, accepted on merge
 
-`GET /health` of the probe returns the full hash of the commit it was built from. `vantage.probe_version` will hold the same value. It is for reference only: no build or deploy checks it (owner).
+`GET /health` of the probe returns the full hash of the commit it was built from. `vantage.probe_version` will hold the same value. It is there as a reference, and the deploy does not compare it (owner). The build starts the image once and compares it with the commit, because Go ignores a wrong name in the build flag without an error.
 
 **Why:** the owner wants to verify at any time which version runs. The repository has no release numbers, and a commit names the exact code.
 **Rejected:** the commit that Go records by itself, because the image is built from `probe/`, without the Git history; an environment variable on the service, which can differ from the code in the image; a deploy that stops if the new revision reports another commit (owner).
