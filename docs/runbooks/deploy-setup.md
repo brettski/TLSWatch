@@ -1,6 +1,6 @@
 # Set up the deploys
 
-Once, before the first deploy. Until the last step, the deploy jobs are skipped. How deploys work is in [Architecture](../architecture.md#deployment).
+Once, before the first deploy. Until step 4, the deploy jobs are skipped. How deploys work is in [Architecture](../architecture.md#deployment).
 
 Each step starts with where to do it. **Computer** is a terminal in your clone of `main`, with `gh` signed in. **Cloud Shell** is the terminal in the Google Cloud console, also in a clone of `main`.
 
@@ -23,19 +23,19 @@ Each step starts with where to do it. **Computer** is a terminal in your clone o
 4. **Computer:** store it in the environment, not the repository: `gh secret set CLOUDFLARE_API_TOKEN --env production`
 5. **Computer:** `gh variable set CLOUDFLARE_ACCOUNT_ID --body ACCOUNT_ID`
 
-**4. Let a Worker call the probe**
-
-Not needed until the web calls the probe. Only one Worker has access: the one named last.
-
-1. **Repository on GitHub,** Actions: open the web deploy that added the `federated_credentials` binding. Its `wrangler deploy` step prints two IDs: `Issuer: https://oidc.cloudflare.com/accounts/ACCOUNT_ID/federated` and `Subject: worker:WORKER_ID`.
-2. **Cloud Shell:** `infra/setup-google.sh PROJECT_ID ACCOUNT_ID WORKER_ID`
-
-**5. Turn on**
+**4. Turn on**
 
 1. **Computer:** `gh variable set DEPLOY_ENABLED --body true`
 2. **Computer:** `gh workflow run web-deploy.yml` and `gh workflow run probe-deploy.yml`
 
 **Check:** both `deploy` jobs are green, https://tlswatch.com shows the page, and the Cloud Run service sends all traffic to a revision named `probe-r...`.
+
+**5. Let a Worker call the probe**
+
+Not needed until the web calls the probe. Only one Worker has access: the one named last.
+
+1. **Repository on GitHub,** Actions: open the web deploy that added the `federated_credentials` binding. Its `wrangler deploy` step prints two IDs: `Issuer: https://oidc.cloudflare.com/accounts/ACCOUNT_ID/federated` and `Subject: worker:WORKER_ID`.
+2. **Cloud Shell:** `infra/setup-google.sh PROJECT_ID ACCOUNT_ID WORKER_ID`
 
 **If a deploy reports that the probe accepts a caller without a token:** run step 2 of Google Cloud again. It makes the service private.
 
