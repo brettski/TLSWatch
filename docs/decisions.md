@@ -11,6 +11,7 @@ Entries dated before 2026-12-29 were added afterwards, from the design, pull req
 `infra/setup-google.sh` creates the service account `web-caller`, which may only call the probe. Given a Cloudflare account ID and a Worker ID, it lets that Worker act as the account, and removes the one named before.
 
 **Why:** the federated credentials binding needs an account to call a private Cloud Run service. The ID of a Worker exists only after its first deploy, so the script takes it as an argument.
+A [test](architecture.md#sign-in-test) from a temporary Worker passed, so the other two routes are not needed.
 **Rejected:** reusing the deploy's account, which can also replace the probe; trusting every Worker of the Cloudflare account; the pool of GitHub Actions, because the two sign-ins have different rules.
 
 ### 2027-01-02: The probe answers checks over HTTP
