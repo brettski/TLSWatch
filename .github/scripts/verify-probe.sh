@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
 # Checks a new probe revision before it gets traffic: it must refuse a caller
-# without a token, be healthy, report the expected commit, and answer a check. ID_TOKEN holds the token.
+# without a token, be healthy, report the expected commit, and answer a check.
+# ID_TOKEN holds the token.
 #
 # Usage: ID_TOKEN=... verify-probe.sh URL COMMIT
 
