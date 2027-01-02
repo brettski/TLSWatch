@@ -23,11 +23,16 @@ flowchart TD
 
 In order of preference:
 
-1. **Cloudflare federated credentials binding.** It [attaches the ID token with no stored key](https://developers.cloudflare.com/workers/configuration/federated-credentials/google-cloud/). It works only with the standard Cloud Run URL. It has been in [open beta since 2026-12-16](https://blog.cloudflare.com/oidc-workers-bindings/) and is untested here.
+1. **Cloudflare federated credentials binding.** It [attaches the ID token with no stored key](https://developers.cloudflare.com/workers/configuration/federated-credentials/google-cloud/). It works only with the standard Cloud Run URL. It has been in [open beta since 2026-12-16](https://blog.cloudflare.com/oidc-workers-bindings/) and [works here](#sign-in-test).
+   - **Who is trusted:** one Worker, by its ID, and only its deployed version, not its previews. It acts as the service account `web-caller`, whose only right is to call the probe. `infra/setup-google.sh` sets this, and replaces the Worker that was named before.
 2. **Service account key.** The key is stored as a Cloudflare secret and exchanged for ID tokens. It needs restricted access and regular rotation.
 3. **HMAC-signed requests.** The page signs the timestamp, a one-time value and the request body with a shared secret, and the probe verifies them. The secret is never sent, and old or repeated requests are refused. Cloud Run must then accept public traffic, so strangers' requests reach the probe and are billed before it rejects them.
 
 Routes 1 and 2 need no authentication code in the probe. Route 3 does, so it is used only if both others fail.
+
+### Sign-in test
+
+On 2027-01-02 a [temporary Worker](https://github.com/brettski/tlswatch/tree/b255387b0773ef9a6448f1204037220c899a7311/experiments/worker-sign-in) called the deployed probe through route 1, with no stored key. The probe read `www.google.com` on 8 of 8 IPv4 and 8 of 8 IPv6 addresses. The call took 959 ms, of which the check took 43 ms. This is one run: how the other 916 ms divide between sign-in, network and the start of an instance was not measured.
 
 ## Probe
 
