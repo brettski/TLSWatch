@@ -219,6 +219,21 @@ Two messages do not stop a check:
 - **A pasted URL with a port other than 443:** the check runs, and the page says "Only port 443 is checked."
 - **A cached result:** the page gives its age beside the time of the check, such as "Checked 40 seconds ago".
 
+## Messages that were not sent
+
+Shown above Send. What was typed stays. The codes are under [`POST /api/contact`](spec.md#post-apicontact).
+
+| When | What the visitor reads |
+| --- | --- |
+| `invalid_email` | Your message was not sent. Enter a full email address, such as name@example.com. |
+| No message, and the launch box is not ticked | Your message was not sent. Write a message, or tick the box for the launch email. |
+| A name or message over its limit | Your message was not sent. Shorten it to 2,000 characters. For a name: "Shorten the name to 100 characters." |
+| `bot_check_failed` | Your message was not sent. We could not confirm that you are a person. Try again. |
+| `visitor_limit` | Your message was not sent. Too many messages came from your network. Wait a few minutes, then try again. |
+| `daily_limit` | Your message was not sent. We have reached our limit for today. Try again tomorrow. |
+| No answer from us | We could not confirm that your message was sent. Check your connection, then try again. |
+| Anything else | Your message was not sent. The fault is ours. Try again later. |
+
 ## When checking again can help
 
 Before anything is fixed, a new check can give a different answer for `dns_lookup_failed`, `dns_partial`, a name that was just added, "No answer", `handshake_timeout`, `connection_closed` and `not_tested`. `cert_not_yet_valid` ends by itself on the start date. For every other finding, it cannot. A repeat within 60 seconds shows the cached result, unless that result was [not cached](spec.md#abuse-controls).

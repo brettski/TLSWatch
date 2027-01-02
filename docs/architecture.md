@@ -101,7 +101,7 @@ GitHub Actions checks, builds and deploys the probe and the web, each on its own
 - **Sign-in to Google:** [Workload Identity Federation](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines), with no stored key. It accepts only this repository, by its numeric ID, on `main`, in the `production` environment, for a push or a run started by hand. The account can deploy and call this one service, push images, and nothing else.
 - **Sign-in to Cloudflare:** a stored API token that can change only this one Worker, readable only by jobs on `main`. No sign-in without a stored token was found for `wrangler`.
 - **Pull requests** run the checks. They get no secrets and cannot deploy.
-- **Database changes** are files in the repository, applied by hand before the merge, because Cloudflare lists [D1 rights](https://developers.cloudflare.com/fundamentals/api/reference/permissions/) only for the whole account, and the deploy token must not read visitor data. They may only add, because a rollback of the web does not undo them.
+- **Database changes** are files in the repository, applied by hand before the merge, because Cloudflare lists [D1 rights](https://developers.cloudflare.com/fundamentals/api/reference/permissions/) only for the whole account, and the deploy token should not reach every database of the account. It can still change the Worker, and so what the Worker does with its own database. They may only add, because a rollback of the web does not undo them.
 - **Scaling:** no instance is kept warm, so the first check after a quiet period also waits for a new instance.
 
 ### Settings
@@ -130,7 +130,7 @@ Cloud Run uses its second generation environment: a full Linux kernel in a micro
 The edge writes to Cloudflare D1. It already knows the visitor and receives the full probe result, so the probe stores nothing.
 
 - **Write path:** the edge saves the request before it calls the probe, then adds the result to the same record. A failed or timed-out check therefore still leaves a record. A failed write is logged.
-- **Cache:** the last complete result for the hostname in D1, if it is under 60 seconds old. There is no second store.
+- **Cache:** the last complete result for the hostname in D1, if it finished under 60 seconds ago. Only a record with the outcome `completed` counts, never one that was itself a cached answer. If it cannot be read, the check goes to the probe. There is no second store.
 - **Access:** the edge reaches D1 through a binding in its configuration, with no stored key. The probe holds no Cloudflare credentials.
 - **Tables:** contacts and opted-out hostnames are each kept in a table separate from request records.
 - **Capacity:** a completed check writes at least two rows, and indexes add more. Estimated record sizes, before index overhead, are 0.5 KB for a refused request, 3 to 7 KB for a check of 2 to 8 addresses, and 17 KB at the 16-address limit. The probe limits a result to [256 KiB](spec.md#result-format), well under the 2 MB that D1 allows for a row. An alert on daily usage precedes the [D1 plan limits](https://developers.cloudflare.com/d1/platform/limits/).
@@ -138,10 +138,9 @@ The edge writes to Cloudflare D1. It already knows the visitor and receives the 
 
 ## Security
 
-- **Until the public release,** [Cloudflare Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) covers the whole Worker and admits only the owner, because the limits do not exist yet. It is set before the first version that can run checks goes live.
-
 Target safety is enforced in the probe, and volume is limited at the edge. Only the probe can refuse private addresses, because the edge never resolves a hostname. The edge repeats the hostname syntax, because it needs the normalised name for its limits, cache, opt-outs and records, and one shared file of test cases keeps the two equal.
 
+- **Until the public release,** [Cloudflare Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) covers the whole Worker and admits only the owner, because the limits do not exist yet. It is set before the first version that can run checks goes live.
 - **DNS rebinding:** the probe connects to the address it vetted and never resolves the name a second time.
 - **Server-side limits:** the port allowlist, address cap and time limits are enforced on the server.
 - **A crash stays with one address:** the probe recovers a panic in each address and each lookup, logs it with the hostname and address, and reports `probe_error` or a failed lookup. A panic while evaluating the findings fails the whole check, because a result without them would look like a pass. Otherwise one malicious host could end every check in progress. Fuzz tests cover the DNS and certificate parsing.

@@ -11,11 +11,12 @@ Entries dated before 2026-12-29 were added afterwards, from the design, pull req
 - **Web API:** [request, answer and errors](spec.md#web-api) of both endpoints. `/api/check` returns the probe's full result, and the page writes the texts.
 - **Strangers:** Cloudflare Access on the whole Worker until the public release.
 - **Time limit** for the call to the probe: 25 seconds.
+- **What the page sends** (by Claude, accepted on merge): only the hostname of a pasted URL, because the rest can hold private values. Bodies are limited to 16 KiB, and the id of a check sent with a message is only a hint.
 - **Request record:** the proposed fields are confirmed and the error code is added. The referring page and the delete-after date are dropped.
 - **Database changes** are applied by hand, before the merge.
 - **Contact form:** a message is required unless the launch box is ticked. No notification of new messages yet.
 
-**Why:** these blocked step 5. The page shows the raw result anyway. Access covers every address of the Worker without login code. The request comes from our own page, so its referrer names only us. Cleanup can count from a record's time. A deploy token with D1 rights could read all visitor data. An email address alone does not say what the person wants.
+**Why:** these blocked step 5. The page shows the raw result anyway. Access covers every address of the Worker without login code. The request comes from our own page, so its referrer names only us. Cleanup can count from a record's time. Cloudflare lists D1 rights only for the whole account, which is more than a deploy token should have. An email address alone does not say what the person wants.
 
 ### 2027-01-02: Tools and cache for the checker page
 
