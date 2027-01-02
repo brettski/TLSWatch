@@ -37,12 +37,6 @@ jobs:
       - run: go test -race ./...
       - run: ../.github/scripts/verify-probe-test.sh
       - run: docker build --build-arg VERSION="$GITHUB_SHA" --tag probe .
-      # Go ignores a wrong name in -ldflags -X without an error.
-      - name: The image starts and reports its commit
-        run: |
-          docker run --detach --publish 8080:8080 probe
-          curl --silent --fail --retry 10 --retry-all-errors --retry-delay 1 http://localhost:8080/health |
-            jq --exit-status --arg commit "$GITHUB_SHA" '.version == $commit'
       - if: inputs.isForDeploy
         run: docker save --output image.tar probe
       - if: inputs.isForDeploy

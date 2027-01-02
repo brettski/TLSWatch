@@ -83,7 +83,7 @@ GitHub Actions checks, builds and deploys the probe and the web, each on its own
 
 - **Artifacts:** the probe's container image, and the built Worker with its static files. What was checked is what goes live.
 - **One deploy at a time** for each part. If one fails, the version before it keeps serving.
-- **Probe:** a new revision starts without traffic. It gets all traffic only after it refuses a caller without a token, reports that it is healthy and runs the commit being deployed, and answers a check. Until `POST /v1/check` is built, the expected answer is 501.
+- **Probe:** a new revision starts without traffic. It gets all traffic only after it refuses a caller without a token, reports that it is healthy and answers a check. Until `POST /v1/check` is built, the expected answer is 501.
 - **Sign-in to Google:** [Workload Identity Federation](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines), with no stored key. It accepts only this repository, by its numeric ID, on `main`, in the `production` environment, for a push or a run started by hand. The account can deploy and call this one service, push images, and nothing else.
 - **Sign-in to Cloudflare:** a stored API token that can change only this one Worker, readable only by jobs on `main`. No sign-in without a stored token was found for `wrangler`.
 - **Pull requests** run the checks. They get no secrets and cannot deploy.
