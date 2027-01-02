@@ -77,7 +77,7 @@ jobs:
             --cpu-boost                   # shorter cold starts, as none is kept warm
             --port 8080
             # Google's default: ready once the port opens, within 4 minutes.
-            --startup-probe tcpSocket.port=8080,timeoutSeconds=240,periodSeconds=240,failureThreshold=1
+            --startup-probe "tcpSocket.port=8080,timeoutSeconds=240,periodSeconds=240,failureThreshold=1"
             --ingress all                 # Cloudflare calls from the internet
             --clear-network --clear-vpc-connector  # no VPC
             --clear-env-vars --clear-secrets       # none are used
