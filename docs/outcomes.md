@@ -145,7 +145,7 @@ All are Critical, except `cert_expiring_soon`.
 - The newer certificate must be valid, so the page never advises installing a broken one.
 - The issuer and the list of names play no part, because both can change in a normal renewal.
 - "Unless each host has its own on purpose" is there because, from outside, that looks the same as a missed host. The page does not guess why an older certificate is still served.
-- An older certificate that expires soon is one entry and one kind of problem, because one fix solves both. If some older certificates expire soon and others do not, they are two kinds. The headline gives the days left of the earliest.
+- An older certificate that expires soon is one entry and one kind of problem, because one fix solves both. If some older certificates expire soon and others do not, they are two kinds. The headline gives the days left of the earliest. If the result leaves one of these certificates out, it ends with "that expires soon".
 - `leaf_differs` appears under "Good to know". Its addresses do not need attention.
 
 ### Addresses
