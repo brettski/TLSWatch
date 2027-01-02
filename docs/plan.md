@@ -4,7 +4,7 @@ What is built, what comes next, and what is undecided.
 
 ## Status
 
-Steps 1 to 3 are complete. Step 4, the probe service, is built. The rest of its acceptance is open. The checker page's design is chosen: [`visual-design.md`](visual-design.md). The probe library runs from the command line. `POST /v1/check` (probe) returns results. `POST /api/check` (web) still returns 501.
+Steps 1 to 3 are complete. Step 4, the probe service, is built. The rest of its acceptance is open. The checker page's design is chosen: [`visual-design.md`](visual-design.md). The probe library runs from the command line. `POST /v1/check` (probe) returns results. `POST /api/check` (web) still returns 501. Of step 5, only the reading of the hostname is built.
 
 ## Build order and acceptance
 

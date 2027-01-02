@@ -26,6 +26,7 @@ test("limits a name to 253 characters", () => {
 test.each([
   ["a hostname", " www.example.com ", "www.example.com"],
   ["a URL", "https://www.example.com/a?b=c#d", "www.example.com"],
+  ["a scheme in upper case", "HTTPS://www.example.com/", "www.example.com"],
   ["a path without a scheme", "www.example.com/a b", "www.example.com"],
   ["a sign-in", "https://user:secret@example.com/", "example.com"],
   ["another scheme", "ldaps://b\u00fccher.example", "xn--bcher-kva.example"],
