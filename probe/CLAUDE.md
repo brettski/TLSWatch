@@ -10,7 +10,7 @@ Run from `probe/`.
 - Fuzz after changing DNS or certificate parsing: `go test -run '^$' -fuzz FuzzCertificate -fuzztime 2m ./internal/check` (also `FuzzDNSResponse`)
 - `go vet ./...`, `gofmt -d .`, `go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...`
 - `go run ./cmd/check <hostname>`: one check, as JSON
-- `go run ./cmd/probe`
+- `go run ./cmd/probe`, then `curl localhost:8080/v1/check -d '{"hostname":"example.com","port":443,"protocol":"tls"}'`
 
 ## Rules that are easy to break
 
@@ -19,6 +19,7 @@ Run from `probe/`.
 - Set the minimum TLS version to 1.0 explicitly, and disable session resumption.
 - Use identical client settings for every address, so that differences come from the host.
 - If the probe itself has no working IPv6 connection, report IPv6 addresses as `not_tested`, never as unreachable.
+- Keep nothing of a served chain after `describe`: many checks at once would run out of memory.
 - One address failing must not fail the check. Start goroutines that touch remote input through `orOnPanic`.
 - A rule that decides a finding lives in `findings.go` and `docs/outcomes.md`. Change both, and `rulesetVersion`.
 - Treat certificate fields as untrusted text, in logs too.

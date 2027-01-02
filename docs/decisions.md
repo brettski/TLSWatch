@@ -4,6 +4,34 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2027-01-02: The probe answers checks over HTTP
+
+**Type:** feature · **Decided by:** owner; the details below by Claude, accepted on merge
+
+`POST /v1/check` returns the [result](spec.md#result-format) that the command line prints.
+
+- **A fault of the probe** gets HTTP 500 with the code `internal_error`. The cause is only in the log, because it can hold the hostname.
+- **A request** may have 4 KiB, which fits the longest hostname and request id with every character escaped. Unknown fields are ignored, because the web and the probe are deployed in no fixed order.
+- **The region** in a result comes from the variable `REGION`, which the deploy sets. Without it, the region is `local`.
+- **A deploy** goes live only if the new revision reads a trusted certificate of `www.google.com`, and the result names its region.
+- **The server's time limits** are 5 seconds to read a request and 25 to answer it. The old 10 and 20 could have cut off a check whose request arrived slowly.
+
+**Why:** build step 4. The spec did not say what a caller gets when the probe fails.
+**Rejected:** the region from Google's metadata server, which needs a request at each start.
+
+### 2027-01-02: Limits on large handshakes
+
+**Type:** fix · **Decided by:** Claude, accepted on merge
+
+- The probe reads at most 160 KiB in a handshake.
+- Only 8 handshakes at once, over all checks, may go beyond 6 KiB, and only 2 of one check. An address that fails because of the wait is tried up to twice more, and is then `not_tested`.
+- Each chain is dropped once its address is evaluated.
+- The instance has `GOMEMLIMIT=400MiB`, because Go does not know the limit of the instance.
+
+**Why:** with 40 checks at once of hosts with large certificates, the probe exceeded its 512 MiB, took over 80 seconds, or reported healthy hosts as timed out. Certificates were parsed before their size was checked, and all chains were kept until the end of a check. Tests cover the limits, the wait and the release of the chain. The [measurements](architecture.md#probe) are not repeated in CI.
+**Rejected:** more memory or fewer requests for each instance, which the owner had set; one limit for all handshakes, because a few stalled servers would hold up every check; no limit for each check, because one hostile host could then hold up the others.
+**Trade-off:** when the probe is busy, hosts that send more than 6 KiB can wait, or be `not_tested`. Others are not affected. A check of such a site takes longer if some of its addresses stall. If several do, the total limit can leave others `not_tested`.
+
 ### 2027-01-02: The domain of the web is set by hand
 
 **Type:** fix · **Decided by:** owner

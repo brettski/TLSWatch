@@ -88,9 +88,9 @@ func fuzzCertificates(f *testing.F) [][]byte {
 	leaf := leafTemplate()
 	leaf.PermittedDNSDomains = []string{"tlswatch-test.com"}
 	var seeds [][]byte
-	for _, template := range []*x509.Certificate{ca, leaf} {
+	for _, pair := range []struct{ template, issuer *x509.Certificate }{{ca, ca}, {leaf, leaf}, {leaf, ca}} {
 		for _, key := range []crypto.Signer{ecdsaKey(f), rsaKey(f)} {
-			der, err := x509.CreateCertificate(rand.Reader, template, template, key.Public(), key)
+			der, err := x509.CreateCertificate(rand.Reader, pair.template, pair.issuer, key.Public(), key)
 			if err != nil {
 				f.Fatal(err)
 			}

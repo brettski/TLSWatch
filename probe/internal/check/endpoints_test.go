@@ -149,8 +149,11 @@ func TestCheckTimeLimits(t *testing.T) {
 					t.Errorf("check took %v, want %v", elapsed, tt.wantTime)
 				}
 				var got []string
-				for _, e := range result.Endpoints {
+				for i, e := range result.Endpoints {
 					got = append(got, outcome(e))
+					if e.IP.String() != tt.addrs[i] {
+						t.Errorf("endpoint %d = %v, want %s", i, e.IP, tt.addrs[i])
+					}
 				}
 				if !slices.Equal(got, tt.want) {
 					t.Errorf("endpoints = %q, want %q", got, tt.want)

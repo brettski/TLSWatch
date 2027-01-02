@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# Tests verify-probe.sh. Needs curl and python3.
+# Tests verify-probe.sh. Needs curl, jq and python3.
 
 set -euo pipefail
 
@@ -26,8 +26,21 @@ cd "$work"
 # A stand-in for Cloud Run: /MODE/health and /MODE/v1/check.
 cat >server.py <<'PY'
 import http.server
+import json
 
 seen = {}
+def result(endpoints, region="here"):
+    return {"endpoints": endpoints, "vantage": {"region": region}}
+
+timeout = {"status": "timeout"}
+read = {"status": "ok", "validation": {"trusted": True}}
+results = {
+    "good": result([timeout, read]),
+    "offline": result([]),
+    "unreachable": result([timeout]),
+    "no-roots": result([{"status": "ok", "validation": {"trusted": False}}]),
+    "no-region": result([read], region="local"),
+}
 
 class Handler(http.server.BaseHTTPRequestHandler):
     def answer(self):
@@ -42,10 +55,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif path == "health":
             status = 503 if mode == "unhealthy" else 200
         else:
-            # Written out: the status that the probe's POST /v1/check has today.
-            status = 501 if self.command == "POST" and mode != "broken" else 500
+            status = 200 if self.command == "POST" and mode != "broken" else 500
         self.send_response(status)
         self.end_headers()
+        if status == 200 and path == "v1/check":
+            self.wfile.write(json.dumps(results.get(mode, results["good"])).encode())
 
     do_GET = do_POST = answer
 
@@ -65,7 +79,7 @@ done
 
 verify() {
   if NO_PROXY=127.0.0.1 no_proxy=127.0.0.1 TRIES=4 WAIT=0 ID_TOKEN="$2" \
-    "$here/verify-probe.sh" "http://127.0.0.1:$(cat port)/$1" >/dev/null 2>&1; then
+    "$here/verify-probe.sh" "http://127.0.0.1:$(cat port)/$1" here >/dev/null 2>&1; then
     echo passes
   else
     echo fails
@@ -77,6 +91,10 @@ same "revision that needs time" passes "$(verify slow secret)"
 same "open to everyone" fails "$(verify public secret)"
 same "unhealthy" fails "$(verify unhealthy secret)"
 same "check is broken" fails "$(verify broken secret)"
+same "DNS does not work" fails "$(verify offline secret)"
+same "no address answers" fails "$(verify unreachable secret)"
+same "trusts no certificate" fails "$(verify no-roots secret)"
+same "result names another region" fails "$(verify no-region secret)"
 same "token refused" fails "$(verify good other)"
 
 exit "$failed"
