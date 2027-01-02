@@ -96,7 +96,7 @@ GitHub Actions checks, builds and deploys the probe and the web, each on its own
 | `probe-deploy.yml`, `web-deploy.yml` | A push to `main` that changes that part, or by hand | Calls the build with `isForDeploy`, then deploys that artifact |
 
 - **Artifacts:** the probe's container image, and the built Worker with its static files. What was checked is what goes live.
-- **One deploy at a time** for each part. If one fails, the version before it keeps serving.
+- **One deploy at a time** for each part. If one fails, the version before it keeps serving. One exception: Wrangler sets the addresses of the web after the new version is live, so a failure there leaves the new version serving.
 - **Probe:** a new revision starts without traffic. It gets all traffic only after it refuses a caller without a token, reports that it is healthy and answers a check. The check must read at least one trusted certificate of `www.google.com`, and name the region.
 - **Sign-in to Google:** [Workload Identity Federation](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines), with no stored key. It accepts only this repository, by its numeric ID, on `main`, in the `production` environment, for a push or a run started by hand. The account can deploy and call this one service, push images, and nothing else.
 - **Sign-in to Cloudflare:** a stored API token that can change only this one Worker, readable only by jobs on `main`. No sign-in without a stored token was found for `wrangler`.
@@ -120,7 +120,7 @@ Cloud Run uses its second generation environment: a full Linux kernel in a micro
 
 - **Secrets:** the Cloudflare token, and later those of the Worker.
 - **Google:** the project, its billing, and running the setup script. The deployer cannot change who may call the probe, but each deploy stops if a call without a token is not refused. Running the script again makes the service private and removes every caller it does not name.
-- **Cloudflare:** the account, the first deploy of the Worker, and later the domain.
+- **Cloudflare:** the account, the first deploy of the Worker, and connecting a domain, because the token of the deploy may not. `wrangler.jsonc` names the domain too, and each deploy sends it again.
 - **GitHub:** the ruleset, the `production` environment, the approval of outside contributors, and the variables, `DEPLOY_ENABLED` included.
 - **Rollback:** done by hand because it is urgent, then followed by a revert.
 

@@ -15,7 +15,7 @@ Once, before the first deploy. Until the last step, the deploy jobs are skipped.
 
 **3. Cloudflare**
 
-1. In `web/`: `npm ci`, `npx wrangler login`, then `npx wrangler deploy`. GitHub Actions cannot create the Worker, because its token is limited to one that exists. This puts the page online.
+1. In `web/`: `npm ci`, `npx wrangler login`, then `npx wrangler deploy`. GitHub Actions cannot create the Worker, because its token is limited to one that exists. The domain in `wrangler.jsonc` must be a zone in the same account. This puts the page online there.
 2. Create an [API token](https://developers.cloudflare.com/workers/authorization/workers/) with the Editor role on the single Worker `tlswatch-web`, and nothing else. Give it an end date.
 3. Store it in the environment, not the repository: `gh secret set CLOUDFLARE_API_TOKEN --env production`
 4. `gh variable set CLOUDFLARE_ACCOUNT_ID --body ACCOUNT_ID`
@@ -25,7 +25,7 @@ Once, before the first deploy. Until the last step, the deploy jobs are skipped.
 1. `gh variable set DEPLOY_ENABLED --body true`
 2. `gh workflow run web-deploy.yml` and `gh workflow run probe-deploy.yml`
 
-**Check:** both `deploy` jobs are green, and the Cloud Run service sends all traffic to a revision named `probe-r...`.
+**Check:** both `deploy` jobs are green, https://tlswatch.com shows the page, and the Cloud Run service sends all traffic to a revision named `probe-r...`.
 
 **If a deploy reports that the probe accepts a caller without a token:** run step 2 of Google Cloud again. It makes the service private.
 
