@@ -11,6 +11,7 @@ import { afterEach, beforeEach, expect, type Mock, test, vi } from "vitest";
 import cases from "../../../testdata/results.json";
 import { handleCheck, type Services } from "./check";
 import worker from "./index";
+import { type RequestRecord, saveRecord } from "./records";
 import type { Fetch } from "./turnstile";
 
 declare global {
@@ -463,9 +464,42 @@ test("still answers if the database never does", async () => {
   vi.spyOn(env.DB, "prepare").mockReturnValue(query);
 
   const answer = check(checkRequest(), services());
+  const settled = vi.fn();
+  void answer.then(settled);
   // The cache, and the record before and after the probe: 3 seconds each.
-  await vi.advanceTimersByTimeAsync(9_000);
+  await vi.advanceTimersByTimeAsync(8_999);
+  expect(settled).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
   expect((await answer).status).toBe(200);
+});
+
+test("keeps a finished record when the first write arrives late", async () => {
+  const unfinished: RequestRecord = {
+    requestId: "id-1",
+    receivedAt: 1,
+    finishedAt: null,
+    visitorIp: null,
+    hostnameSent: null,
+    hostname: null,
+    outcome: null,
+    errorCode: null,
+    probeWaitMs: null,
+    failureCause: null,
+    originalRequestId: null,
+    country: null,
+    browser: null,
+    result: null,
+  };
+  await saveRecord(env.DB, {
+    ...unfinished,
+    finishedAt: 2,
+    outcome: "completed",
+    result: "{}",
+  });
+  await saveRecord(env.DB, unfinished);
+  expect(await records()).toMatchObject([
+    { finished_at: 2, outcome: "completed", result: "{}" },
+  ]);
 });
 
 test("reports a fault of its own without details", async () => {

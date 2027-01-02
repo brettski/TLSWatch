@@ -24,7 +24,8 @@ export interface RequestRecord {
 
 /**
  * Adds a record, or completes the one saved before the probe was called. A
- * write that fails or takes too long is logged and never stops the check.
+ * write that fails or takes too long is logged and never stops the check. An
+ * unfinished record that arrives late never replaces a finished one.
  */
 export async function saveRecord(
   db: D1Database,
@@ -40,7 +41,8 @@ export async function saveRecord(
          ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
          ON CONFLICT (request_id) DO UPDATE SET
            finished_at = ?3, outcome = ?7, error_code = ?8, probe_wait_ms = ?9,
-           failure_cause = ?10, result = ?14`,
+           failure_cause = ?10, result = ?14
+         WHERE ?7 IS NOT NULL`,
       )
       .bind(
         record.requestId,

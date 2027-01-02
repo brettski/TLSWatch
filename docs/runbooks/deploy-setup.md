@@ -18,7 +18,7 @@ Each step starts with where to do it. **Computer** is a terminal in your clone o
 **3. Cloudflare**
 
 1. **Computer, in `web/`:** `npm ci`, then `npx wrangler login`.
-2. **Computer, in `web/`:** `npx wrangler d1 create tlswatch`. Answer no if it offers to change the configuration, and put the ID that it prints in `web/wrangler.jsonc`.
+2. **Computer, in `web/`:** `npx wrangler d1 create tlswatch`. Answer no if it offers to change the configuration, and put the ID that it prints in `web/wrangler.jsonc`. Merge that before step 4, which deploys `main`.
 3. **Computer, in `web/`:** `npx wrangler d1 migrations apply tlswatch --remote`
 4. **Cloudflare dashboard,** Turnstile: create a widget for the hostname `tlswatch.com`. Keep its site key for the page: it is public.
 5. **Computer, in `web/`:** give the Worker the secret key of the widget.
