@@ -27,4 +27,6 @@ Once, before the first deploy. Until the last step, the deploy jobs are skipped.
 
 **Check:** both `deploy` jobs are green, and the Cloud Run service sends all traffic to a revision named `probe-r...`.
 
+**If a deploy reports that the probe accepts a caller without a token:** run step 2 of Google Cloud again. It makes the service private.
+
 **When the token expires:** repeat steps 2 and 3 of Cloudflare.

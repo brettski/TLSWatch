@@ -58,20 +58,26 @@ jobs:
       - name: Deploy without traffic
         # The settings of the service. Change them here, not in the console: each
         # deploy sets them again. --min, --max and --ingress apply at once, the
-        # rest with the new revision.
+        # rest with the new revision. Who may call the service is not set here:
+        # this account may not change it, and gcloud would only warn. The check
+        # below stops the deploy if the service is open.
         run: |
           settings=(
             --execution-environment gen2  # the only one tested for IPv4 and IPv6
             --cpu 1                       # less needs gen1; checks mostly wait
             --memory 512Mi                # the least that gen2 accepts
-            --concurrency 20              # estimate: under 10 MiB for each check
+            --concurrency 40              # estimate: under 10 MiB for each check
+            --no-session-affinity         # an instance keeps nothing between checks
             --timeout 30                  # twice the limit for one check
             --min 0                       # no warm instance
-            --max 2                       # caps the cost: 40 checks at once
+            --max 2                       # caps the cost: 80 checks at once
             --min-instances default       # only the limits above count, not those
             --max-instances default       # of a single revision
             --cpu-throttling              # CPU is billed during requests only
             --cpu-boost                   # shorter cold starts, as none is kept warm
+            --port 8080
+            # Google's default: ready once the port opens, within 4 minutes.
+            --startup-probe tcpSocket.port=8080,timeoutSeconds=240,periodSeconds=240,failureThreshold=1
             --ingress all                 # Cloudflare calls from the internet
             --clear-network --clear-vpc-connector  # no VPC
             --clear-env-vars --clear-secrets       # none are used

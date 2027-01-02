@@ -99,12 +99,12 @@ Settings live in the repository and change by pull request. Each deploy applies 
 | The Worker: bindings, variables, addresses, logs | `web/wrangler.jsonc` |
 | The Google project: accounts, roles, sign-in, image repository | `infra/setup-google.sh`, run by hand |
 
-Cloud Run uses its second generation environment, the only one in which outbound IPv4 and IPv6 were tested, with no network attached. Google [suggests the first](https://docs.cloud.google.com/run/docs/configuring/execution-environments) for a service that starts from zero, because it starts faster, so test it if cold starts are too slow. A setting that the deploy does not name keeps its value, so add it there before using it.
+Cloud Run uses its second generation environment: a full Linux kernel in a microVM, and the only one in which outbound IPv4 and IPv6 were tested, with no network attached. Google [suggests the first](https://docs.cloud.google.com/run/docs/configuring/execution-environments) for a service that starts from zero, because it starts faster, so test it if cold starts are too slow. A setting that the deploy does not name keeps its value, so add it there before using it.
 
 **Set by hand,** because the deploy must not have the rights for it, or has no command for it:
 
 - **Secrets:** the Cloudflare token, and later those of the Worker.
-- **Google:** the project, its billing, and running the setup script. The deployer cannot change who may call the probe, but each deploy checks that a stranger cannot.
+- **Google:** the project, its billing, and running the setup script. The deployer cannot change who may call the probe, but each deploy stops if a call without a token is not refused. Running the script again makes the service private and removes every caller it does not name.
 - **Cloudflare:** the account, the first deploy of the Worker, and later the domain.
 - **GitHub:** the ruleset, the `production` environment, the approval of outside contributors, and the variables, `DEPLOY_ENABLED` included.
 - **Rollback:** done by hand because it is urgent, then followed by a revert.

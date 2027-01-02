@@ -3,7 +3,8 @@
 #
 # Prepares a Google Cloud project for .github/workflows/probe-deploy.yml.
 # Run it in Google Cloud Shell, as an owner of the project. It can be run again:
-# it keeps what exists, and sets the sign-in rules and roles again.
+# it keeps what exists, and sets the sign-in rules and roles again. Nobody but the
+# accounts named here can then deploy or call the service through a role on it.
 #
 # It creates an image repository, a private Cloud Run service with a placeholder
 # image, two service accounts, and the sign-in for GitHub Actions. No key is
@@ -67,8 +68,8 @@ if ! gcloud artifacts repositories describe "$REPOSITORY" --location "$REGION" >
   gcloud artifacts repositories create "$REPOSITORY" --location "$REGION" \
     --repository-format docker
 fi
-policy="$(mktemp)"
-trap 'rm -f "$policy"' EXIT
+policy="$(mktemp)" access="$(mktemp)"
+trap 'rm -f "$policy" "$access"' EXIT
 # A rollback needs the image, so the newest ones are kept whatever their age.
 cat >"$policy" <<'JSON'
 [
@@ -99,12 +100,22 @@ if ! gcloud run services describe "$SERVICE" --region "$REGION" >/dev/null 2>&1;
     --service-account "$runtime" --no-allow-unauthenticated
 fi
 
+# Replaces the whole list, so that public access given by hand is removed. Add
+# every other caller here. The deployer calls the service in verify-probe.sh.
+step "Access to the service"
+cat >"$access" <<JSON
+{
+  "bindings": [
+    { "role": "roles/run.developer", "members": ["serviceAccount:$deployer"] },
+    { "role": "roles/run.invoker", "members": ["serviceAccount:$deployer"] }
+  ]
+}
+JSON
+retry gcloud run services set-iam-policy "$SERVICE" "$access" --region "$REGION"
+# Without this check, the list of callers is ignored.
+gcloud run services update "$SERVICE" --region "$REGION" --invoker-iam-check
+
 step "Roles of the deployer"
-retry gcloud run services add-iam-policy-binding "$SERVICE" --region "$REGION" \
-  --member "serviceAccount:$deployer" --role roles/run.developer
-# For the calls in verify-probe.sh.
-retry gcloud run services add-iam-policy-binding "$SERVICE" --region "$REGION" \
-  --member "serviceAccount:$deployer" --role roles/run.invoker
 retry gcloud artifacts repositories add-iam-policy-binding "$REPOSITORY" \
   --location "$REGION" \
   --member "serviceAccount:$deployer" --role roles/artifactregistry.writer
