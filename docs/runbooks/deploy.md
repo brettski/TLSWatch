@@ -2,7 +2,7 @@
 
 A merge to `main` deploys the part that it changes, once its build passes. The probe and the web are deployed separately.
 
-- **Change a setting:** edit it in the file named under [Settings](../architecture.md#settings) and merge. The deploy applies it.
+- **Change a setting:** edit it in the file named under [Settings](../architecture.md#settings) and merge. The deploy applies it, except for `infra/setup-google.sh`: run that again. It adds roles but never removes one.
 - **By hand:** `gh workflow run probe-deploy.yml` or `gh workflow run web-deploy.yml`. Each deploys the newest `main`.
 - **A deploy failed:** the version before it still serves visitors. Find the cause in the run. If it was outside the code, such as a missing role, rerun the failed job or deploy by hand. Otherwise merge a fix, which deploys.
 - **Do not rerun an old run:** it deploys that old commit.

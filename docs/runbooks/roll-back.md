@@ -7,7 +7,7 @@
 
 Pick one that passed: in `probe-r<run>-<attempt>`, the `deploy` job of that run and attempt must have succeeded. `gh run view <run> --attempt <attempt> --json headSha,jobs` shows it, with the commit. A revision that failed its check is in the list too, and so is the placeholder from the setup, `probe-00001-...`.
 
-The revision brings back its own CPU, memory, concurrency and timeout. The number of instances (`--min`, `--max`) belongs to the service and does not go back: the revert does that.
+The revision brings back its own CPU, memory, concurrency and timeout. `--min`, `--max` and `--ingress` belong to the service and do not go back: the revert does that.
 
 **Web,** in `web/`
 
