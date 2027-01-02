@@ -45,5 +45,6 @@ Steps 1 to 3 are complete. Step 4, the probe service, is next. The checker page'
 - **TLS version testing.** Report which TLS versions each address accepts, with one handshake for each version.
 - **Mail server certificates.** Check the servers in a domain's MX records on port 25 with STARTTLS. With MTA-STS in enforce mode, an expired certificate blocks delivery. Google Cloud blocks outbound port 25 by default, so this needs another route.
 - **Later application:** two or more regions, ports other than 443 (except 25), and fixed probe addresses. Details are set when that work starts.
+- **Google Cloud organization:** part of the setup of the later application (the MVP). Create one and move the probe's project into it before the MVP launches. The checker runs without one.
 
 Features the checker is already prepared for are listed under [Extension points](architecture.md#extension-points).
