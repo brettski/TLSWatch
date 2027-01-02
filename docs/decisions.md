@@ -4,6 +4,29 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2027-01-02: How the checker page calls the edge
+
+**Type:** spec · **Decided by:** owner, on Claude's proposals
+
+- **Web API:** [request, answer and errors](spec.md#web-api) of both endpoints. `/api/check` returns the probe's full result, and the page writes the texts.
+- **Strangers:** Cloudflare Access on the whole Worker until the public release.
+- **Time limit** for the call to the probe: 25 seconds.
+- **What the page sends** (by Claude, accepted on merge): only the hostname of a pasted URL, because the rest can hold private values. Bodies are limited to 16 KiB, and the id of a check sent with a message is only a hint.
+- **Request record:** the proposed fields are confirmed and the error code is added. The referring page and the delete-after date are dropped.
+- **Database changes** are applied by hand, before the merge.
+- **Contact form:** a message is required unless the launch box is ticked. No notification of new messages yet.
+
+**Why:** these blocked step 5. The page shows the raw result anyway. Access covers every address of the Worker without login code. The request comes from our own page, so its referrer names only us. Cleanup can count from a record's time. Cloudflare lists D1 rights only for the whole account, which is more than a deploy token should have. An email address alone does not say what the person wants.
+
+### 2027-01-02: Tools and cache for the checker page
+
+**Type:** tooling · **Decided by:** Claude, accepted on merge
+
+Wrangler stays for step 5, and esbuild bundles the browser code. The cache is the last complete result in D1. The CPU time is measured before a limit is set. `upload_source_maps` will be set, then checked on a real deploy.
+
+**Why:** `cf` [still hands Workers built with esbuild to Wrangler](https://blog.cloudflare.com/cloudflare-cf-cli-launch/), which gets 18 months of maintenance after the `cf` beta. A cache in D1 needs no second store. A dry run of our deploy command wrote no source map.
+**Rejected:** moving to `cf` now; reconsidered after the public release.
+
 ### 2027-01-02: The probe answers checks over HTTP
 
 **Type:** feature · **Decided by:** owner; the details below by Claude, accepted on merge

@@ -199,7 +199,7 @@ If any address is `not_tested` and none failed, the page offers Try again.
 
 ## Checks that did not run
 
-There is no result and no finding. The status codes and the response belong to `POST /api/check`, which is an [open decision](plan.md#open-decisions).
+There is no result and no finding. The status codes are under [`POST /api/check`](spec.md#post-apicheck).
 
 | When | What the visitor reads | Shown |
 | --- | --- | --- |
@@ -212,11 +212,27 @@ There is no result and no finding. The status codes and the response belong to `
 | The bot check, a limit or the opt-out could not be verified | This check did not run. The fault is ours, not your site's. Try again later. | Band |
 | The hostname has opted out | This check did not run. The owner of this hostname asked us not to check it. | Band |
 | The probe did not answer, or rejected our own call (`invalid_request`, `port_not_allowed`) | This check did not run. The fault is ours, not your site's. Try again in a minute. | Band |
+| The browser got no answer from us | This check did not run. Your browser could not reach TLSWatch. Check your connection, then try again. | Band |
 
 Two messages do not stop a check:
 
 - **A pasted URL with a port other than 443:** the check runs, and the page says "Only port 443 is checked."
 - **A cached result:** the page gives its age beside the time of the check, such as "Checked 40 seconds ago".
+
+## Messages that were not sent
+
+Shown above Send. What was typed stays. The codes are under [`POST /api/contact`](spec.md#post-apicontact).
+
+| When | What the visitor reads |
+| --- | --- |
+| `invalid_email` | Your message was not sent. Enter a full email address, such as name@example.com. |
+| No message, and the launch box is not ticked | Your message was not sent. Write a message, or tick the box for the launch email. |
+| A name or message over its limit | Your message was not sent. Shorten it to 2,000 characters. For a name: "Shorten the name to 100 characters." |
+| `bot_check_failed` | Your message was not sent. We could not confirm that you are a person. Try again. |
+| `visitor_limit` | Your message was not sent. Too many messages came from your network. Wait a few minutes, then try again. |
+| `daily_limit` | Your message was not sent. We have reached our limit for today. Try again tomorrow. |
+| No answer from us | We could not confirm that your message was sent. Check your connection, then try again. |
+| Anything else | Your message was not sent. The fault is ours. Try again later. |
 
 ## When checking again can help
 
