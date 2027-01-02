@@ -35,6 +35,8 @@ type attempt struct {
 	reason string
 	// reached is set if the address answered, even by refusing the connection.
 	reached bool
+	// busy is set if the probe, not the address, ran out of time.
+	busy bool
 	// session is nil if no certificate was read. It can be set for a failed
 	// handshake, because the server sends its certificate early.
 	session *session
@@ -119,9 +121,8 @@ func tryAddress(ctx context.Context, dial dialFunc, host string, addr netip.Addr
 	switch {
 	case err == nil:
 		tlsConn.Close() // the certificate is already read
-	// The time that the probe was too busy is not the fault of the address.
 	case isTimeout(err) && (m.waited || endsWithin(ctx, start, handshakeLimit)):
-		result.status, result.reason = StatusNotTested, "time_limit"
+		result.status, result.reason, result.busy = StatusNotTested, "time_limit", m.waited
 	case isTimeout(err):
 		result.status, result.reason = StatusTimeout, "handshake_timeout"
 	default:
@@ -133,7 +134,7 @@ func tryAddress(ctx context.Context, dial dialFunc, host string, addr netip.Addr
 		}
 		if m.waited && reason == "connection_closed" {
 			// The server may have given up during the wait.
-			result.status, result.reason = StatusNotTested, "time_limit"
+			result.status, result.reason, result.busy = StatusNotTested, "time_limit", true
 			break
 		}
 		result.status, result.reason = StatusTLSFailed, reason

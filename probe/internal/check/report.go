@@ -60,6 +60,7 @@ type described struct {
 	observation
 	chain   []Certificate
 	reached bool // see attempt
+	busy    bool // see attempt
 }
 
 func withoutCertificate(ip netip.Addr, status Status, reason string) described {
@@ -72,7 +73,7 @@ func (c *Checker) describe(host string, ip netip.Addr, a attempt, now time.Time)
 	failed.reached = a.reached
 	return orOnPanic(failed, func() described {
 		d := withoutCertificate(ip, a.status, a.reason)
-		d.reached = a.reached
+		d.reached, d.busy = a.reached, a.busy
 		if a.session == nil {
 			return d
 		}

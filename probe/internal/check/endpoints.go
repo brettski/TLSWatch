@@ -12,6 +12,9 @@ import (
 // timeoutRetries is how often an address that timed out is tried again.
 const timeoutRetries = 1
 
+// busyRetries is how often an address that waited for the probe is tried again.
+const busyRetries = 2
+
 // ipv6References are public resolvers that accept TCP connections on port 443.
 // One of them must answer before an unreachable IPv6 address counts as a fault
 // of the site.
@@ -59,32 +62,40 @@ func (c *Checker) tryAll(ctx context.Context, host string, addrs []netip.AddrPor
 		markUntestableIPv6(results, addrs, ipv6Up)
 	}
 
-	// Retry only after every address had its first attempt, so that a retry
-	// never takes time from an address that was not tried yet.
-	for range timeoutRetries {
-		var timedOut []int
+	retry := func(again func(described) bool) {
+		var indexes []int
 		for _, i := range allowed {
-			if results[i].endpoint.Status == StatusTimeout {
-				timedOut = append(timedOut, i)
+			if again(results[i]) {
+				indexes = append(indexes, i)
 			}
 		}
-		tryEach(timedOut, func(i int) {
-			again := try(i)
-			// If only one attempt read a certificate, it says more. Otherwise
-			// the retry counts, unless it did not finish.
-			hadCert, hasCert := results[i].leaf != nil, again.leaf != nil
-			if hasCert != hadCert {
-				if hasCert {
-					results[i] = again
-				}
-				return
-			}
-			if again.endpoint.Status != StatusNotTested {
-				results[i] = again
-			}
-		})
+		tryEach(indexes, func(i int) { results[i] = better(results[i], try(i)) })
+	}
+	// Retry only after every address had its first attempt, so that a retry
+	// never takes time from an address that was not tried yet. An address that
+	// waited for the probe had no full attempt, so it goes first.
+	for range busyRetries {
+		retry(func(d described) bool { return d.busy })
+	}
+	for range timeoutRetries {
+		retry(func(d described) bool { return d.endpoint.Status == StatusTimeout })
 	}
 	return results
+}
+
+// better chooses between two attempts. If only one read a certificate, it says
+// more. Otherwise the retry counts, unless it did not finish.
+func better(first, retry described) described {
+	if hadCert, hasCert := first.leaf != nil, retry.leaf != nil; hadCert != hasCert {
+		if hasCert {
+			return retry
+		}
+		return first
+	}
+	if retry.endpoint.Status == StatusNotTested {
+		return first
+	}
+	return retry
 }
 
 // tryEach calls try for each index, at most maxParallel at a time.

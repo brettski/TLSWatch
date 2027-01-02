@@ -56,8 +56,9 @@ func TestLargeHandshakeWaitsForPlace(t *testing.T) {
 	}{
 		{"small chain needs no place", small, 0, "ok", 0},
 		{"place freed in time", large, 3 * time.Second, "ok", 3 * time.Second},
-		// The probe is busy, so the site must not be blamed. No retry either.
-		{"no place", large, 0, "not_tested time_limit", 5 * time.Second},
+		{"place freed after the first attempt", large, 7 * time.Second, "ok", 7 * time.Second},
+		// The probe is busy, so the site must not be blamed.
+		{"no place", large, 0, "not_tested time_limit", 15 * time.Second},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -164,7 +165,63 @@ func TestSlowSiteWithLargeChains(t *testing.T) {
 	})
 }
 
-// A server that gives up while the probe is busy is not at fault.
+// The addresses of a site wait for each other. A broken one among them must
+// still be reported as broken, and the others as healthy.
+func TestStalledAddressThatWaited(t *testing.T) {
+	ca := newTestCA(t)
+	slow := func(delay time.Duration) *tls.Config {
+		config := largeChain(t, ca)
+		config.MaxVersion = tls.VersionTLS12
+		config.VerifyConnection = func(tls.ConnectionState) error {
+			time.Sleep(delay) // after the certificate was sent
+			return nil
+		}
+		return config
+	}
+	synctest.Test(t, func(t *testing.T) {
+		free := fillLargeHandshakes(t)
+		for range 8 {
+			free()
+		}
+		const broken = "8.0.0.4"
+		healthy := &fakeNetwork{config: slow(time.Second), behavior: map[string]string{
+			"8.0.0.1": "serve", "8.0.0.2": "serve", "8.0.0.3": "serve",
+		}}
+		stalled := &fakeNetwork{config: slow(6 * time.Second), behavior: map[string]string{broken: "serve"}}
+		dial := func(ctx context.Context, addr netip.AddrPort) (net.Conn, error) {
+			if addr.Addr().String() == broken {
+				time.Sleep(100 * time.Millisecond) // comes last, so it waits
+				return stalled.dial(ctx, addr)
+			}
+			return healthy.dial(ctx, addr)
+		}
+		result := mustCheck(t, &Checker{roots: ca.roots, lookup: staticDNS("8.0.0.1", "8.0.0.2", "8.0.0.3", broken), dial: dial})
+		time.Sleep(10 * time.Second) // the server goroutines must end within the test
+		for i, want := range []string{"ok", "ok", "ok", "timeout handshake_timeout"} {
+			if got := outcome(result.Endpoints[i]); got != want {
+				t.Errorf("%v = %q, want %q", result.Endpoints[i].IP, got, want)
+			}
+		}
+	})
+}
+
+// A wait that fails must not use up the places of the check.
+func TestBusyProbeRecovers(t *testing.T) {
+	ca := newTestCA(t)
+	config := largeChain(t, ca)
+	synctest.Test(t, func(t *testing.T) {
+		free := fillLargeHandshakes(t)
+		time.AfterFunc(6*time.Second, free)
+		network := &fakeNetwork{config: config, behavior: map[string]string{"8.0.0.1": "serve", "8.0.0.2": "serve", "8.0.0.3": "serve"}}
+		for _, e := range mustCheck(t, &Checker{roots: ca.roots, lookup: staticDNS("8.0.0.1", "8.0.0.2", "8.0.0.3"), dial: network.dial}).Endpoints {
+			if outcome(e) != "ok" {
+				t.Errorf("%v = %q, want ok", e.IP, outcome(e))
+			}
+		}
+	})
+}
+
+// A server that gives up while the probe is busy is not at fault. It is tried again.
 func TestServerClosesDuringWait(t *testing.T) {
 	ca := newTestCA(t)
 	config := largeChain(t, ca)
@@ -181,8 +238,8 @@ func TestServerClosesDuringWait(t *testing.T) {
 			return client, nil
 		}
 		got := mustCheck(t, &Checker{roots: ca.roots, lookup: staticDNS("8.0.0.1"), dial: dial}).Endpoints[0]
-		if outcome(got) != "not_tested time_limit" {
-			t.Errorf("endpoint = %q, want not_tested time_limit", outcome(got))
+		if outcome(got) != "ok" {
+			t.Errorf("endpoint = %q, want ok", outcome(got))
 		}
 	})
 }

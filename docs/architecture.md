@@ -78,9 +78,10 @@ Routes 1 and 2 need no authentication code in the probe. Route 3 does, so it is 
 
 ## Network
 
-- **IPv6:** Cloud Run needs a dual-stack subnet with external IPv6, and its service agent needs the [Compute Public IP Admin role](https://docs.cloud.google.com/run/docs/configuring/vpc-dual-stack-subnet) before a service can use the subnet. This works with Cloud NAT. Without it, as the checker will run, IPv6 is untested (see [Open decisions](plan.md#open-decisions)).
-- **Source addresses:** with Cloud NAT, a site owner can allow one IPv4 address and one IPv6 /64 range. Each instance has a different IPv6 address inside that range, so there is no single fixed one.
-- **Start-up delay:** a new instance can take longer to reach the internet than the 15-second limit for a whole check. A check sent to it too early would report working endpoints as timed out.
+- **Checker:** no network is attached. Cloud Run's own connection reaches IPv4 and IPv6. No Google page was found that documents the IPv6 part, so it could change without notice. The probe would then report IPv6 addresses as `not_tested`, not as failures (see "Own IPv6 connectivity" under [Probe](#probe)).
+- **Later application:** fixed addresses need Cloud NAT and a dual-stack subnet with external IPv6, with all traffic sent through it. The Cloud Run service agent needs the [Compute Public IP Admin role](https://docs.cloud.google.com/run/docs/configuring/vpc-dual-stack-subnet) before a service can use the subnet.
+- **Source addresses:** the checker's are Google's and change between instances. With Cloud NAT, a site owner can allow one IPv4 address and one IPv6 /64 range. Each instance has a different IPv6 address inside that range, so there is no single fixed one.
+- **Start-up delay:** without a network, a new instance reached the internet within 0.1 seconds of its program starting, so it accepts checks as soon as it listens. With Cloud NAT it took 7 to 37 seconds, which can exceed the 15-second limit for a whole check, so the later application must handle that delay.
 
 Measurements are in the [IPv6 test record](ipv6-test.md).
 
