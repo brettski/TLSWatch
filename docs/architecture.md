@@ -38,6 +38,7 @@ Routes 1 and 2 need no authentication code in the probe. Route 3 does, so it is 
 - **DNS:** Go's `net` package reports a missing name and a name without addresses as the same error, so the probe must read the DNS response itself. It asks the resolvers in `/etc/resolv.conf` over UDP, then TCP for a long answer, and parses with the Go project's [`dnsmessage`](https://pkg.go.dev/golang.org/x/net/dns/dnsmessage) package.
 - **Own IPv6 connectivity:** in each check with IPv6 addresses, the probe also opens a TCP connection to two public resolvers, Google's and Cloudflare's. If neither answers and no IPv6 address of the site does, the failed ones become `not_tested`. No hostname is sent.
 - **Code:** `internal/check` holds the check itself, with every rule that decides a finding in `findings.go`. `cmd/check` runs it from the command line, and `cmd/probe` will serve it.
+- **Version:** the Dockerfile writes the commit into the binary, because the image is built without the Git history that Go would read it from.
 - **URL paths:** none may end in `z`, such as `/healthz`, because [Cloud Run reserves some of them](https://docs.cloud.google.com/run/docs/known-issues).
 
 **Known limits**
