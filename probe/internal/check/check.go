@@ -125,6 +125,11 @@ func New(region, version string) (*Checker, error) {
 	}, nil
 }
 
+// Vantage describes this probe, as each result does.
+func (c *Checker) Vantage() Vantage {
+	return c.vantage
+}
+
 // Check resolves the host and checks every address. A failed lookup or address
 // is part of the result. Check returns an error only for a request it rejects,
 // which wraps [ErrInvalidHostname], [ErrReservedHostname], [ErrPortNotAllowed] or

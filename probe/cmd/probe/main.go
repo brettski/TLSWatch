@@ -4,6 +4,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -39,11 +40,7 @@ func run() error {
 	}
 
 	// The deploy sets REGION.
-	region := os.Getenv("REGION")
-	if region == "" {
-		region = "local"
-	}
-	checker, err := check.New(region, version)
+	checker, err := newChecker(os.Getenv("REGION"))
 	if err != nil {
 		return err
 	}
@@ -52,7 +49,7 @@ func run() error {
 
 	errc := make(chan error, 1)
 	go func() { errc <- srv.ListenAndServe() }()
-	slog.Info("probe listening", "port", port)
+	slog.Info("probe listening", "port", port, "vantage", checker.Vantage())
 
 	select {
 	case err := <-errc:
@@ -67,6 +64,10 @@ func run() error {
 		return err
 	}
 	return nil
+}
+
+func newChecker(region string) (*check.Checker, error) {
+	return check.New(cmp.Or(region, "local"), version)
 }
 
 func newServer(addr string, handler http.Handler) *http.Server {

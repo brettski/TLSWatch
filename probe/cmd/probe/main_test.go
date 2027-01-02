@@ -51,3 +51,19 @@ func TestServerWaitsForLongestCheck(t *testing.T) {
 		t.Errorf("WriteTimeout = %v, want more than %v: the time to read a request and a full check", srv.WriteTimeout, limit)
 	}
 }
+
+// Each result says where and by which version it was made.
+func TestCheckerNamesVersionAndRegion(t *testing.T) {
+	before := version
+	version = "4f2a9c1"
+	defer func() { version = before }()
+	for region, want := range map[string]string{"us-central1": "us-central1", "": "local"} {
+		checker, err := newChecker(region)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := checker.Vantage(); got.ProbeVersion != "4f2a9c1" || got.Region != want {
+			t.Errorf("region %q: vantage = %+v, want version 4f2a9c1 and region %s", region, got, want)
+		}
+	}
+}

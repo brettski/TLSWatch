@@ -12,6 +12,8 @@ import (
 	"net"
 	"net/netip"
 	"runtime"
+	"slices"
+	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -200,6 +202,35 @@ func TestStalledAddressThatWaited(t *testing.T) {
 		for i, want := range []string{"ok", "ok", "ok", "timeout handshake_timeout"} {
 			if got := outcome(result.Endpoints[i]); got != want {
 				t.Errorf("%v = %q, want %q", result.Endpoints[i].IP, got, want)
+			}
+		}
+	})
+}
+
+// An address that waited had no full attempt, so it goes before one that timed
+// out, which may use up the time that is left.
+func TestBusyIsRetriedBeforeTimeout(t *testing.T) {
+	ca := newTestCA(t)
+	config := largeChain(t, ca)
+	synctest.Test(t, func(t *testing.T) {
+		free := fillLargeHandshakes(t)
+		time.AfterFunc(6*time.Second, free)
+		const silent, waiting = "8.0.0.1", "8.0.0.2"
+		network := &fakeNetwork{config: config, behavior: map[string]string{silent: "silent", waiting: "serve"}}
+		start := time.Now()
+		var mu sync.Mutex
+		dialed := map[string][]time.Duration{}
+		dial := func(ctx context.Context, addr netip.AddrPort) (net.Conn, error) {
+			mu.Lock()
+			dialed[addr.Addr().String()] = append(dialed[addr.Addr().String()], time.Since(start))
+			mu.Unlock()
+			return network.dial(ctx, addr)
+		}
+		mustCheck(t, &Checker{roots: ca.roots, lookup: staticDNS(silent, waiting), dial: dial})
+		want := map[string][]time.Duration{silent: {0, 6 * time.Second}, waiting: {0, 5 * time.Second}}
+		for addr, times := range want {
+			if !slices.Equal(dialed[addr], times) {
+				t.Errorf("%s was tried at %v, want %v", addr, dialed[addr], times)
 			}
 		}
 	})

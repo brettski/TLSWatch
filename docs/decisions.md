@@ -30,7 +30,7 @@ Entries dated before 2026-12-29 were added afterwards, from the design, pull req
 
 **Why:** with 40 checks at once of hosts with large certificates, the probe exceeded its 512 MiB, took over 80 seconds, or reported healthy hosts as timed out. Certificates were parsed before their size was checked, and all chains were kept until the end of a check. Tests cover the limits, the wait and the release of the chain. The [measurements](architecture.md#probe) are not repeated in CI.
 **Rejected:** more memory or fewer requests for each instance, which the owner had set; one limit for all handshakes, because a few stalled servers would hold up every check; no limit for each check, because one hostile host could then hold up the others.
-**Trade-off:** when the probe is busy, hosts that send more than 6 KiB can wait, or be `not_tested`. Others are not affected. A check of such a site takes longer if some of its addresses stall.
+**Trade-off:** when the probe is busy, hosts that send more than 6 KiB can wait, or be `not_tested`. Others are not affected. A check of such a site takes longer if some of its addresses stall. If several do, the total limit can leave others `not_tested`.
 
 ### 2027-01-02: The health check reports the running version
 
@@ -40,6 +40,15 @@ Entries dated before 2026-12-29 were added afterwards, from the design, pull req
 
 **Why:** the owner wants to verify at any time which version runs. The repository has no release numbers, and a commit names the exact code.
 **Rejected:** the commit that Go records by itself, because the image is built from `probe/`, without the Git history; an environment variable on the service, which can differ from the code in the image; a deploy that stops if the new revision reports another commit (owner).
+
+### 2027-01-02: No Google Cloud organization for the checker
+
+**Type:** architecture · **Decided by:** owner
+
+The probe's project stays outside an organization. Creating one and moving the project into it is part of the setup of the MVP ([backlog](plan.md#backlog)).
+
+**Why:** one person with one project gains little from it. It [needs a Cloud Identity or Google Workspace account tied to a domain](https://docs.cloud.google.com/resource-manager/docs/creating-managing-organization), and a project can be moved into one later.
+**Rejected:** an organization from the start.
 
 ### 2027-01-01: The checker runs without a network
 
