@@ -93,6 +93,7 @@ Run these from `web/`, in this order. CI runs the same checks and fails on any f
 npm run format
 npm run typecheck
 npm run lint
+npm test
 npm run build
 ```
 

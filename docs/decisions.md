@@ -4,6 +4,16 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2027-01-02: Read the hostname from what a visitor types
+
+**Type:** feature · **Decided by:** owner (build step 5); the details by Claude, accepted on merge
+
+- `web/src/shared/hostname.ts` reduces a URL of any scheme to its hostname, converts an international name, and applies the probe's hostname rules. It leaves reserved names to the probe.
+- The Go and TypeScript tests read the same cases from `testdata/hostnames.json`.
+- Vitest runs the web tests, in CI too.
+
+**Why:** the platform's own `URL` does the conversion, so no package is needed. Vitest is the test tool that Cloudflare supports for the Workers runtime, which the endpoint tests will need.
+
 ### 2027-01-02: How the checker page calls the edge
 
 **Type:** spec · **Decided by:** owner, on Claude's proposals

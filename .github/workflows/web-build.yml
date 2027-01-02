@@ -33,6 +33,7 @@ jobs:
       # Generates the Worker types that the linter needs.
       - run: npm run typecheck
       - run: npm run lint
+      - run: npm test
       # Writes the Worker to dist/.
       - run: npm run build
       - if: inputs.isForDeploy

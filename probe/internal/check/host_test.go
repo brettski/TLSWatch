@@ -3,47 +3,54 @@
 package check
 
 import (
+	"encoding/json"
 	"errors"
+	"os"
 	"strings"
 	"testing"
 )
 
+// The web tests read the same file, so that both accept the same hostnames.
 func TestNormalizeHost(t *testing.T) {
-	accepted := map[string]string{
-		"WWW.Example.COM.":          "www.example.com",
-		"xn--bcher-kva.example.com": "xn--bcher-kva.example.com",
-		"my_app.example.com":        "my_app.example.com",
-		"1.example.com":             "1.example.com",
-		"notlocalhost.com":          "notlocalhost.com",
-		"internal.example.com":      "internal.example.com",
+	data, err := os.ReadFile("../../../testdata/hostnames.json")
+	if err != nil {
+		t.Fatal(err)
 	}
-	for host, want := range accepted {
+	var hosts struct {
+		Accepted map[string]string
+		Invalid  []string
+		Reserved []string
+	}
+	if err := json.Unmarshal(data, &hosts); err != nil {
+		t.Fatal(err)
+	}
+	if len(hosts.Accepted) == 0 || len(hosts.Invalid) == 0 || len(hosts.Reserved) == 0 {
+		t.Fatal("hostnames.json has an empty list")
+	}
+
+	for host, want := range hosts.Accepted {
 		if got, err := normalizeHost(host); got != want || err != nil {
 			t.Errorf("normalizeHost(%q) = %q, %v, want %q", host, got, err, want)
 		}
 	}
-
-	rejected := []string{
-		"", ".", "example", "example.com..", "a..com", "-a.example.com",
-		"127.0.0.1", "127.1", "0x7f.0x1", "::1", "[::1]", "::ffff:127.0.0.1",
-		"https://example.com", "example.com:443", "example.com/", "a b.com", "a\n.com",
-		"bücher.example.com", "\u212Aelvin.example.com", // the Kelvin sign lowers to k
-		strings.Repeat("a", 64) + ".com",
-		strings.Repeat("a.", 127) + "com",
-	}
-	for _, host := range rejected {
+	for _, host := range hosts.Invalid {
 		if got, err := normalizeHost(host); !errors.Is(err, ErrInvalidHostname) {
 			t.Errorf("normalizeHost(%q) = %q, %v, want ErrInvalidHostname", host, got, err)
 		}
 	}
-
-	reserved := []string{
-		"foo.localhost", "metadata.google.internal", "printer.local", "NAS.home.arpa.", "home.arpa",
-		"a.alt", "www.example", "a.invalid", "abc.onion", "a.test",
-	}
-	for _, host := range reserved {
+	for _, host := range hosts.Reserved {
 		if got, err := normalizeHost(host); !errors.Is(err, ErrReservedHostname) || errors.Is(err, ErrInvalidHostname) {
 			t.Errorf("normalizeHost(%q) = %q, %v, want ErrReservedHostname only", host, got, err)
 		}
+	}
+}
+
+func TestNormalizeHostLength(t *testing.T) {
+	longest := strings.Repeat("a.", 125) + "com"
+	if _, err := normalizeHost(longest); err != nil {
+		t.Errorf("a name of %d characters: %v, want none", len(longest), err)
+	}
+	if _, err := normalizeHost("a" + longest); !errors.Is(err, ErrInvalidHostname) {
+		t.Errorf("a name of %d characters: %v, want ErrInvalidHostname", len(longest)+1, err)
 	}
 }
