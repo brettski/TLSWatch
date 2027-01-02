@@ -12,7 +12,7 @@ Entries dated before 2026-12-29 were added afterwards, from the design, pull req
 
 - **Table:** `web/migrations/` creates `requests`, with one row for each request.
 - **Cache:** the newest completed check of the hostname. If that one is incomplete, the probe is called again.
-- **Turnstile** has 5 seconds to answer.
+- **Turnstile** has 5 seconds to answer, and D1 has 3 for each query.
 - **Deploy check:** the web deploy stops unless a request without a sign-in ends at Cloudflare Access.
 - **Tests** run in the Workers runtime with a local D1, through `@cloudflare/vitest-plugin`.
 

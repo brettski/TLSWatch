@@ -99,6 +99,7 @@ async function answerCheck(
     services.turnstileSecret,
     fields.token,
     record.visitorIp,
+    record.requestId,
   );
   if (botCheck !== "passed") {
     return {
@@ -107,7 +108,12 @@ async function answerCheck(
     };
   }
 
-  const stored = await findResult(services.db, hostname, Date.now() - cacheMs);
+  const stored = await findResult(
+    services.db,
+    hostname,
+    Date.now() - cacheMs,
+    record.requestId,
+  );
   if (stored !== null && isComplete(parseResult(parseJson(stored.json)))) {
     return {
       status: "cached",

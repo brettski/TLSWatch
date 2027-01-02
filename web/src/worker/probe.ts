@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { type CheckResult, parseResult } from "../shared/result";
+import { parseResult } from "../shared/result";
 import { parseJson, readText } from "./text";
 import type { Fetch } from "./turnstile";
 
 export type ProbeAnswer =
-  | { status: "completed"; json: string; result: CheckResult }
+  | { status: "completed"; json: string }
   | { status: "refused"; code: "invalid_hostname" | "reserved_hostname" }
   | { status: "failed"; cause: "timeout" | "unreachable" | "error" };
 
@@ -47,11 +47,8 @@ export async function callProbe(
     return { status: "failed", cause: isTimeout ? "timeout" : "unreachable" };
   }
   const data = json === null ? undefined : parseJson(json);
-  if (status === 200 && json !== null) {
-    const result = parseResult(data);
-    if (result !== null) {
-      return { status: "completed", json, result };
-    }
+  if (status === 200 && json !== null && parseResult(data) !== null) {
+    return { status: "completed", json };
   }
   const code = status === 400 ? errorCode(data) : "";
   if (code === "invalid_hostname" || code === "reserved_hostname") {

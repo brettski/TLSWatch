@@ -27,7 +27,7 @@ REPOSITORY=probe
 DEPLOYER=deployer
 
 RUNTIME=probe-runtime
-# web/wrangler.jsonc will use this name too, and the pool and provider "cloudflare".
+# web/wrangler.jsonc uses this name too, and the pool and provider "cloudflare".
 WEB_CALLER=web-caller
 
 usage="Usage: infra/setup-google.sh PROJECT_ID [CLOUDFLARE_ACCOUNT_ID WORKER_ID]"

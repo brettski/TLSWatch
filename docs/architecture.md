@@ -123,7 +123,7 @@ Cloud Run uses its second generation environment: a full Linux kernel in a micro
 
 **Set by hand,** because the deploy must not have the rights for it, or has no command for it:
 
-- **Secrets:** the Cloudflare token, and later those of the Worker.
+- **Secrets:** the Cloudflare token and the Turnstile secret.
 - **Google:** the project, its billing, and running the setup script. The deployer cannot change who may call the probe, but each deploy stops if a call without a token is not refused. Running the script again makes the service private and removes every caller it does not name.
 - **Cloudflare:** the account, the first deploy of the Worker, and its domain, `tlswatch.com`, because the token of the deploy may not set it. No deploy notices a domain that was added or removed by hand.
 - **GitHub:** the ruleset, the `production` environment, the approval of outside contributors, and the variables, `DEPLOY_ENABLED` included.
@@ -134,8 +134,8 @@ Cloud Run uses its second generation environment: a full Linux kernel in a micro
 
 The edge writes to Cloudflare D1. It already knows the visitor and receives the full probe result, so the probe stores nothing.
 
-- **Write path:** the edge saves the request before it calls the probe, then adds the result to the same record. It finishes the record even if the visitor leaves. A request that is refused or answered from the cache is saved once, at the end. A failed or timed-out check therefore still leaves a record. A failed write is logged.
-- **Cache:** the last complete result for the hostname in D1, if it finished under 60 seconds ago. Only a record with the outcome `completed` counts, never one that was itself a cached answer. If it cannot be read, the check goes to the probe. There is no second store.
+- **Write path:** the edge saves the request before it calls the probe, then adds the result to the same record. It finishes the record even if the visitor leaves. A request that is refused or answered from the cache is saved once, at the end. A failed or timed-out check therefore still leaves a record. A write that fails, or takes over 3 seconds, is logged and not waited for.
+- **Cache:** the last complete result for the hostname in D1, if it finished under 60 seconds ago. Only a record with the outcome `completed` counts, never one that was itself a cached answer. If it cannot be read in 3 seconds, the check goes to the probe. There is no second store.
 - **Access:** the edge reaches D1 through a binding in its configuration, with no stored key. The probe holds no Cloudflare credentials.
 - **Tables:** contacts and opted-out hostnames are each kept in a table separate from request records.
 - **Capacity:** a completed check writes at least two rows, and indexes add more. Estimated record sizes, before index overhead, are 0.5 KB for a refused request, 3 to 7 KB for a check of 2 to 8 addresses, and 17 KB at the 16-address limit. The probe limits a result to [256 KiB](spec.md#result-format), well under the 2 MB that D1 allows for a row. An alert on daily usage precedes the [D1 plan limits](https://developers.cloudflare.com/d1/platform/limits/).

@@ -16,6 +16,7 @@ export async function checkToken(
   secret: string,
   token: string,
   visitorIp: string | null,
+  requestId: string,
 ): Promise<BotCheck> {
   let text: string | null;
   try {
@@ -31,7 +32,11 @@ export async function checkToken(
     });
     text = await readText(response.body, 16_384);
   } catch (error) {
-    console.error({ message: "turnstile failed", error: String(error) });
+    console.error({
+      message: "turnstile failed",
+      request_id: requestId,
+      error: String(error),
+    });
     return "unavailable";
   }
   const answer = text === null ? undefined : parseJson(text);
@@ -53,6 +58,10 @@ export async function checkToken(
     return "failed";
   }
   // Such as a wrong secret. It must not look like the visitor's fault.
-  console.error({ message: "turnstile refused our request", codes });
+  console.error({
+    message: "turnstile refused our request",
+    request_id: requestId,
+    codes,
+  });
   return "unavailable";
 }
