@@ -79,7 +79,7 @@ On 2027-01-02 a [temporary Worker](https://github.com/brettski/tlswatch/tree/b25
 
 ## Web code
 
-`web/src/worker/` holds the API endpoints, `web/src/page/` the browser code, and `web/src/shared/` the result types and pure logic: the hostname syntax, the headline, the count and merging of findings, and their titles, meanings and fixes. The later application's alerts can then use the same logic and texts as the page. The first two may import `shared`, never each other, and there are no runtime dependencies. So far only `web/src/shared/` exists. Go and TypeScript read the same cases from `testdata/`: `hostnames.json`, and `results.json` with one result for each row of [Findings](outcomes.md#findings) and what the page says about it. There is no frontend framework: the page is plain HTML, CSS and browser TypeScript.
+`web/src/worker/` holds the API endpoints, `web/src/page/` the browser code, and `web/src/shared/` the result types and pure logic: the hostname syntax, the headline, the count and merging of findings, and their titles, meanings and fixes. The later application's alerts can then use the same logic and texts as the page. The first two may import `shared`, never each other, and there are no runtime dependencies. `web/src/page/` does not exist yet. Go and TypeScript read the same cases from `testdata/`: `hostnames.json`, and `results.json` with one result for each row of [Findings](outcomes.md#findings) and what the page says about it. There is no frontend framework: the page is plain HTML, CSS and browser TypeScript.
 
 ## Network
 
@@ -123,7 +123,7 @@ Cloud Run uses its second generation environment: a full Linux kernel in a micro
 
 **Set by hand,** because the deploy must not have the rights for it, or has no command for it:
 
-- **Secrets:** the Cloudflare token, and later those of the Worker.
+- **Secrets:** the Cloudflare token and the Turnstile secret.
 - **Google:** the project, its billing, and running the setup script. The deployer cannot change who may call the probe, but each deploy stops if a call without a token is not refused. Running the script again makes the service private and removes every caller it does not name.
 - **Cloudflare:** the account, the first deploy of the Worker, and its domain, `tlswatch.com`, because the token of the deploy may not set it. No deploy notices a domain that was added or removed by hand.
 - **GitHub:** the ruleset, the `production` environment, the approval of outside contributors, and the variables, `DEPLOY_ENABLED` included.
@@ -134,8 +134,8 @@ Cloud Run uses its second generation environment: a full Linux kernel in a micro
 
 The edge writes to Cloudflare D1. It already knows the visitor and receives the full probe result, so the probe stores nothing.
 
-- **Write path:** the edge saves the request before it calls the probe, then adds the result to the same record. A failed or timed-out check therefore still leaves a record. A failed write is logged.
-- **Cache:** the last complete result for the hostname in D1, if it finished under 60 seconds ago. Only a record with the outcome `completed` counts, never one that was itself a cached answer. If it cannot be read, the check goes to the probe. There is no second store.
+- **Write path:** the edge saves the request before it calls the probe, then adds the result to the same record. It finishes the record even if the visitor leaves. A request that is refused or answered from the cache is saved once, at the end. A failed or timed-out check therefore still leaves a record. A write that fails, or takes over 3 seconds, is logged and not waited for.
+- **Cache:** the last complete result for the hostname in D1, if it finished under 60 seconds ago. Only a record with the outcome `completed` counts, never one that was itself a cached answer. If it cannot be read in 3 seconds, the check goes to the probe. There is no second store.
 - **Access:** the edge reaches D1 through a binding in its configuration, with no stored key. The probe holds no Cloudflare credentials.
 - **Tables:** contacts and opted-out hostnames are each kept in a table separate from request records.
 - **Capacity:** a completed check writes at least two rows, and indexes add more. Estimated record sizes, before index overhead, are 0.5 KB for a refused request, 3 to 7 KB for a check of 2 to 8 addresses, and 17 KB at the 16-address limit. The probe limits a result to [256 KiB](spec.md#result-format), well under the 2 MB that D1 allows for a row. An alert on daily usage precedes the [D1 plan limits](https://developers.cloudflare.com/d1/platform/limits/).
@@ -145,12 +145,12 @@ The edge writes to Cloudflare D1. It already knows the visitor and receives the 
 
 Target safety is enforced in the probe, and volume is limited at the edge. Only the probe can refuse private addresses, because the edge never resolves a hostname. The edge repeats the hostname syntax, because it needs the normalised name for its limits, cache, opt-outs and records, and one shared file of test cases, `testdata/hostnames.json`, keeps the two equal.
 
-- **Until the public release,** [Cloudflare Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) covers the whole Worker and admits only the owner, because the limits do not exist yet. It is set before the first version that can run checks goes live.
+- **Until the public release,** [Cloudflare Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) covers the whole Worker and admits only the owner, because the limits do not exist yet. It is set before the first version that can run checks goes live, and each web deploy stops if a request without a sign-in is not sent to Access.
 - **DNS rebinding:** the probe connects to the address it vetted and never resolves the name a second time.
 - **Server-side limits:** the port allowlist, address cap and time limits are enforced on the server.
 - **A crash stays with one address:** the probe recovers a panic in each address and each lookup, logs it with the hostname and address, and reports `probe_error` or a failed lookup. A panic while evaluating the findings fails the whole check, because a result without them would look like a pass. Otherwise one malicious host could end every check in progress. Fuzz tests cover the DNS and certificate parsing.
 - **Certificate fields** are untrusted text, in the page and in logs.
-- **Bot check:** Cloudflare Turnstile. Tokens [last 5 minutes, are single-use and must be validated on the server](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/).
+- **Bot check:** Cloudflare Turnstile. Its widget works only on our hostname. An error that is not about the token, such as a wrong secret, counts as "could not be verified". Tokens [last 5 minutes, are single-use and must be validated on the server](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/).
 - **Counters:** the Workers rate limiter is [approximate, counts per location, and is not recommended with IP addresses as keys](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/). The per-IP limits and daily totals, for checks and for messages, therefore need a strict counter, such as a Durable Object.
 - **Time limit:** the edge waits 25 seconds for the probe: 15 for the check, and 10 for the sign-in and a cold start. Cloud Run ends a request at 30.
 - **Cost ceiling:** the daily total and a Cloud Run instance cap.

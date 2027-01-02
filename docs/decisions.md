@@ -4,6 +4,21 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2027-01-02: The web answers checks
+
+**Type:** feature · **Decided by:** owner (build step 5); the details by Claude, accepted on merge
+
+`POST /api/check` follows the [order of the steps](spec.md#abuse-controls), without the limits and the opt-out of step 6.
+
+- **Table:** `web/migrations/` creates `requests`, with one row for each request.
+- **Cache:** the newest completed check of the hostname. If that one is incomplete, the probe is called again.
+- **Turnstile** has 5 seconds to answer, and D1 has 3 for each query.
+- **Deploy check:** the web deploy stops unless a request without a sign-in ends at Cloudflare Access.
+- **Tests** run in the Workers runtime with a local D1, through `@cloudflare/vitest-plugin`.
+
+**Why:** only Access stands between strangers and the probe until the limits exist, and it is set by hand.
+**Rejected:** checking the sign-in of Access in the Worker too, because it needs code that step 6 would remove.
+
 ### 2027-01-02: The page's logic and texts
 
 **Type:** feature · **Decided by:** owner (build step 5); the details by Claude, accepted on merge

@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "tlswatch-web",
-  "main": "src/index.ts",
+  "main": "src/worker/index.ts",
   "compatibility_date": "2026-12-15",
   // tlswatch.com is connected in the dashboard. Naming it here fails the deploy,
   // because its token is limited to this Worker.
@@ -16,5 +16,32 @@
   },
   "observability": {
     "enabled": true,
+  },
+  "upload_source_maps": true,
+  // Changes to the tables are in migrations/, and are applied by hand.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tlswatch",
+      "database_id": "dcd644e1-0fa8-4b1c-9d90-fbcdd2628db3",
+    },
+  ],
+  // Signs in to the probe with no stored key. Who may call it is set by
+  // infra/setup-google.sh.
+  "federated_credentials": [
+    {
+      "binding": "PROBE",
+      "provider": "gcp",
+      "workload_identity_provider": "projects/660407824124/locations/global/workloadIdentityPools/cloudflare/providers/cloudflare",
+      "service_account": "web-caller@tlswatch-probe.iam.gserviceaccount.com",
+      "target_url": "https://probe-660407824124.us-central1.run.app",
+    },
+  ],
+  "vars": {
+    // The same address as target_url, which the code cannot read.
+    "PROBE_URL": "https://probe-660407824124.us-central1.run.app",
+  },
+  "secrets": {
+    "required": ["TURNSTILE_SECRET"],
   },
 }

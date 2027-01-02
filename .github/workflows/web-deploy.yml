@@ -45,6 +45,15 @@ jobs:
           node-version: 24
       # No install scripts: one could change wrangler, which gets the token.
       - run: npm ci --ignore-scripts
+      # Until the limits exist, only Cloudflare Access keeps strangers from
+      # running checks.
+      - name: Stop if a stranger can reach the site
+        run: |
+          url="$(curl -sSL --max-time 30 -o /dev/null -w '%{url_effective}' https://tlswatch.com/api/check)"
+          if [[ "$url" != https://*.cloudflareaccess.com/* ]]; then
+            echo "::error::No sign-in page of Cloudflare Access, but $url"
+            exit 1
+          fi
       # Without --config, a configuration file in dist/ would be used first.
       - run: >-
           npx wrangler deploy dist/index.js --no-bundle

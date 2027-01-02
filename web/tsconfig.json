@@ -5,11 +5,11 @@
     "module": "es2022",
     "moduleResolution": "bundler",
     "resolveJsonModule": true,
-    "types": ["./worker-configuration.d.ts"],
+    "types": ["./worker-configuration.d.ts", "@cloudflare/vitest-plugin/types"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src", "worker-configuration.d.ts"]
+  "include": ["src", "vitest.config.ts", "worker-configuration.d.ts"]
 }
