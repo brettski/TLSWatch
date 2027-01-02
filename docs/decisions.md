@@ -25,6 +25,16 @@ Entries dated before 2026-12-29 were added afterwards, from the design, pull req
 
 **Why:** the platform's own `URL` does the conversion, so no package is needed. Vitest is the test tool that Cloudflare supports for the Workers runtime, which the endpoint tests will need.
 
+### 2027-01-02: The web signs in to the probe as its own account
+
+**Type:** architecture · **Decided by:** Claude, accepted on merge
+
+`infra/setup-google.sh` creates the service account `web-caller`, which may only call the probe. Given a Cloudflare account ID and a Worker ID, it lets that Worker act as the account, and removes the one named before.
+
+**Why:** the federated credentials binding needs an account to call a private Cloud Run service. The ID of a Worker exists only after its first deploy, so the script takes it as an argument.
+A [test](architecture.md#sign-in-test) from a temporary Worker passed, so the other two routes are not needed.
+**Rejected:** reusing the deploy's account, which can also replace the probe; trusting every Worker of the Cloudflare account; the pool of GitHub Actions, because the two sign-ins have different rules.
+
 ### 2027-01-02: How the checker page calls the edge
 
 **Type:** spec · **Decided by:** owner, on Claude's proposals

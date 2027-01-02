@@ -7,10 +7,12 @@
 # accounts named here can then deploy or call the service through a role on it.
 #
 # It creates an image repository, a private Cloud Run service with a placeholder
-# image, two service accounts, and the sign-in for GitHub Actions. No key is
-# created. Steps before and after it: docs/runbooks/deploy-setup.md.
+# image, three service accounts, and the sign-in for GitHub Actions. With the two
+# Cloudflare IDs, it also lets that one Worker sign in, and no other. Without them,
+# the Worker's sign-in stays as it is. No key is created. Steps before and after
+# it: docs/runbooks/deploy-setup.md.
 #
-# Usage: infra/setup-google.sh PROJECT_ID
+# Usage: infra/setup-google.sh PROJECT_ID [CLOUDFLARE_ACCOUNT_ID WORKER_ID]
 
 set -euo pipefail
 
@@ -25,10 +27,21 @@ REPOSITORY=probe
 DEPLOYER=deployer
 
 RUNTIME=probe-runtime
-POOL=github
-PROVIDER=github
+# web/wrangler.jsonc will use this name too, and the pool and provider "cloudflare".
+WEB_CALLER=web-caller
 
-project="${1:?Usage: infra/setup-google.sh PROJECT_ID}"
+usage="Usage: infra/setup-google.sh PROJECT_ID [CLOUDFLARE_ACCOUNT_ID WORKER_ID]"
+if (($# != 1 && $# != 3)); then
+  echo "$usage" >&2
+  exit 2
+fi
+project="$1" account="${2:-}" worker="${3:-}"
+for id in "${@:2}"; do
+  if [[ ! "$id" =~ ^[0-9a-f]{32}$ ]]; then
+    echo "Not a Cloudflare ID of 32 hexadecimal characters: $id" >&2
+    exit 2
+  fi
+done
 export CLOUDSDK_CORE_PROJECT="$project"
 export CLOUDSDK_CORE_DISABLE_PROMPTS=1
 
@@ -62,27 +75,28 @@ ensure_account() {
 }
 
 ensure_pool() {
-  gcloud iam workload-identity-pools describe "$POOL" --location global >/dev/null 2>&1 ||
-    gcloud iam workload-identity-pools create "$POOL" --location global
+  gcloud iam workload-identity-pools describe "$1" --location global >/dev/null 2>&1 ||
+    gcloud iam workload-identity-pools create "$1" --location global
 }
 
-# ensure_provider CONDITION: also sets the sign-in rules of an existing one.
+# ensure_provider NAME ISSUER MAPPING CONDITION: the pool has the same name. Also
+# sets the sign-in rules of an existing one.
 ensure_provider() {
   local action=create-oidc
-  if gcloud iam workload-identity-pools providers describe "$PROVIDER" \
-    --workload-identity-pool "$POOL" --location global >/dev/null 2>&1; then
+  if gcloud iam workload-identity-pools providers describe "$1" \
+    --workload-identity-pool "$1" --location global >/dev/null 2>&1; then
     action=update-oidc
   fi
-  gcloud iam workload-identity-pools providers "$action" "$PROVIDER" \
-    --workload-identity-pool "$POOL" --location global \
-    --issuer-uri https://token.actions.githubusercontent.com \
-    --attribute-mapping "google.subject=assertion.sub,attribute.repository_id=assertion.repository_id" \
-    --attribute-condition "$1"
+  gcloud iam workload-identity-pools providers "$action" "$1" \
+    --workload-identity-pool "$1" --location global \
+    --issuer-uri "$2" --attribute-mapping "$3" --attribute-condition "$4"
 }
 
 number="$(gcloud projects describe "$project" --format='value(projectNumber)')"
 deployer="$DEPLOYER@$project.iam.gserviceaccount.com"
 runtime="$RUNTIME@$project.iam.gserviceaccount.com"
+web_caller="$WEB_CALLER@$project.iam.gserviceaccount.com"
+pools="projects/$number/locations/global/workloadIdentityPools"
 
 step "Turning on the APIs"
 gcloud services enable run.googleapis.com artifactregistry.googleapis.com \
@@ -90,8 +104,8 @@ gcloud services enable run.googleapis.com artifactregistry.googleapis.com \
 
 step "Image repository"
 retry ensure_repository
-policy="$(mktemp)" access="$(mktemp)"
-trap 'rm -f "$policy" "$access"' EXIT
+policy="$(mktemp)" access="$(mktemp)" sign_in="$(mktemp)"
+trap 'rm -f "$policy" "$access" "$sign_in"' EXIT
 # A rollback needs the image, so the newest ones are kept whatever their age.
 cat >"$policy" <<'JSON'
 [
@@ -113,6 +127,7 @@ retry gcloud artifacts repositories set-cleanup-policies "$REPOSITORY" \
 step "Service accounts"
 retry ensure_account "$RUNTIME" "Probe, without any role"
 retry ensure_account "$DEPLOYER" "Deploys the probe from GitHub Actions"
+retry ensure_account "$WEB_CALLER" "Calls the probe for the web"
 
 # Its other settings are in probe-deploy.yml, and come with the first deploy.
 step "Cloud Run service"
@@ -129,7 +144,10 @@ cat >"$access" <<JSON
 {
   "bindings": [
     { "role": "roles/run.developer", "members": ["serviceAccount:$deployer"] },
-    { "role": "roles/run.invoker", "members": ["serviceAccount:$deployer"] }
+    {
+      "role": "roles/run.invoker",
+      "members": ["serviceAccount:$deployer", "serviceAccount:$web_caller"]
+    }
   ]
 }
 JSON
@@ -145,23 +163,44 @@ retry gcloud iam service-accounts add-iam-policy-binding "$runtime" \
   --member "serviceAccount:$deployer" --role roles/iam.serviceAccountUser
 
 step "Sign-in for GitHub Actions"
-retry ensure_pool
+retry ensure_pool github
 # The event is checked too, because a pull_request_target run also has the ref
 # of main, although a stranger can start it.
 condition="assertion.repository_id == '$GITHUB_REPOSITORY_ID'"
 condition+=" && assertion.ref == 'refs/heads/main'"
 condition+=" && assertion.environment == 'production'"
 condition+=" && assertion.event_name in ['push', 'workflow_dispatch']"
-retry ensure_provider "$condition"
-pool="projects/$number/locations/global/workloadIdentityPools/$POOL"
+retry ensure_provider github https://token.actions.githubusercontent.com \
+  "google.subject=assertion.sub,attribute.repository_id=assertion.repository_id" "$condition"
 retry gcloud iam service-accounts add-iam-policy-binding "$deployer" \
-  --member "principalSet://iam.googleapis.com/$pool/attribute.repository_id/$GITHUB_REPOSITORY_ID" \
+  --member "principalSet://iam.googleapis.com/$pools/github/attribute.repository_id/$GITHUB_REPOSITORY_ID" \
   --role roles/iam.workloadIdentityUser
+
+if [[ -n "$worker" ]]; then
+  step "Sign-in for the Worker"
+  retry ensure_pool cloudflare
+  # Previews of the Worker have another subject and execution, and are refused.
+  retry ensure_provider cloudflare "https://oidc.cloudflare.com/accounts/$account/federated" \
+    "google.subject=assertion.sub" \
+    "assertion.sub == 'worker:$worker' && assertion.execution == 'deployed'"
+  # Replaces the whole list, so that a Worker named before loses its access.
+  cat >"$sign_in" <<JSON
+{
+  "bindings": [
+    {
+      "role": "roles/iam.workloadIdentityUser",
+      "members": ["principal://iam.googleapis.com/$pools/cloudflare/subject/worker:$worker"]
+    }
+  ]
+}
+JSON
+  retry gcloud iam service-accounts set-iam-policy "$web_caller" "$sign_in"
+fi
 
 url="$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')"
 step "Done. Set these repository variables:"
 cat <<EOF
 gh variable set GCP_PROJECT_ID --repo brettski/tlswatch --body '$project'
-gh variable set GCP_WORKLOAD_IDENTITY_PROVIDER --repo brettski/tlswatch --body '$pool/providers/$PROVIDER'
+gh variable set GCP_WORKLOAD_IDENTITY_PROVIDER --repo brettski/tlswatch --body '$pools/github/providers/github'
 gh variable set PROBE_URL --repo brettski/tlswatch --body '$url'
 EOF
