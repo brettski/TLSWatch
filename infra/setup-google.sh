@@ -34,12 +34,14 @@ export CLOUDSDK_CORE_DISABLE_PROMPTS=1
 
 step() { printf '\n== %s\n' "$*"; }
 
-# retry COMMAND...: a new account or service takes time to become usable.
+# retry COMMAND...: a new API, account or service can take minutes to become
+# usable. A create can also work and still report an error, so each ensure_
+# function looks again on every try.
 retry() {
   local try
-  for try in 1 2 3 4 5 6; do
+  for try in {1..18}; do
     if "$@" >/dev/null; then return 0; fi
-    if ((try < 6)); then
+    if ((try < 18)); then
       echo "Not ready, trying again."
       sleep "${WAIT:-10}"
     fi
@@ -48,11 +50,34 @@ retry() {
   return 1
 }
 
+ensure_repository() {
+  gcloud artifacts repositories describe "$REPOSITORY" --location "$REGION" >/dev/null 2>&1 ||
+    gcloud artifacts repositories create "$REPOSITORY" --location "$REGION" \
+      --repository-format docker
+}
+
 ensure_account() {
-  local email="$1@$project.iam.gserviceaccount.com"
-  if ! gcloud iam service-accounts describe "$email" >/dev/null 2>&1; then
+  gcloud iam service-accounts describe "$1@$project.iam.gserviceaccount.com" >/dev/null 2>&1 ||
     gcloud iam service-accounts create "$1" --display-name "$2"
+}
+
+ensure_pool() {
+  gcloud iam workload-identity-pools describe "$POOL" --location global >/dev/null 2>&1 ||
+    gcloud iam workload-identity-pools create "$POOL" --location global
+}
+
+# ensure_provider CONDITION: also sets the sign-in rules of an existing one.
+ensure_provider() {
+  local action=create-oidc
+  if gcloud iam workload-identity-pools providers describe "$PROVIDER" \
+    --workload-identity-pool "$POOL" --location global >/dev/null 2>&1; then
+    action=update-oidc
   fi
+  gcloud iam workload-identity-pools providers "$action" "$PROVIDER" \
+    --workload-identity-pool "$POOL" --location global \
+    --issuer-uri https://token.actions.githubusercontent.com \
+    --attribute-mapping "google.subject=assertion.sub,attribute.repository_id=assertion.repository_id" \
+    --attribute-condition "$1"
 }
 
 number="$(gcloud projects describe "$project" --format='value(projectNumber)')"
@@ -64,10 +89,7 @@ gcloud services enable run.googleapis.com artifactregistry.googleapis.com \
   iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com
 
 step "Image repository"
-if ! gcloud artifacts repositories describe "$REPOSITORY" --location "$REGION" >/dev/null 2>&1; then
-  gcloud artifacts repositories create "$REPOSITORY" --location "$REGION" \
-    --repository-format docker
-fi
+retry ensure_repository
 policy="$(mktemp)" access="$(mktemp)"
 trap 'rm -f "$policy" "$access"' EXIT
 # A rollback needs the image, so the newest ones are kept whatever their age.
@@ -85,12 +107,12 @@ cat >"$policy" <<'JSON'
   }
 ]
 JSON
-gcloud artifacts repositories set-cleanup-policies "$REPOSITORY" \
+retry gcloud artifacts repositories set-cleanup-policies "$REPOSITORY" \
   --location "$REGION" --policy "$policy" --no-dry-run
 
 step "Service accounts"
-ensure_account "$RUNTIME" "Probe, without any role"
-ensure_account "$DEPLOYER" "Deploys the probe from GitHub Actions"
+retry ensure_account "$RUNTIME" "Probe, without any role"
+retry ensure_account "$DEPLOYER" "Deploys the probe from GitHub Actions"
 
 # Its other settings are in probe-deploy.yml, and come with the first deploy.
 step "Cloud Run service"
@@ -113,7 +135,7 @@ cat >"$access" <<JSON
 JSON
 retry gcloud run services set-iam-policy "$SERVICE" "$access" --region "$REGION"
 # Without this check, the list of callers is ignored.
-gcloud run services update "$SERVICE" --region "$REGION" --invoker-iam-check
+retry gcloud run services update "$SERVICE" --region "$REGION" --invoker-iam-check
 
 step "Roles of the deployer"
 retry gcloud artifacts repositories add-iam-policy-binding "$REPOSITORY" \
@@ -123,25 +145,14 @@ retry gcloud iam service-accounts add-iam-policy-binding "$runtime" \
   --member "serviceAccount:$deployer" --role roles/iam.serviceAccountUser
 
 step "Sign-in for GitHub Actions"
-if ! gcloud iam workload-identity-pools describe "$POOL" --location global >/dev/null 2>&1; then
-  gcloud iam workload-identity-pools create "$POOL" --location global
-fi
-action=create-oidc
-if gcloud iam workload-identity-pools providers describe "$PROVIDER" \
-  --workload-identity-pool "$POOL" --location global >/dev/null 2>&1; then
-  action=update-oidc
-fi
+retry ensure_pool
 # The event is checked too, because a pull_request_target run also has the ref
 # of main, although a stranger can start it.
 condition="assertion.repository_id == '$GITHUB_REPOSITORY_ID'"
 condition+=" && assertion.ref == 'refs/heads/main'"
 condition+=" && assertion.environment == 'production'"
 condition+=" && assertion.event_name in ['push', 'workflow_dispatch']"
-retry gcloud iam workload-identity-pools providers "$action" "$PROVIDER" \
-  --workload-identity-pool "$POOL" --location global \
-  --issuer-uri https://token.actions.githubusercontent.com \
-  --attribute-mapping "google.subject=assertion.sub,attribute.repository_id=assertion.repository_id" \
-  --attribute-condition "$condition"
+retry ensure_provider "$condition"
 pool="projects/$number/locations/global/workloadIdentityPools/$POOL"
 retry gcloud iam service-accounts add-iam-policy-binding "$deployer" \
   --member "principalSet://iam.googleapis.com/$pool/attribute.repository_id/$GITHUB_REPOSITORY_ID" \
