@@ -36,7 +36,7 @@ The most severe finding sets it. If addresses were found and none is `ok`, the t
 | --- | --- |
 | No address was found | See [DNS](#dns) |
 | No address is `ok` | See [No address could be checked](#no-address-could-be-checked). This wins over a count, however many kinds of problem there are |
-| Two or more kinds of problem | "5 of 15 addresses need attention." |
+| Two or more kinds of problem | "5 of 15 addresses need attention." The two rows for `cert_expired` are two kinds, because their fixes differ |
 | One kind of problem | The headline of its row below |
 | `leaf_differs`, and no address needs attention | The headline of its row below |
 | Otherwise | "All 4 addresses serve the same valid certificate." With one address: "The only address serves a valid certificate." |
@@ -71,14 +71,14 @@ If at least one address is `ok`, a small line in the band says: "We checked shop
 - **One entry for each kind,** with its addresses, what it means and the fix, stated once. An address with several problems is in each of their entries.
 - **Order:** `all_endpoints_failed`, the Critical rows of [Certificates](#certificates), `older_cert_served`, `cert_expiring_soon`, `endpoint_failed`, `endpoint_blocked`, `dns_partial`, `leaf_differs`. Within one code, the order of its rows.
 - **Address table:** a line shows every status that applies, in the same order. Without any, it shows "Not tested" for a `not_tested` address, and "Valid" only for an `ok` address whose three `validation` fields are all true. Anything else is handled as a [value the page does not know](#values-the-page-does-not-know).
-- **Fixes** are as short as possible. They do not assume a web service, because a proxy or load balancer may serve the certificate, and do not say to reload or to check again, unless checking again is the fix. "This host" becomes "these hosts" when an entry has several addresses.
+- **Fixes** are as short as possible. They do not assume a web service, because a proxy or load balancer may serve the certificate, and do not say to reload or to check again, unless checking again is the fix. When an entry has several addresses, its fix is in the plural: "this host" becomes "these hosts", and "its address" becomes "their addresses".
 - **Days,** the percent used and the lifetime bar are counted from `started_at`, not from the visitor's clock. Days are rounded up.
 - **Our limits** in the text of a result, such as "at most 16" and "100 names", are counted from the result, because the probe sets them. Only the 100 KiB for a chain is written into the text.
 - **Different certificates in one entry:** what it means is given once for each certificate. A headline that gives days uses the earliest.
 
 **Words:** a "host" is whatever answers at an address: a server, proxy, load balancer, firewall or other device. Every text on the page says "host", not "server", except in "name server", "server certificate" and "Why we contacted your server". The checked name is always a "hostname", never a "host".
 
-Text from a certificate, such as a name, is untrusted. A part that is missing is left out.
+Text from a certificate, such as a name, is untrusted. A part that is missing is left out, and so is a sentence that needs a certificate which the result leaves out.
 
 ### Values the page does not know
 
@@ -128,7 +128,7 @@ All are Critical, except `cert_expiring_soon`.
 - **Several apply:** each condition is separate. A certificate that is expired and for the wrong name gets both findings. `chain_untrusted` has one cause, the first row that matches.
 - **"Sends only the leaf"** includes a host that sends the leaf twice.
 - **Names in "Wrong name":** the three [closest to the hostname](spec.md#order-of-names), then "and 12 more", which counts every other name on the certificate. The address table lists them too (see [Names on the certificate](#names-on-the-certificate)). A certificate without names: "It lists no hostname."
-- **The missing certificate** is the leaf's `issuer` (organization and common name). If neither is there: "The host does not send the certificate that issued this one." Nothing is downloaded, and no download is offered.
+- **The missing certificate** is the leaf's `issuer` (organization and common name, or only the common name if it starts with the organization). If neither is there: "The host does not send the certificate that issued this one." Nothing is downloaded, and no download is offered.
 - **The cause of an untrusted chain** is decided from the full certificates, because the names in the result are shortened.
 - **Expired intermediate:** start at the leaf and follow each issuer to the served certificate with that subject, never visiting one twice. The one to name is the first that has expired, is not self-signed, and has no served replacement with the same subject that is in date. An expired certificate off this path did not break the trust, so it is ignored.
 - **Limits of `cert_expiring_soon`:** both must hold. Exactly 20% or exactly 30 days left is not reported. Let's Encrypt recommends [renewing with a third of the lifetime left](https://letsencrypt.org/docs/integration-guide/), so a share of a third or more would flag healthy sites, and 20% leaves a margin. Without the 30-day limit, a 365-day certificate would be reported 73 days before it ends.
@@ -145,7 +145,7 @@ All are Critical, except `cert_expiring_soon`.
 - The newer certificate must be valid, so the page never advises installing a broken one.
 - The issuer and the list of names play no part, because both can change in a normal renewal.
 - "Unless each host has its own on purpose" is there because, from outside, that looks the same as a missed host. The page does not guess why an older certificate is still served.
-- An older certificate that expires soon is one entry and one kind of problem, because one fix solves both. If some older certificates expire soon and others do not, they are two kinds. The headline gives the days left of the earliest.
+- An older certificate that expires soon is one entry and one kind of problem, because one fix solves both. If some older certificates expire soon and others do not, they are two kinds. The headline gives the days left of the earliest. If the result leaves one of these certificates out, it ends with "that expires soon".
 - `leaf_differs` appears under "Good to know". Its addresses do not need attention.
 
 ### Addresses
@@ -175,6 +175,7 @@ These headlines apply when addresses were found and none is `ok`. The page never
 
 | When, first match | Headline | Band |
 | --- | --- | --- |
+| Every address is `not_tested`, and none has the status "Other problem". An unknown problem that belongs to no address changes nothing here | www.example.com could not be checked. The fault is ours, not the site's. | Neutral |
 | There is an unknown problem, and no address has the status "No answer", "Refused" or "TLS failed" | down.example.com could not be checked, because of a problem that this page cannot explain yet. | Red for a Critical finding, otherwise Amber |
 | At least one failed, and all that failed have the status "No answer" | down.example.com could not be checked, because no address answered. | Red |
 | The same, with "Refused" | down.example.com could not be checked, because every connection was refused. | Red |
@@ -182,7 +183,7 @@ These headlines apply when addresses were found and none is `ok`. The page never
 | Addresses failed in different ways | down.example.com could not be checked, because every connection failed. | Red |
 | None failed, and every address is `blocked` | vpn.example.com could not be checked, because it has no public address. | Amber |
 | None failed, some are `blocked` and some `not_tested` | vpn.example.com could not be checked. Some addresses are not public, and we could not test the others. | Amber |
-| Every address is `not_tested` | www.example.com could not be checked. The fault is ours, not the site's. | Neutral |
+| Anything else | down.example.com could not be checked, because of a problem that this page cannot explain yet. | As in the second row |
 
 If any address is `not_tested` and none failed, the page offers Try again.
 

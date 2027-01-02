@@ -14,13 +14,15 @@
     "build": "wrangler deploy --dry-run --outdir dist",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "lint": "oxlint"
+    "lint": "oxlint",
+    "test": "vitest run"
   },
   "devDependencies": {
     "oxlint": "^1.100.0",
     "oxlint-tsgolint": "^7.1.2000",
     "prettier": "^3.10.3",
     "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
     "wrangler": "^4.177.0"
   },
   "overrides": {

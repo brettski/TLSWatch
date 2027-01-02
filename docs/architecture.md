@@ -79,7 +79,7 @@ On 2027-01-02 a [temporary Worker](https://github.com/brettski/tlswatch/tree/b25
 
 ## Web code
 
-`web/src/worker/` holds the API endpoints, `web/src/page/` the browser code, and `web/src/shared/` the result types and pure logic: the hostname syntax, the headline, the count and merging of findings, and their titles, meanings and fixes. The later application's alerts can then use the same logic and texts as the page. The first two may import `shared`, never each other, and there are no runtime dependencies. The skeleton does not have these folders yet. There is no frontend framework: the page is plain HTML, CSS and browser TypeScript.
+`web/src/worker/` holds the API endpoints, `web/src/page/` the browser code, and `web/src/shared/` the result types and pure logic: the hostname syntax, the headline, the count and merging of findings, and their titles, meanings and fixes. The later application's alerts can then use the same logic and texts as the page. The first two may import `shared`, never each other, and there are no runtime dependencies. So far only `web/src/shared/` exists. Go and TypeScript read the same cases from `testdata/`: `hostnames.json`, and `results.json` with one result for each row of [Findings](outcomes.md#findings) and what the page says about it. There is no frontend framework: the page is plain HTML, CSS and browser TypeScript.
 
 ## Network
 
@@ -143,7 +143,7 @@ The edge writes to Cloudflare D1. It already knows the visitor and receives the 
 
 ## Security
 
-Target safety is enforced in the probe, and volume is limited at the edge. Only the probe can refuse private addresses, because the edge never resolves a hostname. The edge repeats the hostname syntax, because it needs the normalised name for its limits, cache, opt-outs and records, and one shared file of test cases keeps the two equal.
+Target safety is enforced in the probe, and volume is limited at the edge. Only the probe can refuse private addresses, because the edge never resolves a hostname. The edge repeats the hostname syntax, because it needs the normalised name for its limits, cache, opt-outs and records, and one shared file of test cases, `testdata/hostnames.json`, keeps the two equal.
 
 - **Until the public release,** [Cloudflare Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) covers the whole Worker and admits only the owner, because the limits do not exist yet. It is set before the first version that can run checks goes live.
 - **DNS rebinding:** the probe connects to the address it vetted and never resolves the name a second time.
