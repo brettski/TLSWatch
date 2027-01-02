@@ -21,9 +21,7 @@ Each step starts with where to do it. **Computer** is a terminal in your clone o
 2. **Computer, in `web/`:** `npx wrangler d1 create tlswatch`. Answer no if it offers to change the configuration, and put the ID that it prints in `web/wrangler.jsonc`. Merge that before step 4, which deploys `main`.
 3. **Computer, in `web/`:** `npx wrangler d1 migrations apply tlswatch --remote`
 4. **Cloudflare dashboard,** Turnstile: create a widget for the hostname `tlswatch.com`. Keep its site key for the page: it is public.
-5. **Computer, in `web/`:** give the Worker the secret key of the widget.
-   - **The Worker exists:** `npx wrangler secret put TURNSTILE_SECRET`, then paste the key.
-   - **It does not:** put `TURNSTILE_SECRET=KEY` in a file outside the repository, run `npx wrangler deploy --secrets-file FILE`, and delete the file. GitHub Actions cannot create the Worker, because its token is limited to one that exists.
+5. **Computer, in `web/`:** `npx wrangler secret put TURNSTILE_SECRET`, then paste the secret key of the widget.
 6. **Cloudflare dashboard,** Domains tab of the Worker: connect `tlswatch.com`. This puts the page online.
 7. **Cloudflare dashboard,** Workers & Pages > `tlswatch-web` > Access: protect the Worker, for all traffic. Then limit the policy to your own email address: edit the application in Zero Trust. The web deploy fails until this is done.
 8. **Cloudflare dashboard:** create an [API token](https://developers.cloudflare.com/workers/authorization/workers/) with the Editor role on the single Worker `tlswatch-web`, and nothing else. Give it an end date.
