@@ -4,6 +4,15 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2027-01-02: The web is served on tlswatch.com only
+
+**Type:** architecture · **Decided by:** owner
+
+`web/wrangler.jsonc` names the domain and turns the `workers.dev` address off. Connecting a domain stays manual, because the deploy's token is limited to the Worker ([Settings](architecture.md#settings)).
+
+**Why:** the domain was connected in the dashboard, and settings belong in the repository. One address is enough.
+**Rejected:** a token that may change the domains of the zone. If Cloudflare refuses the limited token even for an unchanged domain, the domain becomes a manual setting only.
+
 ### 2027-01-02: The health check reports the running version
 
 **Type:** feature · **Decided by:** owner; the commit as the version and the details below by Claude, accepted on merge
@@ -61,6 +70,7 @@ Settings such as CPU and memory change by pull request, and each deploy applies 
 
 **Why:** a change is reviewed, has a history and can be reverted, and nobody has to tune a service in a console.
 **Rejected:** a service file in YAML, because applying it also sets the traffic, which the deploy moves only after its check; workflow inputs, which help when several services share a template; a deploy account that may change who can call the probe; 20 requests for each instance, which gains nothing by Google's documentation (owner).
+**Superseded:** 2027-01-02, The web is served on tlswatch.com only (the `workers.dev` address)
 
 ### 2027-01-01: One build template for each part, called by its PR and deploy workflows
 

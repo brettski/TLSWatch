@@ -3,7 +3,10 @@
   "name": "tlswatch-web",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-15",
-  "workers_dev": true,
+  // Connect a new domain by hand first: docs/runbooks/deploy.md. The deploy's
+  // token may only keep what is connected.
+  "routes": [{ "pattern": "tlswatch.com", "custom_domain": true }],
+  "workers_dev": false,
   // No public address for each uploaded version, old ones included. If this is
   // left out, a value set in the dashboard stays.
   "preview_urls": false,
