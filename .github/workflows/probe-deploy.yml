@@ -1,0 +1,110 @@
+name: Probe deploy
+
+# Procedures: docs/runbooks/.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - probe/**
+      - .github/scripts/**
+      - .github/workflows/probe-build.yml
+      - .github/workflows/probe-deploy.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time. A waiting run is replaced by a newer one, which holds its changes too.
+concurrency: probe-deploy-${{ github.ref }}
+
+jobs:
+  probe:
+    uses: ./.github/workflows/probe-build.yml
+    with:
+      isForDeploy: true
+
+  deploy:
+    needs: probe
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    permissions:
+      contents: read
+      id-token: write # signs in to Google without a stored key
+    env:
+      REGION: us-central1
+      IMAGE: us-central1-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/probe/probe:${{ github.sha }}
+      # A rerun needs a new name.
+      REVISION_SUFFIX: r${{ github.run_id }}-${{ github.run_attempt }}
+      CLOUDSDK_CORE_PROJECT: ${{ vars.GCP_PROJECT_ID }}
+      CLOUDSDK_CORE_DISABLE_PROMPTS: 1
+    steps:
+      # For verify-probe.sh.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: probe
+          path: artifact
+      - run: docker load --input artifact/image.tar
+      - run: docker tag probe "$IMAGE"
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: deployer@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com
+      - run: gcloud auth configure-docker "$REGION-docker.pkg.dev"
+      - run: docker push "$IMAGE"
+      - name: Deploy without traffic
+        # The settings of the service. Change them here, not in the console: each
+        # deploy sets them again. --min, --max and --ingress apply at once, the
+        # rest with the new revision. Who may call the service is not set here:
+        # this account may not change it, and gcloud would only warn. The check
+        # below stops the deploy if the service is open.
+        run: |
+          settings=(
+            --execution-environment gen2  # the only one tested for IPv4 and IPv6
+            --cpu 1
+            --memory 512Mi                # the least that gen2 accepts
+            --concurrency 40              # estimate: under 10 MiB for each check
+            --no-session-affinity         # an instance keeps nothing between checks
+            --timeout 30                  # twice the limit for one check
+            --min 0
+            --max 2                       # caps the cost: 80 checks at once
+            --min-instances default       # only the limits above count, not those
+            --max-instances default       # of a single revision
+            --cpu-throttling              # CPU is billed during requests only
+            --cpu-boost                   # shorter cold starts, as none is kept warm
+            --port 8080
+            # Google's default: ready once the port opens, within 4 minutes.
+            --startup-probe "tcpSocket.port=8080,timeoutSeconds=240,periodSeconds=240,failureThreshold=1"
+            --ingress all                 # Cloudflare calls from the internet
+            --clear-network --clear-vpc-connector
+            --clear-env-vars --clear-secrets
+            --service-account "probe-runtime@$CLOUDSDK_CORE_PROJECT.iam.gserviceaccount.com"
+          )
+          gcloud run deploy probe --region "$REGION" --image "$IMAGE" \
+            --revision-suffix "$REVISION_SUFFIX" --tag candidate --no-traffic \
+            "${settings[@]}"
+      # The token for verify-probe.sh, which lasts only a few minutes.
+      - id: caller
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: deployer@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com
+          token_format: id_token
+          id_token_audience: ${{ vars.PROBE_URL }}
+          id_token_include_email: true
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Verify the new revision
+        env:
+          ID_TOKEN: ${{ steps.caller.outputs.id_token }}
+        run: |
+          url="$(gcloud run services describe probe --region "$REGION" --format=json |
+            jq -er '.status.traffic[] | select(.tag == "candidate") | .url')"
+          .github/scripts/verify-probe.sh "$url"
+      - name: Send all traffic to the new revision
+        run: >-
+          gcloud run services update-traffic probe --region "$REGION"
+          --to-revisions "probe-$REVISION_SUFFIX=100"

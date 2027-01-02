@@ -18,6 +18,7 @@ Read the parts your task touches before changing behavior.
 
 - Load the `pm` skill for every change, and before opening a pull request. It covers logging decisions and updating the documents.
 - Trunk-based: work on a short-lived branch and open a pull request to `main`.
+- GitOps: service settings live in the repository and change by pull request, never in a console. Exceptions: `docs/architecture.md#settings`.
 - Never install a package by editing the package manifest. Use the package manager's command.
 - Start each source file with `// SPDX-License-Identifier: AGPL-3.0-only`.
 - Do not copy code from the `legacy` tag.

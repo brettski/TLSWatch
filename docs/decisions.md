@@ -4,6 +4,53 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2027-01-01: Service settings live in the repository (GitOps)
+
+**Type:** process · **Decided by:** owner, with the values of Cloud Run; the exceptions and the values of the Worker by Claude, accepted on merge
+
+Settings such as CPU and memory change by pull request, and each deploy applies them. [`architecture.md`](architecture.md#settings) says where each one is, and what is still set by hand.
+
+- **Cloud Run:** second generation, 1 CPU, 512 MiB, 40 requests for each instance, a 30-second timeout, 0 to 2 instances, and no network. Google's defaults would allow 80 requests, 5 minutes and 100 instances. Session affinity is off and the startup probe is a TCP connection, as by default, but both are written out.
+- **Second generation:** it runs a full Linux kernel in a microVM, and the first runs the gVisor sandbox (owner).
+- **Who may call the probe** is set by `infra/setup-google.sh`, which replaces the whole list. The deploy account lacks the right, and `--no-allow-unauthenticated` would then only print a warning. The deploy stops if a call without a token is not refused.
+- **Worker:** its `workers.dev` address is on. Addresses for single versions are off, because an old version would stay reachable after a fix.
+
+**Why:** a change is reviewed, has a history and can be reverted, and nobody has to tune a service in a console.
+**Rejected:** a service file in YAML, because applying it also sets the traffic, which the deploy moves only after its check; workflow inputs, which help when several services share a template; a deploy account that may change who can call the probe; 20 requests for each instance, which gains nothing by Google's documentation (owner).
+
+### 2027-01-01: One build template for each part, called by its PR and deploy workflows
+
+**Type:** tooling · **Decided by:** owner; the keyless sign-in, the check of a new revision and the details below on Claude's proposal
+
+The probe and the web each have a build template, a pull request workflow and a deploy workflow. The template takes `isForDeploy`, which keeps the build as an artifact for the deploy job. How it works is in [Architecture](architecture.md#deployment).
+
+- A merge goes live once the build passes, with no further approval (owner).
+- Pull requests always run every check of both parts (owner). Only the deploys have path filters. The required checks for `main` become `probe / build` and `web / build`.
+- The page may not know a new value of the probe for a while, because the two are no longer deployed in order (owner). It shows a general entry.
+- The deploy jobs are skipped until the variable `DEPLOY_ENABLED` is set.
+- The Worker is deployed with `--no-bundle`. In a dry run, the upload matched that of a normal deploy.
+- The expected answer of `POST /v1/check` is 501 for now. The change that builds it must update that, or its own deploy stops before it gets traffic.
+
+**Why:** path filters and templates are the standard way in GitHub Actions. Development is trunk-based, so merged code is ready to go live; if it is not, a test is missing. This is a small free checker, so a short time with a general entry is acceptable.
+**Rejected:** one workflow that deploys the web before the probe and finds out with scripts what changed; the deploy tools of Cloudflare and Google, which are two more places to manage; an approval before each deploy.
+
+### 2026-12-31: Record how long the probe took to answer
+
+**Type:** data · **Decided by:** Claude, accepted on merge; the fields stay proposed until step 5
+
+A request record also holds the wait for the probe and the cause of a failure ([fields](spec.md#request-records-and-contacts)).
+
+**Why:** the owner decides about a warm instance from how often checks time out, and the records could not show it: `duration_ms` starts only once an instance runs, and a failed check had no cause.
+
+### 2026-12-31: No instance is kept warm
+
+**Type:** architecture · **Decided by:** owner
+
+The probe scales to zero, also at the start of the public release. The owner decides again if the site times out too often.
+
+**Why:** the delay is acceptable at first, and real use shows how bad it is.
+**Rejected:** one instance kept warm.
+
 ### 2026-12-31: Where each rule lives
 
 **Type:** architecture · **Decided by:** owner, including the shared texts; the details below by Claude, accepted on merge
@@ -57,6 +104,8 @@ The hostname and every name below it. The web enforces it. How to ask for one is
 **Type:** spec · **Decided by:** owner, on Claude's proposal; the wording, and counting unknown information as a warning, by Claude, accepted on merge
 
 The page shows a general entry and never a green band. When a value is added, the web is deployed before the probe.
+
+**Superseded:** the deploy order, by 2027-01-01, One build template for each part, called by its PR and deploy workflows
 
 **Why:** the two are deployed separately, so a new probe can send a finding that the page has no text for.
 
@@ -574,6 +623,8 @@ Cloudflare's `workers-best-practices` skill covers the platform, as an unmodifie
 The ruleset for `main` requires the `probe` and `web` checks. Both jobs run on every pull request. Do not add path filters to the workflow: a required check that never starts blocks the merge.
 
 **Why:** until now the checks ran but did not block a merge.
+
+**Superseded:** the names of the checks, by 2027-01-01, One build template for each part, called by its PR and deploy workflows
 
 ### 2026-12-29: Lean `CLAUDE.md`, ready for parallel agents
 

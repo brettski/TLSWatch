@@ -1,0 +1,14 @@
+name: Web PR
+
+# A required check, so it has no path filter: one that never starts blocks the
+# merge.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    uses: ./.github/workflows/web-build.yml

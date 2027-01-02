@@ -56,7 +56,7 @@ Routes 1 and 2 need no authentication code in the probe. Route 3 does, so it is 
 | Decides how it looks | `web/src/page/` |
 | Needs history, several regions or a customer's preference | Later application |
 
-**Deploy order:** when a finding or another value is added, the web is deployed first, so that the page has a text for it when the probe sends it.
+**New values:** the two are deployed separately, in no fixed order, so the probe can send a finding or another value before the page has a text for it. The page then shows a [general entry](outcomes.md#values-the-page-does-not-know). To avoid that, merge the web change first.
 
 ## Web code
 
@@ -69,6 +69,45 @@ Routes 1 and 2 need no authentication code in the probe. Route 3 does, so it is 
 - **Start-up delay:** a new instance can take longer to reach the internet than the 15-second limit for a whole check. A check sent to it too early would report working endpoints as timed out.
 
 Measurements are in the [IPv6 test record](ipv6-test.md).
+
+## Deployment
+
+GitHub Actions checks, builds and deploys the probe and the web, each on its own. Procedures: [set up](runbooks/deploy-setup.md), [deploy](runbooks/deploy.md), [roll back](runbooks/roll-back.md).
+
+| Workflow in `.github/workflows/` | Runs on | Does |
+| --- | --- | --- |
+| `probe-build.yml`, `web-build.yml` | A call from the others | Every check and the build. With `isForDeploy`, keeps the result as an artifact for 7 days |
+| `probe-pr.yml`, `web-pr.yml` | Every pull request | Calls the build. Both always run in full, whatever changed |
+| `probe-deploy.yml`, `web-deploy.yml` | A push to `main` that changes that part, or by hand | Calls the build with `isForDeploy`, then deploys that artifact |
+
+- **Artifacts:** the probe's container image, and the built Worker with its static files. What was checked is what goes live.
+- **One deploy at a time** for each part. If one fails, the version before it keeps serving.
+- **Probe:** a new revision starts without traffic. It gets all traffic only after it refuses a caller without a token, reports that it is healthy and answers a check. Until `POST /v1/check` is built, the expected answer is 501.
+- **Sign-in to Google:** [Workload Identity Federation](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines), with no stored key. It accepts only this repository, by its numeric ID, on `main`, in the `production` environment, for a push or a run started by hand. The account can deploy and call this one service, push images, and nothing else.
+- **Sign-in to Cloudflare:** a stored API token that can change only this one Worker, readable only by jobs on `main`. No sign-in without a stored token was found for `wrangler`.
+- **Pull requests** run the checks. They get no secrets and cannot deploy.
+- **Database changes** may only add, because a rollback of the web does not undo them.
+- **Scaling:** no instance is kept warm, so the first check after a quiet period also waits for a new instance.
+
+### Settings
+
+Settings live in the repository and change by pull request. Each deploy applies them again, so a change made in a console is lost.
+
+| Settings of | File |
+| --- | --- |
+| The Cloud Run service, each value with its reason | `.github/workflows/probe-deploy.yml` |
+| The Worker: bindings, variables, addresses, logs | `web/wrangler.jsonc` |
+| The Google project: accounts, roles, sign-in, image repository | `infra/setup-google.sh`, run by hand |
+
+Cloud Run uses its second generation environment: a full Linux kernel in a microVM, and the only one in which outbound IPv4 and IPv6 were tested, with no network attached. Google [suggests the first](https://docs.cloud.google.com/run/docs/configuring/execution-environments) for a service that starts from zero, because it starts faster, so test it if cold starts are too slow. A setting that the deploy does not name keeps its value, so add it there before using it.
+
+**Set by hand,** because the deploy must not have the rights for it, or has no command for it:
+
+- **Secrets:** the Cloudflare token, and later those of the Worker.
+- **Google:** the project, its billing, and running the setup script. The deployer cannot change who may call the probe, but each deploy stops if a call without a token is not refused. Running the script again makes the service private and removes every caller it does not name.
+- **Cloudflare:** the account, the first deploy of the Worker, and later the domain.
+- **GitHub:** the ruleset, the `production` environment, the approval of outside contributors, and the variables, `DEPLOY_ENABLED` included.
+- **Rollback:** done by hand because it is urgent, then followed by a revert.
 
 ## Storage
 
