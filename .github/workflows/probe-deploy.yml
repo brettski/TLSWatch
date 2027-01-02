@@ -64,12 +64,12 @@ jobs:
         run: |
           settings=(
             --execution-environment gen2  # the only one tested for IPv4 and IPv6
-            --cpu 1                       # less needs gen1; checks mostly wait
+            --cpu 1
             --memory 512Mi                # the least that gen2 accepts
             --concurrency 40              # estimate: under 10 MiB for each check
             --no-session-affinity         # an instance keeps nothing between checks
             --timeout 30                  # twice the limit for one check
-            --min 0                       # no warm instance
+            --min 0
             --max 2                       # caps the cost: 80 checks at once
             --min-instances default       # only the limits above count, not those
             --max-instances default       # of a single revision
@@ -79,8 +79,8 @@ jobs:
             # Google's default: ready once the port opens, within 4 minutes.
             --startup-probe "tcpSocket.port=8080,timeoutSeconds=240,periodSeconds=240,failureThreshold=1"
             --ingress all                 # Cloudflare calls from the internet
-            --clear-network --clear-vpc-connector  # no VPC
-            --clear-env-vars --clear-secrets       # none are used
+            --clear-network --clear-vpc-connector
+            --clear-env-vars --clear-secrets
             --service-account "probe-runtime@$CLOUDSDK_CORE_PROJECT.iam.gserviceaccount.com"
           )
           gcloud run deploy probe --region "$REGION" --image "$IMAGE" \
