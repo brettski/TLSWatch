@@ -4,6 +4,14 @@ What was decided or changed, when and why, newest first. The current design is i
 
 Entries dated before 2026-12-29 were added afterwards, from the design, pull requests and project notes. Where the day of a decision was not recorded, the date is the day it entered the repository.
 
+### 2027-01-01: The Google setup waits for new APIs
+
+**Type:** fix · **Decided by:** Claude, accepted on merge
+
+On a new project, `infra/setup-google.sh` stopped at the image repository with `SERVICE_DISABLED`, although it had just turned that API on. It now tries every step that creates or changes something again, for about 3 minutes.
+
+**Why:** Google needs up to a few minutes before a new API works everywhere. No automatic test covers the script; it was run against a stand-in for `gcloud` that refuses each command at first.
+
 ### 2027-01-01: Service settings live in the repository (GitOps)
 
 **Type:** process · **Decided by:** owner, with the values of Cloud Run; the exceptions and the values of the Worker by Claude, accepted on merge

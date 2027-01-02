@@ -34,12 +34,13 @@ export CLOUDSDK_CORE_DISABLE_PROMPTS=1
 
 step() { printf '\n== %s\n' "$*"; }
 
-# retry COMMAND...: a new account or service takes time to become usable.
+# retry COMMAND...: a new API, account or service can take minutes to become
+# usable.
 retry() {
   local try
-  for try in 1 2 3 4 5 6; do
+  for try in {1..18}; do
     if "$@" >/dev/null; then return 0; fi
-    if ((try < 6)); then
+    if ((try < 18)); then
       echo "Not ready, trying again."
       sleep "${WAIT:-10}"
     fi
@@ -51,7 +52,7 @@ retry() {
 ensure_account() {
   local email="$1@$project.iam.gserviceaccount.com"
   if ! gcloud iam service-accounts describe "$email" >/dev/null 2>&1; then
-    gcloud iam service-accounts create "$1" --display-name "$2"
+    retry gcloud iam service-accounts create "$1" --display-name "$2"
   fi
 }
 
@@ -65,7 +66,7 @@ gcloud services enable run.googleapis.com artifactregistry.googleapis.com \
 
 step "Image repository"
 if ! gcloud artifacts repositories describe "$REPOSITORY" --location "$REGION" >/dev/null 2>&1; then
-  gcloud artifacts repositories create "$REPOSITORY" --location "$REGION" \
+  retry gcloud artifacts repositories create "$REPOSITORY" --location "$REGION" \
     --repository-format docker
 fi
 policy="$(mktemp)" access="$(mktemp)"
@@ -85,7 +86,7 @@ cat >"$policy" <<'JSON'
   }
 ]
 JSON
-gcloud artifacts repositories set-cleanup-policies "$REPOSITORY" \
+retry gcloud artifacts repositories set-cleanup-policies "$REPOSITORY" \
   --location "$REGION" --policy "$policy" --no-dry-run
 
 step "Service accounts"
@@ -113,7 +114,7 @@ cat >"$access" <<JSON
 JSON
 retry gcloud run services set-iam-policy "$SERVICE" "$access" --region "$REGION"
 # Without this check, the list of callers is ignored.
-gcloud run services update "$SERVICE" --region "$REGION" --invoker-iam-check
+retry gcloud run services update "$SERVICE" --region "$REGION" --invoker-iam-check
 
 step "Roles of the deployer"
 retry gcloud artifacts repositories add-iam-policy-binding "$REPOSITORY" \
@@ -124,7 +125,7 @@ retry gcloud iam service-accounts add-iam-policy-binding "$runtime" \
 
 step "Sign-in for GitHub Actions"
 if ! gcloud iam workload-identity-pools describe "$POOL" --location global >/dev/null 2>&1; then
-  gcloud iam workload-identity-pools create "$POOL" --location global
+  retry gcloud iam workload-identity-pools create "$POOL" --location global
 fi
 action=create-oidc
 if gcloud iam workload-identity-pools providers describe "$PROVIDER" \
