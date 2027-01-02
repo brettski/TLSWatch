@@ -44,8 +44,9 @@ func (c *Checker) tryAll(ctx context.Context, host string, addrs []netip.AddrPor
 		ipv6Up = testIPv6(ipv6Ctx, c.dial)
 	}
 
+	share := make(chan struct{}, maxLargeForOneCheck)
 	try := func(i int) described {
-		var m meter
+		m := meter{share: share}
 		defer m.release()
 		a := orOnPanic(attempt{status: StatusNotTested, reason: "probe_error"}, func() attempt {
 			return tryAddress(ctx, c.dial, host, addrs[i], &m)

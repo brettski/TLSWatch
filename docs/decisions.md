@@ -13,7 +13,7 @@ Entries dated before 2026-12-29 were added afterwards, from the design, pull req
 - **A fault of the probe** gets HTTP 500 with the code `internal_error`. The cause is only in the log, because it can hold the hostname.
 - **A request** may have 4 KiB, which fits the longest hostname and request id with every character escaped. Unknown fields are ignored, because the web and the probe are deployed in no fixed order.
 - **The region** in a result comes from the variable `REGION`, which the deploy sets. Without it, the region is `local`.
-- **A deploy** goes live only if the new revision reads a trusted certificate of `www.google.com`, and the result names its commit and region.
+- **A deploy** goes live only if the new revision reads a trusted certificate of `www.google.com`, and the result names its region.
 - **The server's time limits** are 5 seconds to read a request and 25 to answer it. The old 10 and 20 could have cut off a check whose request arrived slowly.
 
 **Why:** build step 4. The spec did not say what a caller gets when the probe fails.
@@ -24,22 +24,22 @@ Entries dated before 2026-12-29 were added afterwards, from the design, pull req
 **Type:** fix · **Decided by:** Claude, accepted on merge
 
 - The probe reads at most 160 KiB in a handshake.
-- Only 8 handshakes at once, over all checks, may go beyond 6 KiB. An address that fails because of the wait is `not_tested`.
+- Only 8 handshakes at once, over all checks, may go beyond 6 KiB, and only 2 of one check. An address that fails because of the wait is `not_tested`.
 - Each chain is dropped once its address is evaluated.
 - The instance has `GOMEMLIMIT=400MiB`, because Go does not know the limit of the instance.
 
 **Why:** with 40 checks at once of hosts with large certificates, the probe exceeded its 512 MiB, took over 80 seconds, or reported healthy hosts as timed out. Certificates were parsed before their size was checked, and all chains were kept until the end of a check. Tests cover the limits, the wait and the release of the chain. The [measurements](architecture.md#probe) are not repeated in CI.
-**Rejected:** more memory or fewer requests for each instance, which the owner had set; one limit for all handshakes, because a few stalled servers would hold up every check.
-**Trade-off:** when the probe is busy, hosts that send more than 6 KiB can wait, or be `not_tested`. Others are not affected.
+**Rejected:** more memory or fewer requests for each instance, which the owner had set; one limit for all handshakes, because a few stalled servers would hold up every check; no limit for each check, because one hostile host could then hold up the others.
+**Trade-off:** when the probe is busy, hosts that send more than 6 KiB can wait, or be `not_tested`. Others are not affected. If two addresses of such a site stall, its others can be `not_tested` too.
 
 ### 2027-01-02: The health check reports the running version
 
 **Type:** feature · **Decided by:** owner; the commit as the version and the details below by Claude, accepted on merge
 
-`GET /health` of the probe returns the full hash of the commit it was built from. `vantage.probe_version` will hold the same value. A deploy stops before it gets traffic if the new revision reports another commit. The build of each pull request starts the image and checks the same.
+`GET /health` of the probe returns the full hash of the commit it was built from. `vantage.probe_version` will hold the same value. It is there as a reference, and the deploy does not compare it (owner). The build starts the image once and compares it with the commit, because Go ignores a wrong name in the build flag without an error.
 
 **Why:** the owner wants to verify at any time which version runs. The repository has no release numbers, and a commit names the exact code.
-**Rejected:** the commit that Go records by itself, because the image is built from `probe/`, without the Git history; an environment variable on the service, which can differ from the code in the image.
+**Rejected:** the commit that Go records by itself, because the image is built from `probe/`, without the Git history; an environment variable on the service, which can differ from the code in the image; a deploy that stops if the new revision reports another commit (owner).
 
 ### 2027-01-01: The Google setup waits for new APIs
 

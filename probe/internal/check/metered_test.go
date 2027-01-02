@@ -7,6 +7,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/netip"
@@ -99,6 +100,70 @@ func TestLargeHandshakeStalls(t *testing.T) {
 	})
 }
 
+// Three hostile checks, whose servers all stall, leave places for a fourth.
+func TestStalledChecksLeavePlaces(t *testing.T) {
+	ca := newTestCA(t)
+	config := largeChain(t, ca)
+	stalling := config.Clone()
+	stalling.MaxVersion = tls.VersionTLS12
+	stalling.VerifyConnection = func(tls.ConnectionState) error {
+		time.Sleep(6 * time.Second) // after the certificate was sent
+		return nil
+	}
+	synctest.Test(t, func(t *testing.T) {
+		free := fillLargeHandshakes(t)
+		for range 8 {
+			free()
+		}
+		check := func(config *tls.Config, addrs ...string) *Result {
+			network := &fakeNetwork{config: config, behavior: map[string]string{}}
+			for _, addr := range addrs {
+				network.behavior[addr] = "serve"
+			}
+			return mustCheck(t, &Checker{roots: ca.roots, lookup: staticDNS(addrs...), dial: network.dial})
+		}
+		for range 3 {
+			go check(stalling, "8.0.0.1", "8.0.0.2", "8.0.0.3", "8.0.0.4")
+		}
+		time.Sleep(time.Second)
+		start := time.Now()
+		got := check(config, "8.0.0.9").Endpoints[0]
+		if elapsed := time.Since(start); outcome(got) != "ok" || elapsed != 0 {
+			t.Errorf("endpoint = %q after %v, want ok at once", outcome(got), elapsed)
+		}
+		time.Sleep(25 * time.Second) // the other checks must end within the test
+	})
+}
+
+// The addresses of one site share its places. Each holds one for a second
+// here, and all must still be read.
+func TestSlowSiteWithLargeChains(t *testing.T) {
+	ca := newTestCA(t)
+	config := largeChain(t, ca)
+	config.MaxVersion = tls.VersionTLS12
+	config.VerifyConnection = func(tls.ConnectionState) error {
+		time.Sleep(time.Second) // after the certificate was sent
+		return nil
+	}
+	synctest.Test(t, func(t *testing.T) {
+		free := fillLargeHandshakes(t)
+		for range 8 {
+			free()
+		}
+		network := &fakeNetwork{config: config, behavior: map[string]string{}}
+		var addrs []string
+		for i := range 16 {
+			addrs = append(addrs, fmt.Sprintf("8.0.0.%d", i+1))
+			network.behavior[addrs[i]] = "serve"
+		}
+		for _, e := range mustCheck(t, &Checker{roots: ca.roots, lookup: staticDNS(addrs...), dial: network.dial}).Endpoints {
+			if outcome(e) != "ok" {
+				t.Errorf("%v = %q, want ok", e.IP, outcome(e))
+			}
+		}
+	})
+}
+
 // A server that gives up while the probe is busy is not at fault.
 func TestServerClosesDuringWait(t *testing.T) {
 	ca := newTestCA(t)
@@ -137,7 +202,7 @@ func TestHandshakeSizeLimits(t *testing.T) {
 		}()
 		ctx, cancel := context.WithCancel(t.Context())
 		cancel() // do not wait for a place
-		var m meter
+		m := meter{share: make(chan struct{}, 1)}
 		defer m.release()
 		return io.Copy(io.Discard, &meteredConn{Conn: client, ctx: ctx, meter: &m})
 	}

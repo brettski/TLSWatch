@@ -106,7 +106,7 @@ jobs:
         run: |
           url="$(gcloud run services describe probe --region "$REGION" --format=json |
             jq -er '.status.traffic[] | select(.tag == "candidate") | .url')"
-          .github/scripts/verify-probe.sh "$url" "$GITHUB_SHA" "$REGION"
+          .github/scripts/verify-probe.sh "$url" "$REGION"
       - name: Send all traffic to the new revision
         run: >-
           gcloud run services update-traffic probe --region "$REGION"

@@ -40,7 +40,7 @@ Routes 1 and 2 need no authentication code in the probe. Route 3 does, so it is 
 - **Code:** `internal/check` holds the check itself, with every rule that decides a finding in `findings.go`. `cmd/check` runs it from the command line, and `cmd/probe` serves it over HTTP.
 - **Version:** the Dockerfile writes the commit into the binary, because the image is built without the Git history that Go would read it from.
 - **Time:** `cmd/probe` sets no deadline of its own: `Check` limits itself to 15 seconds. It stops when the caller disconnects.
-- **Memory and CPU:** a parsed certificate can take 70 times its size in memory. The connection therefore counts what a server sends ([limits](spec.md#abuse-controls)), and only 8 handshakes in the process may be large at once. Each address is evaluated as soon as its certificate is read, and the chain is then dropped.
+- **Memory and CPU:** a parsed certificate can take 70 times its size in memory. The connection therefore counts what a server sends ([limits](spec.md#abuse-controls)), and only 8 handshakes in the process may be large at once, 2 for each check. Each address is evaluated as soon as its certificate is read, and the chain is then dropped.
 - **Measured locally on 2027-01-02,** with one CPU, `GOMEMLIMIT` at 400 MiB, 40 checks at once of hosts with 16 addresses, and another certificate on each connection. The instance has 512 MiB. A healthy host with a small chain, checked at the same time, was always `ok`.
 
   | Certificates | Peak |
@@ -96,7 +96,7 @@ GitHub Actions checks, builds and deploys the probe and the web, each on its own
 
 - **Artifacts:** the probe's container image, and the built Worker with its static files. What was checked is what goes live.
 - **One deploy at a time** for each part. If one fails, the version before it keeps serving.
-- **Probe:** a new revision starts without traffic. It gets all traffic only after it refuses a caller without a token, reports that it is healthy and runs the commit being deployed, and answers a check. The check must read at least one trusted certificate of `www.google.com`, and name the commit and the region.
+- **Probe:** a new revision starts without traffic. It gets all traffic only after it refuses a caller without a token, reports that it is healthy and answers a check. The check must read at least one trusted certificate of `www.google.com`, and name the region.
 - **Sign-in to Google:** [Workload Identity Federation](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines), with no stored key. It accepts only this repository, by its numeric ID, on `main`, in the `production` environment, for a push or a run started by hand. The account can deploy and call this one service, push images, and nothing else.
 - **Sign-in to Cloudflare:** a stored API token that can change only this one Worker, readable only by jobs on `main`. No sign-in without a stored token was found for `wrangler`.
 - **Pull requests** run the checks. They get no secrets and cannot deploy.

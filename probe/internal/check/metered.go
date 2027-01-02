@@ -18,6 +18,9 @@ const (
 	// messages, such as the list of issuers in a request for a certificate.
 	maxHandshakeBytes  = maxChainBytes + 60<<10
 	maxLargeHandshakes = 8
+	// maxLargeForOneCheck keeps places free for other checks while the servers
+	// of one check stall.
+	maxLargeForOneCheck = 2
 )
 
 // largeHandshakes holds one entry for each handshake over freeHandshakeBytes.
@@ -35,6 +38,7 @@ type meteredConn struct {
 // meter counts the bytes of one handshake. Its place among the large ones lasts
 // until release, so that it covers the evaluation of the certificates.
 type meter struct {
+	share  chan struct{} // one entry for each large handshake of this check
 	read   int
 	large  bool
 	waited bool // the probe was too busy to read on at once
@@ -43,6 +47,7 @@ type meter struct {
 func (m *meter) release() {
 	if m.large {
 		<-largeHandshakes
+		<-m.share
 		m.large = false
 	}
 }
@@ -66,16 +71,28 @@ func (c *meteredConn) Read(p []byte) (int, error) {
 }
 
 func (m *meter) acquire(ctx context.Context) error {
-	select {
-	case largeHandshakes <- struct{}{}:
-	default:
-		m.waited = true
-		select {
-		case largeHandshakes <- struct{}{}:
-		case <-ctx.Done():
-			return ctx.Err()
-		}
+	if err := m.enter(ctx, m.share); err != nil {
+		return err
+	}
+	if err := m.enter(ctx, largeHandshakes); err != nil {
+		<-m.share
+		return err
 	}
 	m.large = true
 	return nil
+}
+
+func (m *meter) enter(ctx context.Context, places chan struct{}) error {
+	select {
+	case places <- struct{}{}:
+		return nil
+	default:
+	}
+	m.waited = true
+	select {
+	case places <- struct{}{}:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }

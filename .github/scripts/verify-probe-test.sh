@@ -29,8 +29,8 @@ import http.server
 import json
 
 seen = {}
-def result(endpoints, version="new", region="here"):
-    return {"endpoints": endpoints, "vantage": {"probe_version": version, "region": region}}
+def result(endpoints, region="here"):
+    return {"endpoints": endpoints, "vantage": {"region": region}}
 
 timeout = {"status": "timeout"}
 read = {"status": "ok", "validation": {"trusted": True}}
@@ -40,7 +40,6 @@ results = {
     "unreachable": result([timeout]),
     "no-roots": result([{"status": "ok", "validation": {"trusted": False}}]),
     "no-region": result([read], region="local"),
-    "no-version": result([read], version="dev"),
 }
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -59,9 +58,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
             status = 200 if self.command == "POST" and mode != "broken" else 500
         self.send_response(status)
         self.end_headers()
-        if path == "health":
-            version = "old" if mode == "outdated" else "new"
-            self.wfile.write(json.dumps({"status": "ok", "version": version}).encode())
         if status == 200 and path == "v1/check":
             self.wfile.write(json.dumps(results.get(mode, results["good"])).encode())
 
@@ -83,7 +79,7 @@ done
 
 verify() {
   if NO_PROXY=127.0.0.1 no_proxy=127.0.0.1 TRIES=4 WAIT=0 ID_TOKEN="$2" \
-    "$here/verify-probe.sh" "http://127.0.0.1:$(cat port)/$1" new here >/dev/null 2>&1; then
+    "$here/verify-probe.sh" "http://127.0.0.1:$(cat port)/$1" here >/dev/null 2>&1; then
     echo passes
   else
     echo fails
@@ -94,13 +90,11 @@ same "good revision" passes "$(verify good secret)"
 same "revision that needs time" passes "$(verify slow secret)"
 same "open to everyone" fails "$(verify public secret)"
 same "unhealthy" fails "$(verify unhealthy secret)"
-same "another commit" fails "$(verify outdated secret)"
 same "check is broken" fails "$(verify broken secret)"
 same "DNS does not work" fails "$(verify offline secret)"
 same "no address answers" fails "$(verify unreachable secret)"
 same "trusts no certificate" fails "$(verify no-roots secret)"
 same "result names another region" fails "$(verify no-region secret)"
-same "result names another version" fails "$(verify no-version secret)"
 same "token refused" fails "$(verify good other)"
 
 exit "$failed"

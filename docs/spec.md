@@ -255,7 +255,7 @@ The checker connects to hosts chosen by strangers. How these rules are enforced 
 - Refuse private, loopback, link-local, multicast, reserved and cloud metadata addresses, including IPv4 addresses embedded in IPv6.
 - Connect only to an address that passed this check.
 - Enforce the port allowlist, address cap and time limits.
-- Cap the chain at 100 KiB, and everything a server sends in the handshake at 160 KiB. Only 8 handshakes at once, over all checks, may go beyond 6 KiB. Others wait.
+- Cap the chain at 100 KiB, and everything a server sends in the handshake at 160 KiB. Only 8 handshakes at once, over all checks, may go beyond 6 KiB, and only 2 of one check. Others wait.
 
 **At the edge, for the public page**
 
